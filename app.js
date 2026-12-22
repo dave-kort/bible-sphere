@@ -75,7 +75,7 @@ const chRef = ci => `${BOOKS[CH[ci].b]} ${CH[ci].c}`;
 const verseIdx = (b, c, v) => { const ci = bookCh[b][Math.min(Math.max(c, 1), bookCh[b].length) - 1]; const C = CH[ci]; return C.s + Math.max(0, Math.min(v, C.n) - 1); };
 const slug = i => `${BOOKS[vb[i]].toLowerCase().replace(/ /g, '-')}-${vc[i]}-${vv[i]}`;
 const clip = (s, n) => s.length > n ? s.slice(0, s.lastIndexOf(' ', n) > n * .6 ? s.lastIndexOf(' ', n) : n) + '…' : s;
-Object.assign(App, { N, T, vb, vc, vv, chOf, CH, BOOKS, GROUPS, groupOf, bookCh, bookFirst, bookN, ref, refR, chRef, slug, esc, clip, bColor, verseIdx, QUOTES, quoteOf, quotedBy, CHRON, fmtYear });
+Object.assign(App, { N, T, vb, vc, vv, chOf, CH, BOOKS, GROUPS, groupOf, bookCh, bookFirst, bookN, ref, refR, chRef, slug, esc, clip, bColor, verseIdx, QUOTES, quoteOf, quotedBy, CHRON, fmtYear, off, xt, xv, parseRef });
 
 // ---------- layouts ----------
 function spiral(order) {
@@ -381,6 +381,20 @@ const C3 = new THREE.Color();
 function beamPts(a, b, n = 72) { const pts = []; for (let k = 0; k <= n; k++) pts.push(arcPt(a, b, k / n, new THREE.Vector3())); return pts; }
 function beamTube(a, b, rad, col, ph) { return ribbonGeo(beamPts(a, b), col, ph, false); }
 function clearGroup(gr) { for (const m of [...gr.children]) { m.geometry.dispose(); gr.remove(m); } }
+
+// a thread between two verses: one golden ribbon, drawn in step by step, with a light running its whole length
+const strandMat = ribMat(4.2, 0.36, `
+  float s=vPh+vT;if(s>uGrow)discard;
+  float hd=mod(uTime*1.5,uLen+2.0)-0.5;float d=s-hd;float sp=exp(-d*d*(d>0.0?300.0:14.0));
+  float tip=exp(-(uGrow-s)*9.0)*step(uGrow,uLen-0.001);sp=max(sp,tip);
+  float a=(c*(0.7+0.9*sp)+g*(0.16+0.4*sp))*uOp;
+  gl_FragColor=vec4(mix(vC,vec3(1.0,0.95,0.86),c*(0.2+0.6*sp)),a);`, { uGrow: { value: 0 }, uLen: { value: 1 } });
+const strand = new THREE.Group(); scene.add(strand);
+function buildStrand() {
+  clearGroup(strand); const v = focus && focus.strand; if (!v) return;
+  strandMat.uniforms.uLen.value = v.length - 1;
+  for (let k = 1; k < v.length; k++) strand.add(ribMesh(ribbonGeo(beamPts(v[k - 1], v[k]), GOLD, k - 1, false), strandMat));
+}
 
 // ---------- riding a beam ----------
 // A calm, quick glide: the camera lifts, follows a point of light along the arc and settles
@@ -720,6 +734,7 @@ function buildSel() {
   App.beamTargets = [...seen];
 }
 function buildLens() {
+  buildStrand();
   lensMesh.geometry.dispose();
   if (!focus || (!focus.path && !focus.arcs)) { lensMesh.geometry = new THREE.BufferGeometry(); return; }
   const list = focus.arcs ? focus.arcs : focus.path.slice(0, 600).map((v, k, a) => k ? [a[k - 1], v] : null).filter(Boolean);
@@ -1202,6 +1217,7 @@ qIn.addEventListener('keydown', e => {
 function pick(it) {
   stopJourney(); results.classList.remove('on'); if (W <= 700) qIn.blur();
   if (it.dataset.path) { startPath(lastRes, lastQ); return; }
+  if (it.dataset.thread) { App.emit('openThread', it.dataset.thread); return; }
   if (it.dataset.person) { App.emit('openPerson', +it.dataset.person); return; }
   if (it.dataset.place) { App.emit('openPlace', +it.dataset.place); return; }
   App.emit('userSelect'); select(+it.dataset.i);
@@ -1245,16 +1261,26 @@ function startPath(res, word) {
 function pathNext() {
   if (!path) return;
   const p = path, tok = ++p.tok; p.k++;
-  if (p.k >= p.stops.length) { stopPath(); toast(`End of the path of “${p.word}”`); return; }
-  const i = p.stops[p.k]; capEl.classList.remove('on');
+  if (p.k >= p.stops.length) { stopPath(); if (p.done) p.done(); else toast(`End of the path of “${p.word}”`); return; }
+  const i = p.stops[p.k], name = p.title || `Path of “${p.word}”`; capEl.classList.remove('on');
   if (sel < 0 || p.k === 0) select(i, { open: false, dist: 1.62, dur: RM ? 1 : 2600 }); else rideTo(i, { open: false });
   const travel = ride ? ride.dur : RM ? 0 : 2600;
-  setTimeout(() => { if (!path || path.tok !== tok) return; capR.textContent = `Path of “${p.word}” · ${p.k + 1} of ${p.stops.length} · ${ref(i)}`; capR.style.color = bColor(vb[i]); capT.textContent = T[i]; capBar.style.width = '0'; capEl.classList.add('on'); p.t = performance.now(); }, travel);
+  setTimeout(() => { if (!path || path.tok !== tok) return; capR.textContent = `${name} · ${p.k + 1} of ${p.stops.length} · ${ref(i)}`; capR.style.color = bColor(vb[i]); capT.textContent = T[i]; capBar.style.width = '0'; capEl.classList.add('on'); p.t = performance.now(); }, travel);
   setTimeout(() => { if (path && path.tok === tok) pathNext(); }, travel + 8000);
 }
 function stopPath() { if (!path) return; path = null; capEl.classList.remove('on'); if (focus && focus.key === 'path') clearFocus('path'); App.emit('journey', false); }
-App.on('focusCleared', k => { if (k === 'path') stopPath(); });
-Object.assign(App, { startPath, stopPath });
+App.on('focusCleared', k => { if (k === 'path' || k === 'thread') stopPath(); });
+// a thread: light the whole chain at once, or ride it end to end
+function showStrand(v, label) {
+  stopJourney(); stopPath(); clearSel(); openReader(false); strandMat.uniforms.uGrow.value = 0;
+  setFocus({ key: 'thread', set: v, strand: v, label, fly: false });
+  if (flat) flyCentroid(v, Math.max(cam.dist, 2.4)); else flyCentroid(v, homeDist());
+}
+function rideStrand(stops, title, done) {
+  stopJourney(); stopPath(); openReader(false);
+  path = { stops, k: -1, title, done, tok: 0 }; App.emit('journey', true); pathNext();
+}
+Object.assign(App, { startPath, stopPath, showStrand, rideStrand });
 const randomVerse = () => { stopJourney(); let i; do i = Math.floor(Math.random() * N); while (!T[i]); App.emit('userSelect'); select(i, { dist: 1.65 }); };
 $('#bRandom').onclick = randomVerse;
 App.resetView = () => { stopJourney(); if (SP.to > 0) flyTo(cam.lon, 0.62, solarDist(), undefined, O3, 0); else flyTo(HOME.lon, HOME.lat, homeDist(), undefined, O3, 1); };
@@ -1398,6 +1424,7 @@ addEventListener('keydown', e => {
   else if (k === 'b') openSide('books');
   else if (k === 'e') openSide('explore');
   else if (k === 'm') openSide('mine');
+  else if (k === 't') openSide('thread');
   else if (k === 'l') $('#bListen').click();
   else if (k === '1') setLayout('canon');
   else if (k === '2') setLayout('chron');
@@ -1451,11 +1478,12 @@ function updateLabels(now) {
   } else reticle.style.opacity = 0;
   // landing points: where each beam from the selected verse comes down, ready to ride
   let nx = 0;
-  if (sel >= 0 && !morph && !ride && view.arcs && App.beamTargets) {
-    for (const i of App.beamTargets) {
+  const stops = sel >= 0 ? view.arcs && App.beamTargets : focus && focus.strand;
+  if (stops && !morph && !ride) {
+    for (const i of stops) {
       if (nx >= xPool.length) break;
       const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
-      if (chOf[i] === chOf[sel] || !faces(i, 0.03)) continue;
+      if ((sel >= 0 && chOf[i] === chOf[sel]) || !faces(i, 0.03)) continue;
       const [x, y] = proj(px, py, pz), t = ref(i), w = t.length * 7.3 + 34;
       if (x < 6 || x + w > W - 6 || y < 60 || y > H - 40 || !free(x - 6, y - 13, w, 26)) continue;
       const el = xPool[nx++]; el._i = i;
@@ -1644,6 +1672,9 @@ function frame(now) {
   selMesh.visible = false;
   lensMat.uniforms.uOp.value += ((focus && (focus.path || focus.arcs) && !morph && !SP.moving ? 1 : 0) - lensMat.uniforms.uOp.value) * Math.min(1, dt * 3);
   lensMesh.visible = lensMat.uniforms.uOp.value > 0.01;
+  { const u = strandMat.uniforms, on = focus && focus.strand && !morph && !SP.moving;
+    u.uOp.value += ((on ? (ride ? 0.4 : 1) : 0) - u.uOp.value) * Math.min(1, dt * 4); strand.visible = u.uOp.value > 0.01;
+    if (on) u.uGrow.value = RM ? u.uLen.value : Math.min(u.uLen.value, u.uGrow.value + dt * Math.max(1.6, u.uLen.value / 4)); }
   chLine.visible = sel >= 0 && layout !== 'theme' && !morph && !SP.moving;
   threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && (view.thread || rev < 1) ? (rev < 1 ? 0.35 : 0.55) : 0) - threadMat.opacity) * Math.min(1, dt * 3);
   thread.visible = threadMat.opacity > 0.01;
@@ -1666,7 +1697,7 @@ if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to t
 
 function fromHash() {
   const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
-  if (/^c-/.test(h)) { App.emit('hash', h); return true; }
+  if (/^[ct]-/.test(h)) { App.emit('hash', h); return true; }
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
@@ -1677,6 +1708,6 @@ cam.tDist = homeDist(); if (RM) cam.dist = cam.tDist;
 addEventListener('hashchange', () => { if (sel < 0 || location.hash.slice(1) !== slug(sel)) fromHash(); });
 App.ready = true;
 // features: listening, sound, people and places, plans and constellations, settings
-try { const X = await import('./extra.js'); await X.init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
+try { const X = await import('./extra.js'); await X.init(App); (await import('./thread.js')).init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
 if (location.hash) setTimeout(fromHash, RM ? 0 : 4300);
 }
