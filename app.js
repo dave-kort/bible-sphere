@@ -543,26 +543,33 @@ const posAttr = new THREE.BufferAttribute(P, 3), toAttr = new THREE.BufferAttrib
 vGeo.setAttribute('position', posAttr); vGeo.setAttribute('aTo', toAttr);
 vGeo.setAttribute('aColor', new THREE.BufferAttribute(COL, 3));
 vGeo.setAttribute('aSize', new THREE.BufferAttribute(SZ, 1));
-vGeo.setAttribute('aPhase', new THREE.BufferAttribute(PH, 1));
-vGeo.setAttribute('aGroup', new THREE.BufferAttribute(GR, 1));
-vGeo.setAttribute('aBook', new THREE.BufferAttribute(BK, 1));
 vGeo.setAttribute('aOrd', new THREE.BufferAttribute(ORD, 1));
 const hiAttr = new THREE.BufferAttribute(HI, 1); hiAttr.setUsage(THREE.DynamicDrawUsage); vGeo.setAttribute('aHi', hiAttr);
 const rdAttr = new THREE.BufferAttribute(RD, 1); vGeo.setAttribute('aRead', rdAttr);
 const svAttr = new THREE.BufferAttribute(SV, 1); vGeo.setAttribute('aSaved', svAttr);
 const cenAttr = new THREE.BufferAttribute(CEN, 3), radAttr = new THREE.BufferAttribute(RAD, 1);
 vGeo.setAttribute('aCen', cenAttr); vGeo.setAttribute('aRad', radAttr);
+// FX: a light level per verse that a mode (music, time, compline) can paint; GRAV: how heavily each verse is linked
+const FX = new Float32Array(N).fill(1), GRAV = new Float32Array(N).fill(1);
+const fxAttr = new THREE.BufferAttribute(FX, 1); fxAttr.setUsage(THREE.DynamicDrawUsage); vGeo.setAttribute('aFx', fxAttr);
+const DEG = App.degree = new Uint16Array(N);
+{ const pair = new Set(); for (let i = 0; i < N; i++) for (let o = off[i]; o < off[i + 1]; o++) { const j = xt[o], k = i < j ? i * N + j : j * N + i; if (i !== j && !pair.has(k)) { pair.add(k); DEG[i]++; DEG[j]++; } } }
+{ const mx = DEG.reduce((a, b) => Math.max(a, b), 1); for (let i = 0; i < N; i++) GRAV[i] = 0.35 + 4.6 * Math.pow(DEG[i] / mx, 0.8); }
+// phase, group, book and gravity never change, so they share one slot: WebGL only guarantees 16
+{ const pk = new Float32Array(N * 4); for (let i = 0; i < N; i++) { pk[i * 4] = PH[i]; pk[i * 4 + 1] = GR[i]; pk[i * 4 + 2] = BK[i]; pk[i * 4 + 3] = GRAV[i]; } vGeo.setAttribute('aPack', new THREE.BufferAttribute(pk, 4)); }
+App.fx = { a: FX, on: false, touch() { fxAttr.needsUpdate = true; } }; App.gravity = false;
 posAttr.setUsage(THREE.DynamicDrawUsage); cenAttr.setUsage(THREE.DynamicDrawUsage); radAttr.setUsage(THREE.DynamicDrawUsage);
 vGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12);
 const VU = {
   uTime: U.uTime, uScale: { value: 1000 }, uWorld: { value: 0.013 }, uReveal: { value: RM ? 2 : 0 }, uFocus: { value: 0 }, uMorph: { value: 0 },
-  uCam: { value: new THREE.Vector3() }, uMask: { value: new Array(10).fill(1) }, uPrev: { value: -1 }, uLight: { value: 0 }, uFlat: { value: 0 }, uHeat: { value: 0 }
+  uCam: { value: new THREE.Vector3() }, uMask: { value: new Array(10).fill(1) }, uPrev: { value: -1 }, uLight: { value: 0 }, uFlat: { value: 0 }, uHeat: { value: 0 }, uFx: { value: 0 }, uGrav: { value: 0 }
 };
 const vMat = new THREE.ShaderMaterial({
   uniforms: VU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat;uniform vec3 uCam;uniform float uMask[10];
-    attribute vec3 aColor,aTo,aCen;attribute float aSize,aPhase,aHi,aGroup,aBook,aOrd,aRead,aRad,aSaved;varying vec3 vColor;varying float vA;
+  vertexShader: `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFx,uGrav;uniform vec3 uCam;uniform float uMask[10];
+    attribute vec3 aColor,aTo,aCen;attribute vec4 aPack;attribute float aSize,aHi,aOrd,aRead,aRad,aSaved,aFx;varying vec3 vColor;varying float vA;
     void main(){
+      float aPhase=aPack.x,aGroup=aPack.y,aBook=aPack.z,aGrav=aPack.w;
       float m=clamp(uMorph*1.35-aPhase*0.35,0.0,1.0);m=m*m*(3.0-2.0*m);
       vec3 p=position;
       if(uMorph>0.0){p=normalize(mix(position,aTo,m)+vec3(1e-4))*(1.0+0.32*sin(3.14159*m)*(0.25+aPhase));}
@@ -577,16 +584,17 @@ const vMat = new THREE.ShaderMaterial({
       float keep=max(hi>0.5?1.0:0.11,aSaved*0.8);
       float rd=step(0.01,aRead);
       float lit=mix(1.0,mix(0.13,1.25,rd),uLight)*mix(1.0,mix(0.45,1.0+0.5*aRead,rd),uHeat);
-      vA=rv*mix(1.0,keep,foc)*mix(0.07,1.0,mk)*tw*(0.3+0.7*edge)*0.82*lit;
+      vA=rv*mix(1.0,keep,foc)*mix(0.07,1.0,mk)*tw*(0.3+0.7*edge)*0.82*lit*mix(1.0,aFx,uFx)*mix(1.0,clamp(aGrav,0.3,1.4),uGrav);
       float s=aSize*(1.0+0.7*min(hi,1.4))*(1.0+flare*2.2)*(1.0+rd*uLight*0.35)*(1.0+aSaved*(1.1+0.25*sin(uTime*1.6+aPhase*6.0)));
       if(aHi>2.0) s*=1.6+0.3*sin(uTime*3.5);
+      s*=mix(1.0,0.75+0.45*aFx,uFx)*mix(1.0,aGrav,uGrav);
       s*=pow(max(aRad,0.02),0.8);
       vec3 col=mix(aColor,vec3(1.0,0.78,0.36),rd*uLight*0.6);
       // the heat map: read once glows ember, read often burns gold-white
       vec3 heat=aRead<0.5?mix(vec3(0.78,0.22,0.07),vec3(1.0,0.56,0.16),aRead*2.0):mix(vec3(1.0,0.56,0.16),vec3(1.0,0.93,0.72),aRead*2.0-1.0);
       col=mix(col,heat,uHeat*rd);
       col=mix(col,vec3(1.0,0.9,0.66),aSaved*0.55);
-      vColor=mix(col,vec3(1.0,0.95,0.85),clamp(hi*0.3,0.0,0.55)+flare*0.5)*(0.85+flare*1.4+min(hi,2.5)*0.28);
+      vColor=mix(col,vec3(1.0,0.95,0.85),clamp(hi*0.3,0.0,0.55)+flare*0.5)*(0.85+flare*1.4+min(hi,2.5)*0.28)*(1.0+max(aFx-1.0,0.0)*0.5*uFx);
       gl_PointSize=clamp(s*uWorld*uScale/(-mv.z+0.14*max(aRad,0.05)),1.3+0.9*uFlat,150.0);
       gl_Position=projectionMatrix*mv;
     }`,
@@ -1271,9 +1279,9 @@ function pathNext() {
 function stopPath() { if (!path) return; path = null; capEl.classList.remove('on'); if (focus && focus.key === 'path') clearFocus('path'); App.emit('journey', false); }
 App.on('focusCleared', k => { if (k === 'path' || k === 'thread') stopPath(); });
 // a thread: light the whole chain at once, or ride it end to end
-function showStrand(v, label) {
+function showStrand(v, label, names) {
   stopJourney(); stopPath(); clearSel(); openReader(false); strandMat.uniforms.uGrow.value = 0;
-  setFocus({ key: 'thread', set: v, strand: v, label, fly: false });
+  setFocus({ key: 'thread', set: v, strand: v, label, names, fly: false });
   if (flat) flyCentroid(v, Math.max(cam.dist, 2.4)); else flyCentroid(v, homeDist());
 }
 function rideStrand(stops, title, done) {
@@ -1411,6 +1419,7 @@ addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
+  if (k === 'Escape' && App.onEscape && App.onEscape()) return;
   if (k === '/') { e.preventDefault(); qIn.focus(); qIn.select(); }
   else if (k === 'Backspace' && trail.length) { e.preventDefault(); App.back(); }
   else if (k === 'Escape' && path) stopPath();
@@ -1425,6 +1434,7 @@ addEventListener('keydown', e => {
   else if (k === 'e') openSide('explore');
   else if (k === 'm') openSide('mine');
   else if (k === 't') openSide('thread');
+  else if (k === 'w') openSide('wonders');
   else if (k === 'l') $('#bListen').click();
   else if (k === '1') setLayout('canon');
   else if (k === '2') setLayout('chron');
@@ -1438,7 +1448,7 @@ addEventListener('keydown', e => {
 // ---------- labels ----------
 const labelsEl = $('#labels'), reticle = $('#reticle');
 const pool = (n, cls) => Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'lb ' + cls; labelsEl.appendChild(d); d._t = ''; return d; });
-const xPool = Array.from({ length: 10 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
+const xPool = Array.from({ length: 16 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
 labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { dist: 1.7 }); } });
 const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(7, 't');
 const bookOrder = BOOKS.map((_, b) => b).sort((a, b) => bookN[b] - bookN[a]);
@@ -1484,7 +1494,7 @@ function updateLabels(now) {
       if (nx >= xPool.length) break;
       const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
       if ((sel >= 0 && chOf[i] === chOf[sel]) || !faces(i, 0.03)) continue;
-      const [x, y] = proj(px, py, pz), t = ref(i), w = t.length * 7.3 + 34;
+      const [x, y] = proj(px, py, pz), t = (focus && focus.names && focus.names.get(i)) || ref(i), w = t.length * 7.3 + 34;
       if (x < 6 || x + w > W - 6 || y < 60 || y > H - 40 || !free(x - 6, y - 13, w, 26)) continue;
       const el = xPool[nx++]; el._i = i;
       if (el._t !== t) { el._t = t; el.innerHTML = `<i></i><span>${esc(t)}</span>`; el.style.setProperty('--c', bColor(vb[i])); el.setAttribute('aria-label', 'Travel to ' + t); }
@@ -1664,10 +1674,12 @@ function frame(now) {
   VU.uCam.value.copy(camera.position);
   for (let k = 0; k < 10; k++) VU.uMask.value[k] += (mask[k] - VU.uMask.value[k]) * Math.min(1, dt * 6);
   VU.uLight.value += ((App.light ? 1 : 0) - VU.uLight.value) * Math.min(1, dt * 3);
+  VU.uFx.value += ((App.fx.on ? 1 : 0) - VU.uFx.value) * Math.min(1, dt * 3);
+  VU.uGrav.value += ((App.gravity ? 1 : 0) - VU.uGrav.value) * Math.min(1, dt * 2.2);
   VU.uHeat.value += ((App.heat ? 1 : 0) - VU.uHeat.value) * Math.min(1, dt * 3);
   const hideArcs = morph || SP.moving ? 0 : 1;
   const zoomDim = flat ? 0.7 : 0.25 + 0.75 * sstep(1.25, 2.6, cam.dist);
-  latMat.uniforms.uOp.value += ((view.arcs && rev >= 1 && !SP.moving ? (focus ? 0.25 : 1) * zoomDim * (ride ? 0.15 : sel >= 0 ? 0.45 : 1) * hideArcs * (App.light ? 0.3 : 1) * (layout === 'theme' ? 0.45 : 1) : 0) - latMat.uniforms.uOp.value) * Math.min(1, dt * (morph || SP.moving ? 8 : 2.5));
+  latMat.uniforms.uOp.value += ((view.arcs && rev >= 1 && !SP.moving ? (focus ? 0.25 : 1) * zoomDim * (ride ? 0.15 : sel >= 0 ? 0.45 : 1) * hideArcs * (App.light ? 0.3 : 1) * (layout === 'theme' ? 0.45 : 1) * (1 - 0.85 * VU.uFx.value) * (1 - 0.6 * VU.uGrav.value) : 0) - latMat.uniforms.uOp.value) * Math.min(1, dt * (morph || SP.moving ? 8 : 2.5));
   latMesh.visible = latMat.uniforms.uOp.value > 0.01;
   selMesh.visible = false;
   lensMat.uniforms.uOp.value += ((focus && (focus.path || focus.arcs) && !morph && !SP.moving ? 1 : 0) - lensMat.uniforms.uOp.value) * Math.min(1, dt * 3);
@@ -1687,6 +1699,21 @@ function frame(now) {
   App.emit('frame', dt);
 }
 
+// a still of the sphere at any size, for posters: the whole globe fitted to the frame, or the view as you have it
+App.snapshot = (w, h, { fit = true, lift = 0.12 } = {}) => {
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const pos = camera.position.clone(), quat = camera.quaternion.clone(), pd = DPR;
+  try {
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(1); composer.setSize(w, h); }
+    camera.aspect = w / h; camera.setViewOffset(w, h, 0, h * lift, w, h);
+    if (fit && !flat) camera.position.copy(cam.T).addScaledVector(CD, Math.max(3.1, 1.16 / Math.sin(Math.atan(Math.tan(THREE.MathUtils.degToRad(22.5)) * w / h))));
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld(); VU.uCam.value.copy(camera.position);
+    VU.uScale.value = h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); RIB.uRes.value.set(w, h); RIB.uDPR.value = Math.max(1, Math.min(w, h) / 620);
+    if (composer) composer.render(); else renderer.render(scene, camera);
+    out.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  } finally { DPR = pd; camera.position.copy(pos); camera.quaternion.copy(quat); camera.clearViewOffset(); resize(); }
+  return out;
+};
 addEventListener('resize', resize);
 resize();
 requestAnimationFrame(frame);
@@ -1697,7 +1724,7 @@ if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to t
 
 function fromHash() {
   const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
-  if (/^[ct]-/.test(h)) { App.emit('hash', h); return true; }
+  if (/^([ct]-|daily$)/.test(h)) { App.emit('hash', h); return true; }
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
@@ -1708,6 +1735,6 @@ cam.tDist = homeDist(); if (RM) cam.dist = cam.tDist;
 addEventListener('hashchange', () => { if (sel < 0 || location.hash.slice(1) !== slug(sel)) fromHash(); });
 App.ready = true;
 // features: listening, sound, people and places, plans and constellations, settings
-try { const X = await import('./extra.js'); await X.init(App); (await import('./thread.js')).init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
+try { const X = await import('./extra.js'); await X.init(App); (await import('./thread.js')).init(App); (await import('./wonders.js')).init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
 if (location.hash) setTimeout(fromHash, RM ? 0 : 4300);
 }

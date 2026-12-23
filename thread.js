@@ -43,6 +43,12 @@ const verse = s => { const r = App.parseRef(s); return r ? r.i : -1; };
 // a few verses have no cross-references: start from the closest one that does
 function nearest(i) { const m = web().main; for (let k = 0; k < N; k++) { if (i - k >= 0 && m[i - k]) return i - k; if (i + k < N && m[i + k]) return i + k; } return i; }
 
+// for the daily puzzle: a verse's neighbours, and every verse's distance from one
+App.web = {
+  findPath, main: i => !!web().main[i],
+  near(i) { const { at, to } = web(); return [...new Set(to.subarray(at[i], at[i + 1]))].filter(j => j !== i).sort((a, b) => a - b); },
+  dist(s) { const { at, to } = web(), d = new Int16Array(N).fill(-1), q = [s]; d[s] = 0; for (let h = 0; h < q.length; h++) for (let k = at[q[h]]; k < at[q[h] + 1]; k++) if (d[to[k]] < 0) { d[to[k]] = d[q[h]] + 1; q.push(to[k]); } return d; }
+};
 // =============== state ===============
 let from = '', to = '', chain = null, skip = new Set(), note = '', err = '';
 const TRY = [['Genesis 1:1', 'Revelation 22:21', 'The first verse to the last'], ['Judges 16:17', 'Philippians 4:13', 'Samson’s strength to Paul’s'], ['Ecclesiastes 3:1', 'John 11:35', 'A time for everything to “Jesus wept”'], ['Numbers 22:28', 'John 3:16', 'Balaam’s donkey to the love of God'], ['Genesis 6:14', 'John 21:11', 'Noah’s ark to 153 fish'], ['1 Chronicles 4:30', 'Ezra 2:10', 'The longest thread in the Bible']];

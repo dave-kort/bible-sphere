@@ -556,7 +556,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
       <div class="sec"><span><b>Reading</b></span></div>
       <div class="opt"><span>Text size</span><span style="display:flex;gap:4px;align-items:center"><button class="chip" data-fs="-1" aria-label="Smaller text">A−</button><span style="min-width:44px;text-align:center;font-size:14px">${Math.round((p.fs || 1) * 100)}%</span><button class="chip" data-fs="1" aria-label="Larger text">A+</button></span></div>
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
-      <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>T</kbd> threads · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
+      <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>T</kbd> threads · <kbd>W</kbd> wonders · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
       <button class="chip" data-act="reset" style="margin-top:14px">Reset the view</button>
       <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
@@ -584,10 +584,13 @@ function verseOfDay() {
 }
 App.verseOfDay = verseOfDay;
 if (S.prefs.votd !== false && !location.hash) setTimeout(() => {
-  const i = verseOfDay(); if (i < 0 || App.sel >= 0 || App.speaking) return;
+  const i = verseOfDay(); if (i < 0 || App.sel >= 0 || App.speaking || App.sideName || App.focus || App.fx.on) return;
   App.select(i, { open: false, dist: 1.62, dur: 3600 });
-  setTimeout(() => { if (App.sel === i) App.showCaption(`Verse of the day · ${ref(i)}`, T[i], bColor(vb[i]), 10000); }, 3500);
+  setTimeout(() => { if (App.sel === i && !App.sideName && !App.focus) App.showCaption(`Verse of the day · ${ref(i)}`, T[i], bColor(vb[i]), 10000); }, 3500);
 }, 4600);
 refreshSaved();
 App.extra = { S, PLANS, startListen, stopListen };
+App.world = metaReady.then(() => ({ PEOPLE, PLACES, EVENTS, drawMap }));
+App.famous = VOTD.map(r => App.parseRef(r)?.i ?? -1).filter(i => i >= 0 && T[i]);
+App.CHORDS = CHORDS;
 }
