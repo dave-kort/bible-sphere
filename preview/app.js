@@ -884,7 +884,7 @@ function jump(i, opt = {}) {
 function renderReader(chChanged, opt) {
   if (sel < 0) return;
   $('#reader').style.setProperty('--c', bColor(vb[sel]));
-  page.show(sel, { fresh: chChanged, quiet: opt.quiet, pick: opt.pick || !(chChanged && sel === CH[chOf[sel]].s) });
+  page.show(sel, { fresh: chChanged, quiet: opt.quiet, pick: opt.pick ?? !(chChanged && sel === CH[chOf[sel]].s) });
 }
 function renderTop() {
   const i = sel, gcol = bColor(vb[i]);

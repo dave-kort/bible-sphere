@@ -395,7 +395,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
   let from = null;                                              // the reading that was opened from a plan, while its chapters are on the page
   App.on('select', ({ i }) => { if (from && !from.x.ch.includes(chOf[i])) from = null; });
   const part = (p, x, ci) => !!p.part?.[x.key]?.includes(ci);
-  const mine = ci => { if (!from) return null; const p = S.plans.find(q => q.id === from.id), x = p && work(p).days[from.x.d]?.it.find(y => y.key === from.x.key); return x && x.ch.includes(ci) && !x.full.includes(ci) ? { p, x } : null; };   // a passage inside this chapter
+  const mine = ci => { if (!from) return null; const p = S.plans.find(q => q.id === from.id), x = p && work(p).days[from.x.d]?.it.find(y => y.key === from.x.key); return x && x.ch.includes(ci) ? { p, x } : null; };
   function reached(p, x, ci) {                                  // a reading of several chapters is done when the last of them is
     if (x.ch.length === 1) { p.done = [...new Set([...p.done, x.key])]; return; }
     p.part ||= {}; const l = p.part[x.key] ||= []; if (!l.includes(ci)) l.push(ci);
@@ -409,17 +409,32 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
       return !open.length || (open.length < all.length && w.at[open[0].d] > now());
     });
   }
+  // this chapter of this reading is read; whole chapters count everywhere, a passage only here
+  function reading(p, x, ci) {
+    if (x.full.includes(ci)) {
+      lit(ci); dayRead(); reached(p, x, ci);
+      for (const q of S.plans) if (q !== p) next(q, ci);
+    } else {
+      const was = covered(p, ci); reached(p, x, ci); dayRead();
+      for (const c of x.ch) if (!x.full.includes(c) && covered(p, c) && !(c === ci && was)) lit(c);
+    }
+  }
+  function next(p, ci) { const have = new Set(p.done), open = (work(p).byCh.get(ci) || []).filter(x => !have.has(x.key) && !part(p, x, ci) && x.d >= (p.skip || 0)); for (const x of open) if (x.d === open[0].d) reached(p, x, ci); }
   // "Mark read" on the page, or a chapter heard to its end
   function mark(ci, on = true) {
     const m = mine(ci);
     if (m) {
-      if (on) { if (m.x.ch.length === 1) tick(m.p, m.x, true); else { reached(m.p, m.x, ci); dayRead(); if (m.p.done.includes(m.x.key)) { m.p.done = m.p.done.filter(k => k !== m.x.key); tick(m.p, m.x, true); } } }
-      else if (m.p.done.includes(m.x.key)) tick(m.p, m.x, false); else if (m.p.part?.[m.x.key]) m.p.part[m.x.key] = m.p.part[m.x.key].filter(c => c !== ci);
-      return m.x.name;
+      if (on) reading(m.p, m.x, ci);
+      else {
+        const { p, x } = m, was = covered(p, ci);
+        if (p.done.includes(x.key)) { p.done = p.done.filter(k => k !== x.key); if (x.ch.length > 1) (p.part ||= {})[x.key] = x.ch.filter(c => c !== ci); } else if (p.part?.[x.key]) p.part[x.key] = p.part[x.key].filter(c => c !== ci);
+        if (x.full.includes(ci) || (was && !covered(p, ci))) dim(ci);
+      }
+      return m.x.full.includes(ci) ? chRef(ci) : m.x.name;
     }
     for (const p of S.plans) {
       const w = work(p), have = new Set(p.done), all = w.byCh.get(ci) || [];
-      if (on) { const open = all.filter(x => !have.has(x.key) && !part(p, x, ci) && x.d >= (p.skip || 0)); for (const x of open) if (x.d === open[0].d) reached(p, x, ci); }
+      if (on) next(p, ci);
       else { const x = all.filter(x => have.has(x.key) || part(p, x, ci)).at(-1); if (x) { p.done = p.done.filter(k => k !== x.key); if (p.part?.[x.key]) p.part[x.key] = p.part[x.key].filter(c => c !== ci); else if (x.ch.length > 1) (p.part ||= {})[x.key] = x.ch.filter(c => c !== ci); } }
     }
     if (on) { lit(ci); dayRead(); } else { readSet.delete(ci); if (S.rc) delete S.rc[ci]; }
@@ -446,12 +461,12 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const when = isToday ? (p.unit === 'week' ? 'this week' : 'today') : fmt(w.at[k]);
     const status = st.over ? 'All read' : idx < 0 ? `Starts ${fmt(w.at[0])}` : open > idx ? 'Up to date' : '';
     return `<div class="today" data-plan-card="${p.id}">
-      <div class="ph"><button class="pn" data-act="plan" data-p="${p.id}">${esc(nameOf(p))} <i>›</i></button><small>${status}</small></div>
+      <div class="plh"><button class="pn" data-act="plan" data-p="${p.id}">${esc(nameOf(p))} <i>›</i></button><small>${status}</small></div>
       <div class="pd"><button class="ib" data-act="peek" data-p="${p.id}" data-by="-1" aria-label="The day before"${k ? '' : ' disabled'}>‹</button><span><b>${unit} ${k + 1} of ${n}</b><small>${esc(when)}</small></span><button class="ib" data-act="peek" data-p="${p.id}" data-by="1" aria-label="The next day"${k < n - 1 ? '' : ' disabled'}>›</button></div>
       ${d.it.map(x => row(p, x, have.has(x.key))).join('') || (d.x ? '' : '<p class="px">No reading this day.</p>')}${extras(d)}
-      <div class="pc">${todo ? `<button class="chip gold" data-act="readDay" data-p="${p.id}" data-d="${k}">Read</button><button class="chip" data-act="hearDay" data-p="${p.id}" data-d="${k}">Listen</button>` : ''}${d.it.length ? `<button class="chip" data-act="glow" data-p="${p.id}" data-d="${k}">Show on the sphere</button>` : ''}</div>
+      <div class="plc">${todo ? `<button class="chip gold" data-act="readDay" data-p="${p.id}" data-d="${k}">Read</button><button class="chip" data-act="hearDay" data-p="${p.id}" data-d="${k}">Listen</button>` : ''}${d.it.length ? `<button class="chip" data-act="glow" data-p="${p.id}" data-d="${k}">Show on the sphere</button>` : ''}</div>
       ${late && !st.over ? `<div class="late"><span>${isToday ? `Your place is ${unit.toLowerCase()} ${open + 1}.` : `By the calendar, today is ${unit.toLowerCase()} ${idx + 1}.`}</span><button class="chip" data-act="move" data-p="${p.id}">Move the dates</button><button class="chip" data-act="skip" data-p="${p.id}">Go to today’s</button></div>` : ''}
-      <div class="bar" style="margin-top:12px"><i style="width:${w.total ? st.done / w.total * 100 : 0}%"></i></div><small class="pt">${st.done.toLocaleString()} of ${w.total.toLocaleString()} ${w.chapters ? 'chapters' : 'readings'}</small></div>`;
+      <div class="bar" style="margin-top:12px"><i style="width:${w.total ? st.done / w.total * 100 : 0}%"></i></div><small class="plt">${st.done.toLocaleString()} of ${w.total.toLocaleString()} ${w.chapters ? 'chapters' : 'readings'}</small></div>`;
   }
   const startList = () => Object.entries(PLANS).filter(([k]) => !S.plans.some(p => p.src === k)).map(([k, p]) => `<button class="li" data-plan="${k}"><span>${esc(p.n)}<span class="sub">${esc(p.sub)}</span></span><small>${p.days} days</small></button>`).join('');
   const own = `<button class="li" data-act="own"><span>Add your own plan<span class="sub">Paste your church’s list, or open a file</span></span><small>＋</small></button>`;
@@ -463,11 +478,11 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     if (view?.k === 'add') return page('Add a plan', `<div style="margin-top:8px">${startList()}${own}</div>`);
     if (view?.k === 'own') return page('Your own plan', `<p class="empty" style="margin:10px 0">Paste the list of readings, one day to a line. Dates, weekdays and “Week 1” headings are fine, and so are part chapters, like “Mark 12:28-40; Luke 20:1-19”.</p>
       <textarea class="fin pl" id="pText" placeholder="Jan 1: Genesis 1-2; Matthew 1&#10;Jan 2: Genesis 3-5; Matthew 2" aria-label="Your list of readings" spellcheck="false" autocapitalize="off">${esc(view.text || '')}</textarea>
-      <div class="pc"><button class="chip gold" data-act="check">Check it</button><label class="chip" for="pFile">Open a file</label><input type="file" id="pFile" class="sr" accept=".txt,.csv,.tsv,.md,text/plain,text/csv,text/tab-separated-values"></div>
-      <p class="credit">Files can be text or CSV. From Excel, Numbers or Google Sheets, you can also copy the cells and paste them here. Your list stays in this browser.</p>`);
+      <div class="plc"><button class="chip gold" data-act="check">Check it</button><label class="chip" for="pFile">Open a file</label><input type="file" id="pFile" class="sr" accept=".txt,.csv,.tsv,.md,text/plain,text/csv,text/tab-separated-values"></div>
+      <p class="credit">Files can be text or CSV. You can also copy cells from a spreadsheet and paste them here. Your list stays in this browser.</p>`);
     if (view?.k === 'check') return checkPage(page);
     if (view?.k === 'plan') { const p = S.plans.find(q => q.id === view.id); if (p) return planPage(p, page); view = null; }
-    return { grp: 'My path', title: 'Reading plan', tabs, html: top + (S.plans.length ? S.plans.map(card).join('') + '<button class="chip" data-act="add" style="margin-top:14px">＋ Add another plan</button>' : `<div class="sec"><span><b>Start a plan</b> · each day’s reading lights up as you go</span></div>${startList()}${own}`) + foot };
+    return { grp: 'My path', title: 'Reading plan', tabs, html: (S.plans.length ? S.plans.map(card).join('') + '<button class="chip" data-act="add" style="margin-top:14px">＋ Add another plan</button>' + top : top + `<div class="sec"><span><b>Start a plan</b> · each day’s reading lights up as you go</span></div>${startList()}${own}`) + foot };
   }
 
   // the check: every day it understood, every line it couldn't read, every line it set aside
@@ -492,9 +507,9 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
       <div class="sec"><span><b>First day</b></span></div><input class="fin" id="pStart" type="date" value="${dayKey(v.start)}" aria-label="First day" style="margin-top:0">
       ${r.kind === 'run' && r.unit === 'day' ? `<div class="sec"><span><b>Reading days</b></span></div>${week(v.wk)}` : ''}
       ${r.canGroup ? `<button class="chip${v.groups ? ' on' : ''}" data-act="groups" aria-pressed="${!!v.groups}" style="margin-top:12px">${v.groups ? 'A blank line starts a new day' : 'Each line is a day'}: tap to change</button>` : ''}
-      <div class="pc" style="margin:16px 0 4px"><button class="chip gold" data-act="begin">${broken.size ? 'Start it anyway' : 'Start this plan'}</button><button class="chip" data-act="edit">Edit the list</button></div>
+      <div class="plc" style="margin:16px 0 4px"><button class="chip gold" data-act="begin">${broken.size ? 'Start it anyway' : 'Start this plan'}</button><button class="chip" data-act="edit">Edit the list</button></div>
       ${broken.size ? '<p class="px">If you start now, those words stay on their day, marked as not understood.</p>' : ''}
-      <div class="sec"><span><b>Every ${unit}, as I read it</b></span></div><ul class="all">${r.days.map((d, k) => `<li${d.bad.length ? ' class="b"' : ''}><small>${esc(dayName({ w: d.week, n: d.n }, k))} · ${esc(fmt(at[k]))}</small>${d.r.map(x => esc(P.label(x))).join('; ') || (d.bad.length ? '' : 'No reading')}${d.bad.length ? ` <em>${d.bad.map(b => esc(b.t)).join('; ')}</em>` : ''}${d.words ? ` <i>${esc(d.words)}</i>` : ''}${d.m ? ` <i>Memory verse ${esc(P.label(d.m))}</i>` : ''}</li>`).join('')}</ul>
+      <div class="sec"><span><b>Every ${unit}, as I read it</b></span></div><ul class="all">${r.days.map((d, k) => `<li${d.bad.length ? ' class="b"' : ''}><small>${esc(dayName({ w: d.week, n: d.n }, k))} · ${esc(fmt(at[k]))}</small>${d.r.map(x => esc(P.label(x))).join('; ') || (d.bad.length ? '' : 'No reading')}${d.bad.length ? ` <em>${d.bad.map(b => esc(b.t)).join('; ')}</em>` : ''}${d.words ? ` <i>${esc(d.words)}</i>` : ''}${d.m && d.m !== r.days[k - 1]?.m ? ` <i>Memory verse ${esc(P.label(d.m))}</i>` : ''}</li>`).join('')}</ul>
       ${left.length ? `<div class="sec"><span><b>Set aside</b> · titles and notes, not readings</span></div><ul class="all">${left.map(o => `<li><small>Line ${o.line}</small>${esc(o.was)}</li>`).join('')}</ul>` : ''}`);
   }
   function begin() {
@@ -517,12 +532,38 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
   }
 
   const find = (p, key) => { for (const d of work(p).days) for (const x of d.it) if (x.key === key) return x; return null; };
-  function openReading(p, x) {
-    App.emit('userSelect'); App.select(x.r[0], { pick: x.r[0] !== CH[chOf[x.r[0]]].s }); from = { id: p.id, x };
-    if (x.full.length < x.ch.length) { const set = []; for (let j = 0; j < x.r.length; j += 2) for (let i = x.r[j]; i <= x.r[j + 1]; i++) set.push(i); App.setFocus({ key: 'plan', set, label: `<b>${esc(x.name)}</b>`, fly: false }); }
-    else App.clearFocus('plan');
-    refresh();
+  function openReading(p, x, ci) {                              // ci: which of its chapters, the first one by itself
+    const i = ci == null ? x.r[0] : Math.max(CH[ci].s, x.r[0]); from = null;
+    App.emit('userSelect'); App.select(i, { pick: false }); from = { id: p.id, x };
+    if (x.full.length < x.ch.length) App.setFocus({ key: 'plan', set: verses([x]), label: `<b>${esc(x.name)}</b>`, fly: false }); else App.clearFocus('plan');
+    if (App.page.covers()) App.closeSide(); refresh(); foot();
   }
+  const verses = it => { const set = []; for (const x of it) for (let j = 0; j < x.r.length; j += 2) for (let i = x.r[j]; i <= x.r[j + 1]; i++) set.push(i); return set; };
+
+  // ---------- under the chapter: one button that ticks it off and opens what comes next ----------
+  const end = document.createElement('div'); end.id = 'rPlan'; document.querySelector('#rChap').after(end);
+  // what follows this chapter: the reading's next chapter, or the next open reading of the same day
+  function after(p, x, ci) {
+    const c = x.ch[x.ch.indexOf(ci) + 1]; if (c != null) return { x, ci: c, name: chRef(c) };
+    const have = new Set(p.done), y = work(p).days[x.d].it.find(y => y.key !== x.key && !have.has(y.key)); return y ? { x: y, name: y.name } : null;
+  }
+  function foot() {
+    const p = from && S.plans.find(q => q.id === from.id), ci = App.page.shown, on = !!p && from.x.ch.includes(ci);
+    end.innerHTML = ''; const chap = document.querySelector('#rChap'), set = on && !from.x.full.includes(ci) ? new Set(verses([from.x])) : null;
+    chap.classList.toggle('part', !!set); chap.querySelectorAll('.v').forEach(v => v.classList.toggle('rg', !!set && set.has(+v.dataset.i)));
+    if (!on) return;
+    const { x } = from, read = p.done.includes(x.key) || part(p, x, ci), nx = after(p, x, ci);
+    end.innerHTML = `<small>${esc(nameOf(p))} · ${esc(x.name)}</small>${nx || !read ? `<button data-go>${read ? `Next: ${esc(nx.name)}` : nx ? `Mark read, then ${esc(nx.name)}` : 'Mark read'}${nx ? ' ›' : ''}</button>` : '<span>That’s this day’s reading.</span><button data-back>Back to my plan</button>'}`;
+  }
+  end.addEventListener('click', e => {
+    if (e.target.closest('[data-back]')) { view = null; App.openSide('mine', { tab: 'plan' }); return; }
+    if (!e.target.closest('[data-go]') || !from) return;
+    const p = S.plans.find(q => q.id === from.id), { x } = from, ci = App.page.shown, nx = after(p, x, ci);
+    if (!p.done.includes(x.key) && !part(p, x, ci)) { reading(p, x, ci); chime(76, 0.06); save(); refresh(); }
+    if (nx) openReading(p, nx.x, nx.ci); else foot();
+  });
+  new window.MutationObserver(foot).observe(document.querySelector('#rChap'), { childList: true });
+
   // returns true when the click was for a plan
   function click(e) {
     const t = e.target.closest('[data-act],[data-plan],[data-i]'); if (!t) return false;
@@ -534,7 +575,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     if (a === 'tick') { const x = find(p, t.dataset.k), on = !p.done.includes(x.key); tick(p, x, on); if (on) chime(76, 0.06); save(); refresh(); again(); return true; }
     if (a === 'open') { openReading(p, find(p, t.dataset.k)); return true; }
     if (a === 'readDay' || a === 'hearDay') { const have = new Set(p.done), x = work(p).days[d].it.find(y => !have.has(y.key)); if (x) { openReading(p, x); if (a === 'hearDay') { App.closeSide(); listen(x.r[0]); } } return true; }
-    if (a === 'glow') { const it = work(p).days[d].it, set = []; for (const x of it) for (let j = 0; j < x.r.length; j += 2) for (let i = x.r[j]; i <= x.r[j + 1]; i++) set.push(i); App.setFocus({ key: 'plan', set, label: `<b>${esc(nameOf(p))}</b> · ${it.length} reading${it.length === 1 ? '' : 's'}` }); if (innerWidth <= 700) App.closeSide(); return true; }
+    if (a === 'glow') { const it = work(p).days[d].it, set = verses(it); App.setFocus({ key: 'plan', set, label: `<b>${esc(nameOf(p))}</b> · ${it.length} reading${it.length === 1 ? '' : 's'}` }); if (innerWidth <= 700) App.closeSide(); return true; }
     if (a === 'peek') { const st = state(p), home = Math.max(0, Math.min(st.open, Math.max(st.idx, 0), st.n - 1)); peek[p.id] = Math.max(0, Math.min(st.n - 1, (peek[p.id] ?? home) + +t.dataset.by)); again(); return true; }
     if (a === 'move') { moveTo(p); delete peek[p.id]; save(); again(); toast('The dates have moved. Pick up where you left off.'); return true; }
     if (a === 'skip') { p.skip = state(p).idx; delete peek[p.id]; save(); refresh(); again(); toast('Here’s today’s reading. The earlier days stay in the plan.'); return true; }
@@ -562,5 +603,5 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const f = e.target.closest('[data-form=fix]'); if (!f) return false;
     const lines = view.text.split(/\r\n|\r|\n/); lines[+f.dataset.line - 1] = f.elements.t.value; look(lines.join('\n'), view); again(); return true;
   }
-  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, reset: () => { view = null; peek = {}; } };
+  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, reset: () => { view = null; peek = {}; from = null; } };
 }

@@ -56,6 +56,11 @@ body.picked #reader .bar2{display:none}
 #rChap .s2{margin:1.3em 0 .35em;font-weight:500;font-style:italic;font-size:1em;line-height:1.35;color:var(--hd,var(--ac))}
 #reader[data-look=white] .ct::after{content:"";display:block;width:2.6em;height:1px;margin:.75em auto 0;background:var(--ac);opacity:.55}
 #rChap .s1+.s2{margin-top:.6em}
+/* a reading that is part of a chapter: the verses around it step back */
+#rChap.part .v:not(.rg){opacity:.62}
+#rPlan:not(:empty){max-width:calc(34*var(--em));margin:4px auto 10px;padding:16px 26px 6px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;font:400 15px/1.4 var(--sans);color:var(--mu)}
+#rPlan small{font-size:13px}
+#rPlan button{min-height:48px;padding:10px 20px;border-radius:12px;background:var(--ac);color:var(--on)!important;font-weight:600;font-size:15px}
 #rChap .qa{margin:1.5em 0 .3em;font-weight:600;font-size:.86em;letter-spacing:.08em;color:var(--mu)}
 #rChap .r{margin:-.25em 0 .75em;font:400 max(13px,.72em)/1.7 var(--sans);color:var(--mu)}
 #rChap .ti{margin:0 0 1em;font-style:italic;color:var(--mu);line-height:1.45}

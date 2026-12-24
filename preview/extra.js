@@ -52,6 +52,7 @@ function refreshRead() {
   App.setReadChapters(readSet, ci => Math.min(1, 0.2 + 0.2 * (((S.rc || {})[ci] || 1) - 1)));
   const b = $('#rRead');
   if (App.sel >= 0) { const on = isRead(chOf[App.sel]); b.classList.toggle('gold', on); b.textContent = on ? '✓ Read' : '✓ Mark read'; b.setAttribute('aria-pressed', on); }
+  App.plans?.foot();
 }
 // A plan counts what you read since you started it; plans.js keeps the check marks.
 const isRead = ci => plans.isRead(ci);
