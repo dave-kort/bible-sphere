@@ -1365,8 +1365,15 @@ const endPtr = e => {
 cv.addEventListener('dblclick', e => { if (ride || performance.now() - (App._dblT || 0) < 500) return; e.preventDefault(); tween = null; setTimeout(() => { tween = null; zoomAt(e.clientX, e.clientY, 0.5); }, 30); });
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('pointerleave', () => { hoverEvt = null; hover = -1; tip.style.opacity = 0; cv.classList.remove('pt'); });
+// A pinch on a laptop's touchpad arrives as a wheel event marked with Ctrl, though no key is down. Its deltaY is 100 times the
+// logarithm of how far the fingers moved apart, so dividing by 100 follows the fingers as closely as a pinch on a phone does.
+let ctrlDown = false;
+for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { ctrlDown = e.ctrlKey; }, true);
+addEventListener('blur', () => { ctrlDown = false; });
+const PINCH_MAX = 0.35;                                     // the most one event may zoom: about 1.4 times
 cv.addEventListener('wheel', e => {
   e.preventDefault(); tween = null; lastAct = performance.now();
+  if (e.ctrlKey && !ctrlDown && e.deltaMode === 0) { zoomAt(e.clientX, e.clientY, Math.exp(Math.max(-PINCH_MAX, Math.min(PINCH_MAX, e.deltaY / 100)))); return; }
   const d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
   zoomAt(e.clientX, e.clientY, Math.exp(d * 0.0016));
 }, { passive: false });
