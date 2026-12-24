@@ -1,0 +1,281 @@
+// The reading page: a chapter set like a printed Bible, with the study tools one tap away.
+// Every word of a verse comes from bsb.json. The layout files only say where a paragraph, a line of poetry, a heading or a footnote goes.
+
+const letter = k => (k >= 26 ? String.fromCharCode(96 + Math.floor(k / 26)) : '') + String.fromCharCode(97 + k % 26);
+const HEADS = { ms: 'h2', s1: 'h3', s2: 'h4', qa: 'h4', dd: 'p', r: 'p' };
+
+const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
+
+// a footnote's words; [i] is quoted wording, [ref] a passage to open, [v] a verse number
+export function noteHtml(parts, esc, books) {
+  const to = p => p[2] && books ? p[2].replace(/^\w{3}/, c => books[CODES.indexOf(c)]) : p[1];
+  let out = '', prev = '';
+  for (const p of parts) {
+    const s = typeof p === 'string' ? p : p[1];
+    if (/[\p{L}\p{N}.,;:!?”’)]$/u.test(prev) && /^[\p{L}\p{N}“‘(]/u.test(s)) out += ' ';
+    out += typeof p === 'string' ? esc(p) : p[0] === 'i' ? `<i>${esc(s)}</i>` : p[0] === 'v' ? `<sup>${esc(s)}</sup>` : `<button class="pr" data-ref="${esc(to(p))}">${esc(s)}</button>`;
+    prev = s;
+  }
+  return out;
+}
+
+// One chapter as HTML. C: { s: first verse's index, n: verses, c: chapter }, L: its layout or null, T: every verse
+export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => false }) {
+  const head = `<h1 class="ct" id="rHead" tabindex="-1"><span class="bk">${esc(book)}</span> <span class="no">${C.c}</span></h1>`;
+  const num = v => `<button class="n" data-n="${C.s + v - 1}" aria-label="Verse ${v}">${v}</button>`;
+  const mine = v => hasNote(C.s + v - 1) ? `<button class="mn" data-mn="${C.s + v - 1}" aria-label="Your note on verse ${v}">✎</button>` : '';
+  const gone = v => `<span class="v om" data-i="${C.s + v - 1}">${num(v)}<small>Not in the BSB, which follows the earliest manuscripts.</small></span>`;
+  if (!L) {                                                       // no layout yet: one verse to a line, every word still there
+    let h = head + (title ? `<p class="ti">${esc(title)}</p>` : '');
+    for (let v = 1; v <= C.n; v++) h += T[C.s + v - 1] ? `<p class="line"><span class="v" data-i="${C.s + v - 1}">${num(v)}${esc(T[C.s + v - 1])}${mine(v)}</span></p>` : `<p class="line">${gone(v)}</p>`;
+    return h;
+  }
+  const mark = k => `<button class="fn" data-fn="${k}" aria-label="Footnote ${letter(k)}">${letter(k)}</button>`;
+  const at = new Map(); L.f.forEach(([v, pos], k) => { (at.get(v) || at.set(v, []).get(v)).push([pos, k]); });
+  const cut = (t, v, a, z) => { let h = '', p = a; for (const [pos, k] of at.get(v) || []) if (pos > a && pos <= z) { h += esc(t.slice(p, pos)) + mark(k); p = pos; } return h + esc(t.slice(p, z)); };
+  const refs = s => s.replace(/^\(|\)$/g, '').split('; ').map(r => `<button class="pr" data-ref="${esc(r)}">${esc(r)}</button>`).join('<span aria-hidden="true"> · </span>');
+  const seen = new Set(); let h = head, gap = false, after = 'head';
+  for (const [kind, ...rest] of L.b) {
+    if (kind === 'b') { gap = after === 'text'; continue; }
+    if (HEADS[kind]) { h += `<${HEADS[kind]} class="${kind}">${kind === 'r' ? refs(rest[0]) : esc(rest[0])}</${HEADS[kind]}>`; after = 'head'; gap = false; continue; }
+    if (kind === 'd' && !rest.length) { h += `<p class="ti">${cut(title, 0, 0, title.length)}</p>`; after = 'head'; gap = false; continue; }
+    let line = '';
+    for (const [v, a, z] of rest) {
+      const t = T[C.s + v - 1];
+      line += `${line ? ' ' : ''}<span class="v" data-i="${C.s + v - 1}">${seen.has(v) ? '' : num(v)}${cut(t, v, a, z)}${z === t.length ? mine(v) : ''}</span>`;
+      seen.add(v);
+      if (z === t.length) for (let w = v + 1; w <= C.n && !T[C.s + w - 1]; w++) line += ' ' + gone(w);
+    }
+    h += `<p class="${kind}${gap ? ' gap' : ''}${after === 'head' ? ' first' : ''}">${line}</p>`; after = 'text'; gap = false;
+  }
+  if (L.f.length) h += `<details class="fns"><summary>Footnotes <span>${L.f.length}</span></summary><ol>${L.f.map(([v, , parts], k) => `<li><b>${letter(k)}</b><span>${v ? `<button class="go" data-i="${C.s + v - 1}">${C.c}:${v}</button> ` : ''}${noteHtml(parts, esc, books)}</span></li>`).join('')}</ol></details>`;
+  return h;
+}
+
+// The page around the chapter: header, verse bar, look and text size, chapter picker, footnotes, study panel.
+export function makePage(App, api) {
+  const $ = s => document.querySelector(s), body = document.body, rd = $('#reader'), rBody = $('#rBody'), chap = $('#rChap');
+  const { esc, CH, T, vv, chOf, BOOKS, bookCh, ref, chRef, titleOf } = App;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)');
+  const wide = () => innerWidth >= 1100;
+  const layouts = new Map();                                      // book → its layout, or the promise of it
+  let shown = -1, L = null, picked = -1, speakAt = -1, opener = null, sheet = null, token = 0;
+  const pageCovers = () => body.classList.contains('reading') && !!(!wide() || body.classList.contains('focusread') || App.no3d);
+
+  // ----- what the page covers is out of reach for the keyboard and VoiceOver
+  function cover() {
+    const on = pageCovers(); body.classList.toggle('covered', on);
+    for (const s of ['#stage', '#dock', '#labels', '#cosmos', '#top .brand']) { const el = $(s); if (el) el.inert = on; }
+    const top = $('#top'); if (top) top.inert = on && !body.classList.contains('psearch');
+    rd.inert = !body.classList.contains('reading');
+    setBar();
+  }
+  function setBar() {                                             // the phone's status bar takes the page's color
+    let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+    m.content = body.classList.contains('covered') && rd.dataset.look === 'cream' ? '#f6eddb' : body.classList.contains('covered') ? '#120d08' : '#0a0705';
+  }
+  addEventListener('resize', cover);
+
+  // ----- the chapter
+  const layoutOf = b => {
+    if (!layouts.has(b)) layouts.set(b, App.load(`layout/b${String(b).padStart(2, '0')}.json`).then(j => { layouts.set(b, j); return j; }, e => { layouts.delete(b); console.warn('layout', b, e); return null; }));
+    return layouts.get(b);
+  };
+  function draw(ci, lay) {
+    const C = CH[ci]; L = lay ? lay.chapters[C.c - 1] : null;
+    chap.innerHTML = chapterHtml({ C, L, T, book: C.b === 18 ? 'Psalm' : BOOKS[C.b], books: BOOKS, title: titleOf(ci), esc, hasNote: App.hasNote });
+    chap.lang = 'en'; marks();
+  }
+  function marks() {
+    for (const [cls, i] of [['on', picked], ['speak', speakAt]]) {
+      chap.querySelectorAll('.v.' + cls).forEach(e => e.classList.remove(cls));
+      if (i >= 0) chap.querySelectorAll(`.v[data-i="${i}"]`).forEach(e => e.classList.add(cls));
+    }
+  }
+  const verseEl = i => chap.querySelector(`.v[data-i="${i}"]`);
+  function toVerse(i, how) {
+    const el = verseEl(i); if (!el) return;
+    const r = el.getBoundingClientRect(), p = rBody.getBoundingClientRect(), top = p.top + 70, end = p.bottom - 90;
+    if (how === 'new' || r.top < top || r.top > end) rBody.scrollTo({ top: rBody.scrollTop + r.top - p.top - p.height * 0.28, behavior: how === 'new' || RM ? 'auto' : 'smooth' });
+  }
+  // show verse i's chapter; pick: the person chose this verse, so mark it
+  function show(i, { fresh, quiet, pick }) {
+    const ci = chOf[i], C = CH[ci], me = ++token;
+    if (!quiet) picked = pick ? i : -1;
+    body.classList.toggle('picked', picked >= 0);
+    if (picked >= 0) $('#vRef').textContent = ref(picked);
+    $('#rTitleT').textContent = C.b === 18 ? `Psalm ${C.c}` : chRef(ci);
+    $('#rTitle').setAttribute('aria-label', `${C.b === 18 ? `Psalm ${C.c}` : chRef(ci)}. Choose another chapter`);
+    const place = () => { if (fresh && !quiet) { if (i === C.s) rBody.scrollTop = 0; else toVerse(i, 'new'); } else if (i !== C.s || !fresh) toVerse(i); };
+    if (shown !== ci) {
+      shown = ci; closeSheet(); rBody.scrollTop = 0; bare(false);
+      const lay = layoutOf(C.b);
+      if (lay && !lay.then) draw(ci, lay);
+      else { chap.innerHTML = ''; L = null; const slow = setTimeout(() => { if (me === token) { draw(ci, null); place(); } }, 1500); lay.then(j => { clearTimeout(slow); if (shown === ci) { draw(ci, j); place(); } }); }
+      const prev = ci > 0, next = ci < CH.length - 1;
+      $('#rPrev').disabled = !prev; $('#rNext').disabled = !next;
+      $('#rPrev').setAttribute('aria-label', prev ? `Previous chapter, ${chRef(ci - 1)}` : 'This is the first chapter');
+      $('#rNext').setAttribute('aria-label', next ? `Next chapter, ${chRef(ci + 1)}` : 'This is the last chapter');
+      if (C.c < bookCh[C.b].length ? false : C.b < 65) layoutOf(C.b + 1);          // the next book, ready for the turn
+    } else marks();
+    place(); keep(i);
+    if (body.classList.contains('study')) api.renderTop(); else $('#rTop').innerHTML = '';
+    $('#stT').textContent = ref(i);
+  }
+  const keep = i => { try { localStorage.setItem('bsb-place', i); } catch (e) {} };
+  const last = () => { let i = -1; try { i = parseInt(localStorage.getItem('bsb-place') ?? '-1', 10); } catch (e) {} return i >= 0 && i < T.length ? i : App.verseIdx(42, 1, 1); };
+  function unpick() { picked = -1; body.classList.remove('picked'); marks(); }
+
+  // ----- opening and closing
+  function opened(on) {
+    cover();
+    if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study) study(true); }
+    else { closeSheet(); unpick(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
+  }
+  App.readNow = () => { const i = App.sel >= 0 ? App.sel : last(); api.select(i, { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+  $('#bRead').onclick = App.readNow;
+  const turn = d => { const ci = shown + d; if (ci < 0 || ci >= CH.length) return; App.emit('userSelect'); api.select(CH[ci].s); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+  $('#rPrev').onclick = () => turn(-1); $('#rNext').onclick = () => turn(1);
+
+  // ----- study panel
+  function study(on) {
+    body.classList.toggle('study', on); $('#study').inert = !on;
+    for (const b of [$('#rStudy'), $('#vStudy')]) b.setAttribute('aria-expanded', on);
+    if (on && App.sel >= 0) { $('#stT').textContent = ref(App.sel); api.renderTop(); $('#stBody').scrollTop = 0; if (!wide()) setTimeout(() => $('#stX').focus({ preventScroll: true }), 60); }
+    if (wide()) App.setPref?.('study', on);
+  }
+  $('#rStudy').onclick = () => study(!body.classList.contains('study'));
+  $('#vStudy').onclick = () => study(true);
+  $('#stX').onclick = () => { study(false); (verseEl(App.sel)?.querySelector('.n') || $('#rStudy')).focus({ preventScroll: true }); };
+  $('#study').inert = true;
+
+  // ----- the bar for the verse you tapped
+  $('#vX').onclick = unpick;
+  $('#vCopy').onclick = async () => { const i = picked; if (i < 0 || !T[i]) return; try { await navigator.clipboard.writeText(`“${T[i]}” ${ref(i)} (BSB)`); App.toast('Copied ' + ref(i)); } catch (e) { App.toast('Copy is blocked here'); } };
+  $('#vListen').onclick = () => { if (picked >= 0) App.extra?.startListen(picked); };
+
+  // ----- small sheets: look and size, chapter picker, footnote
+  function closeSheet(back) {
+    if (!sheet) return; const { el, from } = sheet; sheet = null; el.hidden = true; $('#veil').hidden = true;
+    from?.setAttribute?.('aria-expanded', 'false'); if (back && from?.isConnected) from.focus({ preventScroll: true });
+  }
+  function openSheet(el, from) {
+    const again = sheet?.el === el && sheet.from === from; closeSheet(); if (again) return false;
+    sheet = { el, from }; el.hidden = false; $('#veil').hidden = false; from?.setAttribute?.('aria-expanded', 'true');
+    setTimeout(() => (el.querySelector('[data-first]') || el.querySelector('button,input'))?.focus({ preventScroll: true }), 30);
+    return true;
+  }
+  $('#veil').onclick = () => closeSheet(true);
+
+  const aa = $('#aa');
+  const clampFs = v => Math.max(0.85, Math.min(2, Math.round(v * 100) / 100));
+  const pref = {};
+  function apply(p) {
+    Object.assign(pref, p); const cream = pref.look === 'cream' || (pref.look === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+    rd.dataset.look = cream ? 'cream' : 'dark'; rd.dataset.face = pref.face === 'classic' ? 'classic' : 'clear';
+    document.documentElement.style.setProperty('--fs', clampFs(pref.fs || 1));
+    aa.querySelectorAll('[data-set]').forEach(b => { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', (pref[k] || { look: 'dark', face: 'clear' }[k]) === v); });
+    const s = $('#aaFs'); s.value = Math.round(clampFs(pref.fs || 1) * 100); s.setAttribute('aria-valuetext', s.value + ' percent'); $('#aaPc').textContent = s.value + '%';
+    setBar();
+  }
+  const set = (k, v) => { if (App.setPref) App.setPref(k, v); else apply({ [k]: v }); };
+  // keep the line you are reading in place while the letters change size
+  function resize(fs) {
+    const top = rBody.getBoundingClientRect().top + 80, at = [...chap.querySelectorAll('.v')].find(e => e.getBoundingClientRect().bottom > top), y = at?.getBoundingClientRect().top;
+    set('fs', clampFs(fs)); if (at) rBody.scrollTop += at.getBoundingClientRect().top - y;
+  }
+  $('#rAa').onclick = e => openSheet(aa, e.currentTarget);
+  $('#aaFs').oninput = e => resize(e.target.value / 100);
+  aa.addEventListener('click', e => { const b = e.target.closest('[data-set]'), f = e.target.closest('[data-fs]'); if (b) set(...b.dataset.set.split(':')); if (f) resize((pref.fs || 1) + f.dataset.fs * 0.1); });
+  matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => apply({}));
+  // the iPhone's own text size, from Settings, on top of the size chosen here
+  function deviceText() {
+    let k = 1; try { if (coarse.matches && CSS.supports('font', '-apple-system-body')) { const t = document.createElement('i'); t.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; body.appendChild(t); k = parseFloat(getComputedStyle(t).fontSize) / 17 || 1; t.remove(); } } catch (e) {}
+    document.documentElement.style.setProperty('--ds', Math.max(0.85, Math.min(2.2, k)));
+  }
+  deviceText(); document.addEventListener('visibilitychange', () => { if (!document.hidden) deviceText(); });
+  // two fingers on the page, or a pinch on a touchpad, change the size of the letters
+  let p0 = 0, f0 = 1, ctrl = false;
+  const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  rBody.addEventListener('touchstart', e => { if (e.touches.length === 2) { p0 = spread(e.touches); f0 = pref.fs || 1; } }, { passive: true });
+  rBody.addEventListener('touchmove', e => { if (e.touches.length === 2 && p0) { e.preventDefault(); const v = clampFs(f0 * spread(e.touches) / p0); if (Math.abs(v - (pref.fs || 1)) >= 0.04) resize(v); } }, { passive: false });
+  rBody.addEventListener('touchend', e => { if (e.touches.length < 2) p0 = 0; }, { passive: true });
+  for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { ctrl = e.ctrlKey; }, true);
+  let acc = 0; rBody.addEventListener('wheel', e => { if (!e.ctrlKey || ctrl) return; e.preventDefault(); acc -= e.deltaY / 100; if (Math.abs(acc) >= 0.05) { resize((pref.fs || 1) * Math.exp(Math.max(-0.2, Math.min(0.2, acc)))); acc = 0; } }, { passive: false });
+
+  // chapter picker: a book, then a chapter
+  const pick = $('#picker'); let pb = -1;
+  function drawPick() {
+    const cur = shown >= 0 ? CH[shown] : null, read = App.readSet || new Set();
+    if (pb < 0) {
+      const col = (a, z, n) => `<h3>${n}</h3><div class="bks">${BOOKS.slice(a, z).map((n, k) => `<button data-b="${a + k}"${cur?.b === a + k ? ' class="cur" data-first aria-current="true"' : ''}>${esc(n)}</button>`).join('')}</div>`;
+      pick.innerHTML = `<div class="sh"><h2>Choose a book</h2><button class="x" data-x aria-label="Close">×</button></div><div class="sc">${col(0, 39, 'Old Testament')}${col(39, 66, 'New Testament')}</div>`;
+    } else pick.innerHTML = `<div class="sh"><button class="x" data-back aria-label="All books">‹</button><h2>${esc(BOOKS[pb])}</h2><button class="x" data-x aria-label="Close">×</button></div><div class="sc"><div class="chs">${bookCh[pb].map((ci, k) => `<button data-c="${ci}"${ci === shown ? ' class="cur" aria-current="true"' : read.has(ci) ? ' class="rd"' : ''}${ci === shown || (k === 0 && cur?.b !== pb) ? ' data-first' : ''} aria-label="Chapter ${CH[ci].c}${read.has(ci) ? ', read' : ''}">${CH[ci].c}</button>`).join('')}</div></div>`;
+    const f = pick.querySelector('[data-first]'); setTimeout(() => { f?.focus({ preventScroll: true }); f?.scrollIntoView?.({ block: 'center' }); }, 40);
+  }
+  $('#rTitle').onclick = e => { pb = -1; if (openSheet(pick, e.currentTarget)) drawPick(); };
+  pick.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ('x' in b.dataset) closeSheet(true); else if ('back' in b.dataset) { pb = -1; drawPick(); }
+    else if (b.dataset.b) { pb = +b.dataset.b; if (bookCh[pb].length > 1) drawPick(); else goTo(CH[bookCh[pb][0]].s); }
+    else if (b.dataset.c) goTo(CH[+b.dataset.c].s);
+  });
+  function goTo(i, opt) { closeSheet(); App.emit('userSelect'); api.select(i, opt); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); }
+
+  // a footnote, or a passage it names
+  const pop = $('#pop');
+  function note(k, from) {
+    const [v, , parts] = L.f[k], C = CH[shown];
+    if (!openSheet(pop, from)) return;
+    pop.innerHTML = `<div class="sh"><h2>${v ? `${esc(chRef(shown).replace('Psalms', 'Psalm'))}:${v}` : 'Title'} <small>footnote ${letter(k)}</small></h2><button class="x" data-first aria-label="Close">×</button></div><p>${noteHtml(parts, esc, BOOKS)}</p>`;
+    pop.querySelector('.x').onclick = () => closeSheet(true);
+    pop.style.cssText = '';
+    if (innerWidth > 700) { const r = from.getBoundingClientRect(), p = rd.getBoundingClientRect(), w = 360, h = pop.offsetHeight; pop.style.left = Math.max(12, Math.min(p.width - w - 12, r.left - p.left - w / 2)) + 'px'; pop.style.top = (r.bottom - p.top + h + 20 < p.height ? r.bottom - p.top + 10 : Math.max(12, r.top - p.top - h - 10)) + 'px'; pop.style.bottom = 'auto'; }
+  }
+  function openRef(s) {
+    const f = App.parseRefs(s).find(r => !r.none); if (!f) { App.toast('That passage could not be opened'); return; }
+    closeSheet(); App.emit('userSelect'); api.jump(App.verseIdx(f.b, f.c, f.v), { pick: true });
+  }
+  rd.addEventListener('click', e => {
+    const fn = e.target.closest('.fn'), pr = e.target.closest('[data-ref]'), mn = e.target.closest('.mn'), n = e.target.closest('.n');
+    if (fn) { e.stopPropagation(); note(+fn.dataset.fn, fn); }
+    else if (pr) { e.stopPropagation(); openRef(pr.dataset.ref); }
+    else if (mn) { e.stopPropagation(); api.select(+mn.dataset.mn, { pick: true, fly: false }); study(true); }
+    else if (e.target.closest('#rChap .v') && !n && String(getSelection?.() || '')) e.stopPropagation();       // choosing words to copy isn't a tap
+    else if (e.target.closest('.v')?.dataset.i === String(picked) && !n) { e.stopPropagation(); unpick(); }    // a second tap puts the verse down
+  }, true);
+
+  // ----- the bars step aside while you read on, and come back when you turn up
+  let y0 = 0;
+  function bare(on) { body.classList.toggle('bare', on); }
+  rBody.addEventListener('scroll', () => {
+    const y = rBody.scrollTop, end = y + rBody.clientHeight > rBody.scrollHeight - 60;
+    if (y < 60 || end) bare(false); else if (y > y0 + 12) bare(true); else if (y < y0 - 24) bare(false); else return;
+    y0 = y;
+  }, { passive: true });
+  rd.addEventListener('focusin', () => bare(false));
+
+  // ----- search from the page, when the sphere's own search box is covered
+  $('#rSearch').onclick = () => { const on = body.classList.toggle('psearch'); cover(); if (on) setTimeout(() => $('#q').focus(), 30); };
+  addEventListener('pointerdown', e => { if (body.classList.contains('psearch') && !e.target.closest('#top,#rSearch')) { body.classList.remove('psearch'); cover(); } }, true);
+  App.on('select', () => { if (body.classList.contains('psearch')) { body.classList.remove('psearch'); cover(); } });
+
+  // ----- keys
+  addEventListener('keydown', e => {
+    if (!body.classList.contains('reading') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') {
+      const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+      if (sheet) { stop(); closeSheet(true); } else if (body.classList.contains('psearch')) { stop(); body.classList.remove('psearch'); cover(); $('#rSearch').focus(); }
+      else if (body.classList.contains('study') && !wide()) { stop(); $('#stX').click(); } else if (picked >= 0) { stop(); unpick(); }
+      return;
+    }
+    if (e.target.closest?.('input,textarea,select')) return;
+    if (e.key === '/' && body.classList.contains('covered')) { e.preventDefault(); e.stopImmediatePropagation(); if (!body.classList.contains('psearch')) $('#rSearch').click(); else $('#q').focus(); }
+    else if (e.key === 's' && App.sel >= 0) study(!body.classList.contains('study'));
+  }, true);
+
+  apply({}); cover();
+  return App.page = { show, opened, cover, covers: pageCovers, study, apply, resize, unpick, goTo, last, layoutOf,
+    speak: i => { speakAt = i; marks(); }, redraw: () => { if (shown >= 0) { const l = layouts.get(CH[shown].b); draw(shown, l && !l.then ? l : null); } },
+    get picked() { return picked; }, get shown() { return shown; } };
+}
