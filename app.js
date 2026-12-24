@@ -1308,6 +1308,8 @@ const endPtr = e => {
 cv.addEventListener('dblclick', e => { if (ride || performance.now() - (App._dblT || 0) < 500) return; e.preventDefault(); tween = null; setTimeout(() => { tween = null; zoomAt(e.clientX, e.clientY, 0.5); }, 30); });
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('pointerleave', () => { hoverEvt = null; hover = -1; tip.style.opacity = 0; cv.classList.remove('pt'); });
+// press and hold to see a verse: on trial, all in hold.js
+if (!App.no3d) import('./hold.js').then(m => m.init(App, { cv, pick: (x, y, touch) => pickAt(x, y, Math.max(pickR(), touch ? 56 : 32)), busy: () => !!(morph || tween || ride || journey || path || SP.moving), noTap: () => { if (drag) drag.moved = 99; lastTap = null; } })).catch(e => console.error('press and hold failed', e));
 // A pinch on a laptop's touchpad arrives as a wheel event marked with Ctrl, though no key is down. Its deltaY is 100 times the
 // logarithm of how far the fingers moved apart, so dividing by 100 follows the fingers as closely as a pinch on a phone does.
 let ctrlDown = false;
