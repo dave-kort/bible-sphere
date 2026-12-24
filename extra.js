@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 
 export async function init(App) {
-const { N, T, vb, vc, vv, chOf, CH, BOOKS, GROUPS, groupOf, bookCh, bookFirst, bookN, ref, refR, chRef, esc, clip, bColor, verseIdx, QUOTES, CHRON, fmtYear, toast } = App;
+const { N, T, vb, vc, vv, chOf, CH, BOOKS, GROUPS, groupOf, bookCh, bookFirst, bookN, ref, refR, chRef, esc, clip, bColor, verseIdx, QUOTES, CHRON, toast } = App;
 const undelta = d => { let p = 0; return d.map(x => (p += x)); };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };   // whole days, the same in every time zone
@@ -164,7 +164,7 @@ App.searchExtra = q => {
   if (!PEOPLE || ql.length < 2 || /\d/.test(ql)) return h;
   const pm = PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.startsWith(ql)).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 3);
   const lm = PLACES.map((p, k) => [p, k]).filter(([p]) => p.lc.startsWith(ql)).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 2);
-  h += pm.map(([p, k]) => `<button class="ri go" data-person="${k}"><span>Person · ${p.v.length.toLocaleString()} verses${p.by != null ? ' · born c. ' + fmtYear(p.by) : ''}</span>${esc(p.n)}</button>`).join('');
+  h += pm.map(([p, k]) => `<button class="ri go" data-person="${k}"><span>Person · ${p.v.length.toLocaleString()} verses</span>${esc(p.n)}</button>`).join('');
   h += lm.map(([p, k]) => `<button class="ri go" data-place="${k}"><span>Place${p.ty ? ' · ' + esc(p.ty.toLowerCase()) : ''} · ${p.v.length.toLocaleString()} verses</span>⌖ ${esc(p.n)}</button>`).join('');
   return h;
 };
@@ -179,7 +179,6 @@ function lightPerson(k) {
   App.setFocus({ key: 'person', set: p.v, path: p.v.length <= 1500 ? p.v : null, label: `<b>${esc(p.n)}</b> · ${p.v.length.toLocaleString()} verses${p.v.length <= 1500 ? ', joined in reading order' : ''}` });
 }
 function lightPlace(k) { const p = PLACES[k]; App.setFocus({ key: 'place', set: p.v, label: `⌖ <b>${esc(p.n)}</b> · ${p.v.length.toLocaleString()} verses` }); }
-const years = p => p.by != null || p.dy != null ? `c. ${p.by != null ? fmtYear(p.by) : '?'} – ${p.dy != null ? fmtYear(p.dy) : '?'}` : '';
 function personPlaces(p) {
   const cnt = new Map(), first = new Map();
   p.v.forEach((i, n) => { for (const l of vPlaces.get(i) || []) { cnt.set(l, (cnt.get(l) || 0) + 1); if (!first.has(l)) first.set(l, n); } });
@@ -218,18 +217,18 @@ App.SIDES.explore = {
         const p = PEOPLE[person], evs = p.ev.map(k => EVENTS[k]).filter(e => e && e.v != null).sort((a, b) => a.y - b.y);
         const hasMap = personPlaces(p).length > 0;
         return { grp: 'Person', title: p.n, tabs, back: () => { person = -1; App.clearFocus('person'); App.renderSide(); },
-          html: `<div class="prof"><div class="lm">${[p.g, years(p), `${p.v.length.toLocaleString()} verses`].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
+          html: `<div class="prof"><div class="lm">${[p.g, `${p.v.length.toLocaleString()} verses`].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
             ${p.d ? `<p>${esc(p.d)}</p>` : ''}
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"><button class="chip gold" data-act="story">Fly through their story</button><button class="chip" data-act="light">Light their verses</button></div>
             ${relChips('Father', p.fa)}${relChips('Mother', p.mo)}${relChips('Married to', p.pa)}${relChips('Brothers and sisters', p.sib)}${relChips('Children', p.ch)}
-            ${evs.length ? `<div class="sec"><span><b>Timeline</b> · ${evs.length} events</span></div><ul class="tl">${evs.slice(0, 40).map(e => `<li><button data-i="${e.v}"><small>${e.y != null ? esc(fmtYear(e.y)) : ''}</small>${esc(e.t)}</button></li>`).join('')}</ul>` : ''}
+            ${evs.length ? `<div class="sec"><span><b>Timeline</b> · ${evs.length} events</span></div><ul class="tl">${evs.slice(0, 40).map(e => `<li><button data-i="${e.v}">${esc(e.t)}</button></li>`).join('')}</ul>` : ''}
             ${hasMap ? `<div class="sec"><span><b>Places in their story</b> · in order of first mention</span></div><div class="map"><canvas id="pmap"></canvas><span>Each faint dot is a place named in the Bible</span></div>` : ''}
             <div class="sec"><span><b>First mentions</b></span></div>${p.v.slice(0, 12).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(T[i], 110))}</button>`).join('')}
-            <p class="credit">People, family links, dates and places: Theographic Bible Metadata (CC BY-SA 4.0). Dates are traditional estimates.</p></div>`,
+            <p class="credit">People, family links, events and places: Theographic Bible Metadata (CC BY-SA 4.0).</p></div>`,
           after: () => { if (hasMap) drawMap($('#pmap'), personPlaces(p), true); } };
       }
       const list = (pFilter ? PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(pFilter)) : PEOPLE.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
-      return { grp: 'Explore', title: 'People', tabs, html: `<input class="fin" id="pf" placeholder="Find a person, e.g. Ruth" value="${esc(pFilter)}" aria-label="Find a person">${list.map(([p, k]) => `<button class="li" data-p="${k}"><span>${esc(p.n)}<span class="sub">${esc([years(p), p.d ? clip(p.d.replace(/^[^a-z]*(the |a |an )?/i, m => m), 60) : ''].filter(Boolean).join(' · '))}</span></span><small>${p.v.length.toLocaleString()}</small></button>`).join('') || '<div class="empty">No one by that name.</div>'}`, after: b => { if (o.focusInput) { const i = b.querySelector('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
+      return { grp: 'Explore', title: 'People', tabs, html: `<input class="fin" id="pf" placeholder="Find a person, e.g. Ruth" value="${esc(pFilter)}" aria-label="Find a person">${list.map(([p, k]) => `<button class="li" data-p="${k}"><span>${esc(p.n)}<span class="sub">${esc(p.d ? clip(p.d.replace(/^[^a-z]*(the |a |an )?/i, m => m), 60) : '')}</span></span><small>${p.v.length.toLocaleString()}</small></button>`).join('') || '<div class="empty">No one by that name.</div>'}`, after: b => { if (o.focusInput) { const i = b.querySelector('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
     }
     if (tab === 'places') {
       if (place >= 0) {
