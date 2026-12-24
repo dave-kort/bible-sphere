@@ -21,7 +21,7 @@ export function noteHtml(parts, esc, books) {
 
 // One chapter as HTML. C: { s: first verse's index, n: verses, c: chapter }, L: its layout or null, T: every verse
 export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => false }) {
-  const head = `<h1 class="ct" id="rHead" tabindex="-1"><span class="bk">${esc(book)}</span> <span class="no">${C.c}</span></h1>`;
+  const head = `<h1 class="ct" id="rHead" tabindex="-1"><span class="nm">${esc(book)}</span> <span class="num">${C.c}</span></h1>`;
   const num = v => `<button class="n" data-n="${C.s + v - 1}" aria-label="Verse ${v}">${v}</button>`;
   const mine = v => hasNote(C.s + v - 1) ? `<button class="mn" data-mn="${C.s + v - 1}" aria-label="Your note on verse ${v}">✎</button>` : '';
   const gone = v => `<span class="v om" data-i="${C.s + v - 1}">${num(v)}<small>Not in the BSB, which follows the earliest manuscripts.</small></span>`;
@@ -161,7 +161,7 @@ export function makePage(App, api) {
   }
   function openSheet(el, from) {
     const again = sheet?.el === el && sheet.from === from; closeSheet(); if (again) return false;
-    sheet = { el, from }; el.hidden = false; $('#veil').hidden = false; from?.setAttribute?.('aria-expanded', 'true');
+    sheet = { el, from }; el.hidden = false; $('#veil').hidden = false; $('#veil').classList.toggle('clear', el === aa); from?.setAttribute?.('aria-expanded', 'true');
     setTimeout(() => (el.querySelector('[data-first]') || el.querySelector('button,input'))?.focus({ preventScroll: true }), 30);
     return true;
   }

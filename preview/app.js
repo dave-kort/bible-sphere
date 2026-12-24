@@ -165,7 +165,7 @@ const stage = $('#stage');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
 catch (e) {                                                  // no 3D here: the reading page, search, plans and notes still work
-  App.no3d = true; document.body.classList.add('no3d'); console.warn('3D is off; opening the reading page', e);
+  if (!/3d/.test(location.search)) { App.no3d = true; document.body.classList.add('no3d'); } console.warn('3D is off; opening the reading page', e);
   const none = () => {}; renderer = { domElement: document.createElement('canvas'), setPixelRatio: none, setClearColor: none, setSize: none, render: none };
 }
 let DPR = Math.min(devicePixelRatio || 1, 2);
@@ -881,7 +881,7 @@ function renderTop() {
     ${qb}
     <div class="sec"><span><b>${lang}</b> · the words behind the English${lang === 'Hebrew' ? ', read right to left' : ''}</span><button class="xmore" data-act="orig">${origOn ? 'Hide' : 'Show'}</button></div>
     <div id="rOrig">${origOn ? '<div class="empty">Loading the ' + lang + '…</div>' : ''}</div><div id="rLex"></div>
-    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>tap one to ride its beam</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
+    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>${page.covers() ? 'tap one to open it' : 'tap one to ride its beam'}</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
   lexOpen = null;
   if (origOn) renderOrig(i);
 }
@@ -899,7 +899,7 @@ async function renderOrig(i) {
     if (sel !== i || !box()) return;
     const ws = arr[i - bookFirst[vb[i]]] || [];
     if (!ws.length) { box().innerHTML = '<div class="empty">No original-language words are recorded for this verse.</div>'; return; }
-    box().innerHTML = `<div class="orig${vb[i] < 39 ? ' rtl' : ''}">${ws.map(([s, x, gl, li], k) => `<button class="ow" data-w="${k}" data-lx="${li}" title="Tap for meaning and every verse that uses it"><span class="s" lang="${vb[i] < 39 ? 'he' : 'grc'}">${esc(s)}</span><span class="x">${esc(x)}</span><span class="g">${esc(gl)}</span></button>`).join('')}</div>`;
+    box().innerHTML = `<div class="orig${vb[i] < 39 ? ' rtl' : ''}">${ws.map(([s, x, gl, li], k) => `<button class="ow" data-w="${k}" data-lx="${li}" title="Tap for meaning and every verse that uses it"><span class="s" lang="${vb[i] < 39 ? 'he' : 'grc'}">${esc(s)}</span><span class="x">${esc(x.replace(/[᾽᾿]/g, '’'))}</span><span class="g">${esc(gl)}</span></button>`).join('')}</div>`;
   } catch (e) { if (box()) box().innerHTML = '<div class="empty">The original-language text could not be loaded.</div>'; }
 }
 async function loadLex() {

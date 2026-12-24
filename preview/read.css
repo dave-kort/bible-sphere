@@ -43,8 +43,8 @@ body.picked #reader .bar2{display:none}
 #rChap p{margin:0;padding:0;border-radius:0;cursor:auto;background:none;box-shadow:none}
 #rChap p:hover{background:none}
 #rChap .ct{margin:.2em 0 .9em;text-align:center;font-weight:400;font-size:1em;line-height:1.1;outline:none}
-#rChap .ct .bk{display:block;font-size:1.15em;color:var(--mu);letter-spacing:.02em}
-#rChap .ct .no{display:block;font-size:3.5em;color:var(--ac);font-weight:300;margin-top:.06em;font-variant-numeric:lining-nums}
+#rChap .ct .nm{display:block;font-size:1.15em;color:var(--mu);letter-spacing:.02em}
+#rChap .ct .num{display:block;font-size:3.5em;color:var(--ac);font-weight:300;margin-top:.06em;font-variant-numeric:lining-nums}
 #rChap .ms{margin:1.2em 0 .2em;text-align:center;font-weight:600;font-size:1em;color:var(--mu)}
 #rChap .dd{margin:0 0 1.2em;text-align:center;font-size:.86em;color:var(--mu)}
 #rChap .s1{margin:1.7em 0 .5em;font-weight:600;font-size:1.06em;line-height:1.3;color:var(--ac);text-wrap:balance}
@@ -68,8 +68,8 @@ body.picked #reader .bar2{display:none}
 #rChap .d{margin-top:.7em;font-style:italic;color:var(--mu)}
 #rChap .line{margin-top:.35em}
 #rChap .v{cursor:pointer;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-color .2s;-webkit-tap-highlight-color:transparent}
-#rChap .v.on{background:var(--hl);box-shadow:0 0 0 .16em var(--hl)}
-#rChap .v.speak{background:var(--sp);box-shadow:0 0 0 .16em var(--sp)}
+#rChap .v.on{background:var(--hl)}
+#rChap .v.speak{background:var(--sp)}
 #rChap .n{font:600 max(11px,.6em)/1 var(--sans);color:var(--mu);padding:.5em .3em .5em 0;margin:-.5em 0;vertical-align:.5em;text-indent:0;font-style:normal;font-variant-numeric:tabular-nums}
 #rChap .v.on .n{color:var(--ac)}
 #rChap .fn{font:italic 500 max(12px,.66em)/1 var(--rd);color:var(--ac);padding:.55em .28em;margin:-.55em -.06em;vertical-align:.5em;text-indent:0}
@@ -90,6 +90,7 @@ body.picked #reader .bar2{display:none}
 
 /* sheets: look and size, book and chapter, footnote */
 #veil{position:absolute;inset:0;z-index:5;background:var(--veil)}
+#veil.clear{background:none}
 #reader .sheet{position:absolute;z-index:6;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.4);font:400 15px/1.5 var(--sans)}
 #reader .sh{display:flex;align-items:center;gap:6px;padding:8px 8px 0 18px}
 #reader .sh h2{flex:1;margin:0;font:600 17px/1.3 var(--sans)}
@@ -109,10 +110,10 @@ body.picked #reader .bar2{display:none}
 #aa [data-set="look:dark"]{background:#120d08;color:#ebe1cd!important}
 #aa [data-set="look:cream"]{background:#f6eddb;color:#2c2117!important}
 #aa [data-set="look:auto"]{background:linear-gradient(105deg,#f6eddb 50%,#120d08 50%);color:transparent!important;position:relative}
-#aa [data-set="look:auto"] span{position:absolute;inset:auto 0 -20px;color:var(--mu);font-size:12.5px}
+#aa [data-set="look:auto"] span{position:absolute;inset:auto 0 -23px;color:var(--mu);font-size:12.5px}
 #aa [data-set="face:clear"]{font:400 18px/1.2 "Source Serif 4",Georgia,serif}
 #aa [data-set="face:classic"]{font:400 20px/1.2 "EB Garamond",Georgia,serif}
-#aa .ch3{margin-bottom:26px}
+#aa .ch3{margin-bottom:32px}
 #picker{left:10px;right:10px;top:58px;max-width:560px;margin:0 auto;max-height:calc(100% - 76px);display:flex;flex-direction:column;overflow:hidden}
 #picker .sh{padding-bottom:4px}
 #picker .sh [data-back]{order:-1;margin-left:-12px}
