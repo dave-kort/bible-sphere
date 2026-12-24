@@ -1,5 +1,5 @@
 {
-"v": "71e2ff693de727c5",
+"v": "c017709e65fc1c35",
 "files": {
 "./": "abfdddd850d51af99465bb202f4c48d0",
 "app.js": "c2df94760f47e0d4dc58e33b2c82b577",
@@ -7,7 +7,7 @@
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "b9f3ac6a737d9bb882562d6429b528c0",
 "events.json": "3c9c03bdf0bc98485d700db5d5682ee6",
-"extra.js": "f9d634e04543d2681771b0568b61a1b4",
+"extra.js": "cf9e6c479a17fa357f1dfe94faa8d874",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
 "fonts/cormorant-500.woff2": "8197bf53615ddc8c423f444c7f0eec63",
 "fonts/cormorant-600.woff2": "ae062b6d5ae308e7edf61b28b07b9984",

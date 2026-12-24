@@ -471,6 +471,8 @@ $('#plRate').onchange = () => { try { V.rate(+$('#plRate').value); tts && tts.se
 const carryOn = () => { const p = V.place(); if (p) startListen(CH[p.ci].s, { k: p.k, t: p.t }); };
 const listenToggle = () => { if (L) { stopListen(); return; } if (App.sel < 0 && V.reader() && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? App.sel : verseIdx(0, 1, 1)); };
 $('#plBack').onclick = () => V.step(-1); $('#plNext').onclick = () => V.step(1); $('#plWho').onclick = () => App.openSide('listen');
+// a private podcast for each reader, listen/<reader>.xml, for whole nights: an app made for it keeps going with the screen off
+const feedAt = k => new URL(`listen/${k}.xml`, document.baseURI).href;
 App.SIDES.listen = {
   render() {
     const bvs = allVoices(), r = V.reader(), p = V.place(), min = p ? `${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}` : '';
@@ -483,10 +485,15 @@ App.SIDES.listen = {
       ${r ? `<div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
       <div class="opt"><span>Speed</span><select id="vRate">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
       ${sw('cont', S.prefs.cont !== false, 'Keep going', 'Carry on into the next chapter')}
+      ${r ? `<div class="sec"><span><b>All night, screen off</b></span></div>
+      <p class="credit" style="margin:2px 0 10px">A podcast app is made for this. This gives yours the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
+      ${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? `<a class="chip gold" href="${feedAt(r).replace(/^https?:/, 'podcast:')}">Open in Podcasts</a> ` : ''}<button class="chip" data-v="feed">Copy its address</button>
+      <p class="credit">To add it by hand, copy the address. In Podcasts, open Library, tap the three dots, then Follow a Show by URL, and paste. It isn’t listed in any podcast directory.</p>` : ''}
       <p class="credit">Bob Souer, Barry Hays and Jordan Gilbert read the Berean Standard Bible. The publisher gave their recordings to the public domain, and they play from its site, openbible.com. They were made before the newest edition, so a few words may differ from the page.</p>` };
   },
   click(e) {
     const b = e.target.closest('[data-v]'), s = e.target.closest('.sw');
+    if (b?.dataset.v === 'feed') { const a = feedAt(V.reader()); navigator.clipboard?.writeText ? navigator.clipboard.writeText(a).then(() => toast('Copied. Paste it in your podcast app'), () => prompt('Copy this address', a)) : prompt('Copy this address', a); }
     if (b?.dataset.v === 'carry') { carryOn(); App.closeSide(); }
     if (b?.dataset.v === 'who') { const was = L && { i: L.i, mode: L.mode }; setPref('reader', b.dataset.k); if (was) startListen(was.i); App.renderSide({ keepScroll: true }); }
     if (s) { const on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(s.dataset.pref, on); }
