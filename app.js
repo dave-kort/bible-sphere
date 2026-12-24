@@ -746,10 +746,11 @@ function select(i, opt = {}) {
   if (opt.open !== false) openReader(true);
   renderReader(chChanged, opt);
   // a verse someone opens gets its own step for the Back button; tours, listening and quick steps share one
-  if (location.hash.slice(1) !== slug(i)) try {
-    const now = performance.now(), auto = opt.quiet || opt.open === false || journey || path || App.speaking || now - hashAt < 900;
-    hashAt = now;
-    if (auto) history.replaceState(null, '', '#' + slug(i)); else location.hash = slug(i);
+  // the address holds the verse only while the reading box shows it, so opening the site again never brings the box up by itself
+  if (document.body.classList.contains('reading')) try {
+    const same = location.hash.slice(1) === slug(i), now = performance.now(), auto = same || opt.link || opt.quiet || opt.open === false || journey || path || App.speaking || now - hashAt < 900;
+    if (!same) hashAt = now;
+    if (!same || !history.state?.own) history[auto ? 'replaceState' : 'pushState']({ own: 1 }, '', '#' + slug(i));
   } catch (e) {}
   drawRibbon(); lastAct = performance.now();
   $('#live').textContent = `${ref(i)}. ${T[i]}`;
@@ -852,6 +853,8 @@ function openReader(on) {
   if (was !== on) page.opened(on);
 }
 App.openReader = openReader;
+const cleanAddress = () => { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
+const closeBox = () => { openReader(false); if (!document.body.classList.contains('reading')) cleanAddress(); };
 const page = makePage(App, { select, renderTop, jump });
 // from the page: glide there when the sphere is in view, turn straight to it when the page covers it
 function jump(i, opt = {}) {
@@ -941,7 +944,7 @@ $('#reader').addEventListener('click', async e => {
   xAll = false; App.emit('userSelect');
   if (t.closest('#rChap')) select(+t.dataset.i, { pick: true, dist: Math.min(cam.dist, 1.75) }); else jump(+t.dataset.i, { pick: true });
 });
-$('#rClose').onclick = () => openReader(false);
+$('#rClose').onclick = closeBox;
 $('#rFocus').onclick = () => { const on = document.body.classList.toggle('focusread'); $('#rFocus').setAttribute('aria-pressed', on); page.cover(); };
 $('#rMenu').onclick = () => openSide('mine');
 let toastT;
@@ -1166,7 +1169,7 @@ const capEl = $('#caption'), capR = capEl.querySelector('.cr'), capT = capEl.que
 const JI = JOURNEY.map(([b, c, v]) => verseIdx(BOOKS.indexOf(b), c, v));
 function startJourney(list = JI, title) {
   if (!list.length) return;
-  openReader(false); closeSide();
+  closeBox(); closeSide();
   journey = { list, k: -1, t: 0, title }; $('#bJourney').classList.add('hot'); $('#hint').classList.remove('on');
   App.emit('journey', true);
   nextStop();
@@ -1187,7 +1190,7 @@ Object.assign(App, { startJourney, stopJourney });
 let path = null;
 function startPath(res, word) {
   if (!res.length) return;
-  stopJourney(); stopPath(); openReader(false); closeSide();
+  stopJourney(); stopPath(); closeBox(); closeSide();
   const n = Math.min(12, res.length), stops = n === 1 ? [res[0]] : Array.from({ length: n }, (_, k) => res[Math.round(k * (res.length - 1) / (n - 1))]);
   setFocus({ key: 'path', set: res, path: stops, label: `Path of “${esc(word)}” · <b>${n}</b> stops`, fly: false });
   path = { stops, k: -1, word, tok: 0 }; App.emit('journey', true);
@@ -1352,7 +1355,7 @@ addEventListener('keydown', e => {
   if (k === '/') { e.preventDefault(); qIn.focus(); qIn.select(); }
   else if (k === 'Backspace' && trail.length) { e.preventDefault(); App.back(); }
   else if (k === 'Escape' && path) stopPath();
-  else if (k === 'Escape') { if (App.speaking) App.emit('stopListen'); else if (journey) stopJourney(); else if (focus) clearFocus(); else if (document.body.classList.contains('reading')) openReader(false); else if (sideName) closeSide(); else if (sel >= 0) clearSel(); }
+  else if (k === 'Escape') { if (App.speaking) App.emit('stopListen'); else if (journey) stopJourney(); else if (focus) clearFocus(); else if (document.body.classList.contains('reading')) closeBox(); else if (sideName) closeSide(); else if (sel >= 0) clearSel(); }
   else if ((k === 'ArrowRight' || k === 'ArrowDown') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(1); }
   else if ((k === 'ArrowLeft' || k === 'ArrowUp') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(-1); }
   else if (k === ']' && sel >= 0) $('#rNext').click();
@@ -1630,11 +1633,11 @@ if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to t
 
 function fromHash() {
   const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
-  if (/^c-/.test(h)) { App.emit('hash', h); return true; }
+  if (/^c-/.test(h)) { App.emit('hash', h); history.replaceState({ own: 1 }, '', location.href); return true; }
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
-  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, pick: !!m[3] && +m[3] > 1 });
+  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, link: true, pick: !!m[3] && +m[3] > 1 });
   return true;
 }
 cam.tDist = homeDist(); if (RM) cam.dist = cam.tDist;
@@ -1643,6 +1646,10 @@ addEventListener('hashchange', () => {
   if (sel < 0 || location.hash.slice(1) !== slug(sel)) { stopJourney(); fromHash(); }
 });
 App.ready = true;
+// Coming back or following a link? The app marks every address it writes itself (the mark stays with that page of the browser's
+// history, never in the link). So a marked address is a reload or a restored tab, and the site opens fresh with the box closed;
+// an unmarked one was followed, typed or pasted, and opens its verse. A site started from the Home Screen always opens fresh.
+if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
 // features: listening, sound, people and places, plans and constellations, settings
 try { const X = await import('./extra.js'); await X.init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
 if (location.hash) fromHash();   // a shared link opens its verse at once

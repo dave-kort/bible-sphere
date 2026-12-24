@@ -348,7 +348,7 @@ App.SIDES.mine = {
       if (a === 'del') { if (conConfirm === c.id) { S.cons = S.cons.filter(x => x !== c); conView = null; conConfirm = false; save(); App.clearFocus(); } else conConfirm = c.id; App.renderSide({ keepScroll: true }); }
       if (a === 'share') {
         const code = conCode(c);
-        try { history.replaceState(null, '', '#' + code); } catch (err) {}
+        try { history.replaceState({ own: 1 }, '', '#' + code); } catch (err) {}
         $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:#ddd6c4">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
       }
       if (a === 'copycode') { navigator.clipboard.writeText(conCode(c)).then(() => toast('Code copied'), () => toast('Copy is blocked here')); }
