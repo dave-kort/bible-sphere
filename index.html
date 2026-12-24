@@ -249,7 +249,7 @@ body.reading #reader{transform:none;opacity:1}
 .savebox form{display:flex;gap:6px}
 .savebox input{flex:1;height:40px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);padding:0 10px;font-size:16px;outline:none}
 </style>
-<aside id="reader" class="panel" aria-label="Reading page" data-look="dark" data-face="clear">
+<aside id="reader" class="panel" aria-label="Reading page" data-look="cream" data-face="clear">
   <div class="pg">
     <div class="bar1" role="toolbar" aria-label="Page">
       <button class="k" id="rClose" aria-label="Back to the sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M4 10c5 2.6 11 2.6 16 0M12 3.5c-4 5-4 12 0 17"/></svg><span class="t">Sphere</span></button>
@@ -284,7 +284,7 @@ body.reading #reader{transform:none;opacity:1}
   <div id="aa" class="sheet" role="dialog" aria-label="Text size and look" hidden>
     <div class="row1"><button class="k sm" data-fs="-1" aria-label="Smaller text">A</button><input id="aaFs" type="range" min="85" max="200" step="5" value="100" aria-label="Text size"><button class="k lg1" data-fs="1" aria-label="Larger text">A</button><span id="aaPc">100%</span></div>
     <h3 id="aaL">Look</h3>
-    <div class="ch3" role="group" aria-labelledby="aaL"><button data-set="look:dark" aria-pressed="true">Dark</button><button data-set="look:cream" aria-pressed="false">Cream</button><button data-set="look:auto" aria-pressed="false" aria-label="Match my device"><span>Match my device</span></button></div>
+    <div role="group" aria-labelledby="aaL"><div class="ch3"><button data-set="look:cream" aria-pressed="true">Cream</button><button data-set="look:white" aria-pressed="false">White</button><button data-set="look:dark" aria-pressed="false">Dark</button></div><button data-set="look:auto" aria-pressed="false">Match my device</button></div>
     <h3 id="aaF">Lettering</h3>
     <div class="ch2" role="group" aria-labelledby="aaF"><button data-set="face:clear" aria-pressed="true">Clear</button><button data-set="face:classic" aria-pressed="false">Classic</button></div>
   </div>

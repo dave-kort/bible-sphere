@@ -79,7 +79,7 @@ export function makePage(App, api) {
   }
   function setBar() {                                             // the phone's status bar takes the page's color
     let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
-    m.content = body.classList.contains('covered') && rd.dataset.look === 'cream' ? '#f6eddb' : body.classList.contains('covered') ? '#120d08' : '#0a0705';
+    m.content = body.classList.contains('covered') ? { cream: '#f6eddb', white: '#ffffff', dark: '#120d08' }[rd.dataset.look] : '#0a0705';
   }
   // turning the phone or opening Study beside the page keeps the line you were on
   let hold = null, holdT = 0;
@@ -184,10 +184,12 @@ export function makePage(App, api) {
   const clampFs = v => Math.max(0.85, Math.min(2, Math.round(v * 100) / 100));
   const pref = {};
   function apply(p) {
-    Object.assign(pref, p); const cream = pref.look === 'cream' || (pref.look === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
-    rd.dataset.look = cream ? 'cream' : 'dark'; rd.dataset.face = pref.face === 'classic' ? 'classic' : 'clear';
+    Object.assign(pref, p);
+    const look = pref.look === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream') : pref.look;
+    rd.dataset.look = body.dataset.look = look === 'dark' || look === 'white' ? look : 'cream';      // cream until the reader chooses
+    rd.dataset.face = pref.face === 'classic' ? 'classic' : 'clear';
     document.documentElement.style.setProperty('--fs', clampFs(pref.fs || 1));
-    aa.querySelectorAll('[data-set]').forEach(b => { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', (pref[k] || { look: 'dark', face: 'clear' }[k]) === v); });
+    aa.querySelectorAll('[data-set]').forEach(b => { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', (pref[k] || { look: 'cream', face: 'clear' }[k]) === v); });
     const s = $('#aaFs'); s.value = Math.round(clampFs(pref.fs || 1) * 100); s.setAttribute('aria-valuetext', s.value + ' percent'); $('#aaPc').textContent = s.value + '%';
     setBar();
   }
@@ -200,7 +202,7 @@ export function makePage(App, api) {
   $('#rAa').onclick = e => openSheet(aa, e.currentTarget);
   $('#aaFs').oninput = e => resize(e.target.value / 100);
   aa.addEventListener('click', e => { const b = e.target.closest('[data-set]'), f = e.target.closest('[data-fs]'); if (b) set(...b.dataset.set.split(':')); if (f) resize((pref.fs || 1) + f.dataset.fs * 0.1); });
-  matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => apply({}));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => apply({}));
   // the iPhone's own text size, from Settings, on top of the size chosen here
   function deviceText() {
     let k = 1; try { if (coarse.matches && CSS.supports('font', '-apple-system-body')) { const t = document.createElement('i'); t.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; body.appendChild(t); k = parseFloat(getComputedStyle(t).fontSize) / 17 || 1; t.remove(); } } catch (e) {}
@@ -287,7 +289,9 @@ export function makePage(App, api) {
     else if (e.key === 's' && App.sel >= 0) study(!body.classList.contains('study'));
   }, true);
 
-  apply({}); cover();
+  // the look this reader chose, before anything shows, so the page never flashes another one
+  let mine = {}; try { mine = JSON.parse(localStorage.getItem('bsb-sphere-v2') || '{}')?.prefs || {}; } catch (e) {}
+  apply(mine); cover();
   return App.page = { show, opened, cover, covers: pageCovers, study, apply, resize, unpick, goTo, last, layoutOf,
     speak: i => { speakAt = i; marks(); }, redraw: () => { if (shown >= 0) { const l = layouts.get(CH[shown].b); draw(shown, l && !l.then ? l : null); } },
     get picked() { return picked; }, get shown() { return shown; } };
