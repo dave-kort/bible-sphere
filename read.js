@@ -122,7 +122,7 @@ export function makePage(App, api) {
   function toVerse(i, how) {
     const el = verseEl(i); if (!el) return;
     const r = el.getBoundingClientRect(), p = rBody.getBoundingClientRect(), top = p.top + 70, end = p.bottom - 90;
-    if (how === 'new' || r.top < top || r.top > end) rBody.scrollTo({ top: rBody.scrollTop + r.top - p.top - p.height * 0.28, behavior: how === 'new' || RM ? 'auto' : 'smooth' });
+    if (how === 'new' || r.top < top || r.top > end) { still = performance.now() + 900; bare(false); rBody.scrollTo({ top: rBody.scrollTop + r.top - p.top - p.height * 0.28, behavior: how === 'new' || RM ? 'auto' : 'smooth' }); }
   }
   // show verse i's chapter; pick: the person chose this verse, so mark it
   function show(i, { fresh, quiet, pick }) {
@@ -142,7 +142,7 @@ export function makePage(App, api) {
     } else marks();
     place(); if (body.classList.contains('reading')) keep(i);        // the verse of the day doesn't move your bookmark
     if (body.classList.contains('study')) api.renderTop(); else $('#rTop').innerHTML = '';
-    $('#stT').textContent = ref(i);
+    $('#stT').textContent = ref(i); $('#study').setAttribute('aria-label', 'Study, ' + ref(i));
   }
   const keep = i => { try { localStorage.setItem('bsb-place', i); } catch (e) {} };
   const last = () => { let i = -1; try { i = parseInt(localStorage.getItem('bsb-place') ?? '-1', 10); } catch (e) {} return i >= 0 && i < T.length ? i : App.verseIdx(42, 1, 1); };
@@ -160,10 +160,19 @@ export function makePage(App, api) {
   $('#rPrev').onclick = () => turn(-1); $('#rNext').onclick = () => turn(1);
 
   // ----- study panel
+  // on a phone Study rises over the page: the verse moves up above it, and the page returns to where it was when Study closes
+  let from = null;
+  function lift() {
+    const e = verseEl(App.sel), p = rBody.getBoundingClientRect(), lid = rd.getBoundingClientRect().bottom - $('#study').offsetHeight; if (!e || lid < p.top + 90) return;
+    const r = e.getBoundingClientRect(); if (r.top >= p.top + 58 && Math.min(r.bottom, r.top + 90) <= lid - 6) return;
+    const y = rBody.scrollTop; still = performance.now() + 900; bare(false); rBody.scrollTop += r.top - p.top - 66; from = { y, at: rBody.scrollTop, ci: shown };
+  }
+  function lower() { if (from && from.ci === shown && Math.abs(rBody.scrollTop - from.at) < 4) { still = performance.now() + 900; rBody.scrollTop = from.y; } from = null; }
   function study(on) {
     body.classList.toggle('study', on); $('#study').inert = !on;
     for (const b of [$('#rStudy'), $('#vStudy')]) b.setAttribute('aria-expanded', on);
-    if (on && App.sel >= 0) { $('#stT').textContent = ref(App.sel); api.renderTop(); $('#stBody').scrollTop = 0; if (!wide()) setTimeout(() => $('#stX').focus({ preventScroll: true }), 60); }
+    if (on && App.sel >= 0) { $('#stT').textContent = ref(App.sel); $('#study').setAttribute('aria-label', 'Study, ' + ref(App.sel)); api.renderTop(); $('#stBody').scrollTop = 0; if (!wide()) { if (!from) lift(); setTimeout(() => $('#stX').focus({ preventScroll: true }), 60); } }
+    if (!on) lower();
     if (wide()) App.setPref?.('study', on);
   }
   $('#rStudy').onclick = () => study(!body.classList.contains('study'));
@@ -188,7 +197,8 @@ export function makePage(App, api) {
     setTimeout(() => (el.querySelector('[data-first]') || el.querySelector('button,input'))?.focus({ preventScroll: true }), 30);
     return true;
   }
-  $('#veil').onclick = () => closeSheet(true);
+  // a tap beside a footnote closes it; a tap on another footnote mark opens that one
+  $('#veil').onclick = e => { const note = sheet?.el.id === 'pop'; closeSheet(true); const m = note && document.elementFromPoint?.(e.clientX, e.clientY)?.closest?.('.fn'); if (m) m.click(); };
 
   const aa = $('#aa');
   const clampFs = v => Math.max(0.85, Math.min(2, Math.round(v * 100) / 100));
@@ -271,11 +281,11 @@ export function makePage(App, api) {
   }, true);
 
   // ----- the bars step aside while you read on, and come back when you turn up
-  let y0 = 0;
+  let y0 = 0, still = 0;                                          // still: the page is moving by itself, so the bars stay
   function bare(on) { body.classList.toggle('bare', on); }
   rBody.addEventListener('scroll', () => {
     const y = rBody.scrollTop, end = y + rBody.clientHeight > rBody.scrollHeight - 60;
-    if (y < 60 || end) bare(false); else if (y > y0 + 12) bare(true); else if (y < y0 - 24) bare(false); else return;
+    if (y < 60 || end) bare(false); else if (performance.now() < still) { y0 = y; return; } else if (y > y0 + 12) bare(true); else if (y < y0 - 24) bare(false); else return;
     y0 = y;
   }, { passive: true });
   rd.addEventListener('focusin', () => bare(false));
