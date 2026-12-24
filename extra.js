@@ -104,7 +104,7 @@ App.cardExtra = i => {
   if (noteOpen || S.notes[i]) h += `<textarea class="note" data-note="${i}" placeholder="Write a note on this verse…" aria-label="Note on ${esc(ref(i))}">${esc(S.notes[i] || '')}</textarea>`;
   return h;
 };
-App.noteHtml = k => S.notes[k] ? `<span class="nt">✎ ${esc(clip(S.notes[k], 140))}</span>` : '';
+App.hasNote = k => !!S.notes[k];
 const rerenderCard = () => { const x = $('#rCardX'); if (x && App.sel >= 0) { x.innerHTML = App.cardExtra(App.sel); const a = document.querySelector('#rTop .acts'); if (a) a.innerHTML = App.cardActions(App.sel) + '<button class="chip" data-act="copy">Copy</button>'; } };
 App.on('select', ({ i, prev }) => { if (i !== prev) { saveOpen = false; noteOpen = false; } });
 App.on('action', ({ a, el, i }) => {
@@ -112,7 +112,7 @@ App.on('action', ({ a, el, i }) => {
   if (a === 'note') { noteOpen = !noteOpen || !!S.notes[i]; rerenderCard(); setTimeout(() => $('#rCardX textarea')?.focus(), 30); }
   if (a === 'tog') { const c = S.cons.find(c => c.id === el.dataset.c); if (!c) return; if (c.v.includes(i)) c.v = c.v.filter(x => x !== i); else { c.v.push(i); chime(81, 0.05); } c.t = Date.now(); save(); rerenderCard(); if (App.focus?.key === 'con:' + c.id) showCon(c, false); }
 });
-const rBody = $('#rBody');
+const rBody = $('#stBody');                                   // saving and notes live in the study panel
 rBody.addEventListener('submit', e => {
   const f = e.target.closest('[data-form=newcon]'); if (!f) return; e.preventDefault();
   const name = f.n.value.trim(); if (!name) return;
@@ -123,7 +123,7 @@ rBody.addEventListener('input', e => {
   const ta = e.target.closest('[data-note]'); if (!ta) return;
   const k = +ta.dataset.note, v = ta.value.trim();
   if (v) S.notes[k] = ta.value; else delete S.notes[k];
-  clearTimeout(noteT); noteT = setTimeout(() => { save(); const p = document.querySelector(`#rChap p[data-i="${k}"]`); if (p) { p.querySelector('.nt')?.remove(); if (S.notes[k]) p.insertAdjacentHTML('beforeend', App.noteHtml(k)); } }, 600);
+  clearTimeout(noteT); noteT = setTimeout(() => { save(); App.page.redraw(); }, 600);
 });
 function showCon(c, fly = true) {
   const v = c.v.filter(i => i >= 0 && i < N);
@@ -412,8 +412,7 @@ function highlightSpeak(i) {
   L.i = i;
   const same = App.sel >= 0 && chOf[App.sel] === chOf[i];
   App.select(i, { open: true, quiet: same, dist: Math.min(Math.max(App.cam.dist, 1.4), 1.7), dur: 1400 });
-  document.querySelectorAll('#rChap p.speak').forEach(p => p.classList.remove('speak'));
-  document.querySelector(`#rChap p[data-i="${i}"]`)?.classList.add('speak');
+  App.page.speak(i);
   $('#plRef').textContent = ref(i); $('#plSub').textContent = `${voiceName()} · reading aloud`;
 }
 async function startListen(from) {
@@ -479,7 +478,7 @@ function stopListen(silent) {
   try { aud.onended = aud.onerror = aud.ontimeupdate = null; aud.pause(); } catch (e) {}
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
   player.classList.remove('on'); $('#bListen').classList.remove('hot'); $('#rListen').classList.remove('hot');
-  document.querySelectorAll('#rChap p.speak').forEach(p => p.classList.remove('speak'));
+  App.page.speak(-1);
 }
 App.on('stopListen', () => stopListen());
 App.on('userSelect', () => { if (L) stopListen(); });
@@ -544,10 +543,10 @@ function applyPrefs() {
   const p = S.prefs;
   App.view.arcs = p.arcs !== false; App.view.fly = p.fly !== false; App.view.thread = !!p.thread; App.view.labels = p.labels !== false;
   App.setLight(!!p.light); App.setHeat(!!p.heat);
-  document.documentElement.style.setProperty('--fs', p.fs || 1);
+  App.page.apply(p);
   if (p.quality && p.quality !== App.quality) App.setQuality(p.quality);
 }
-applyPrefs();
+App.setPref = setPref; applyPrefs();
 const sw = (k, on, label, sub) => `<div class="opt"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" data-pref="${k}" aria-label="${label}"></button></div>`;
 App.SIDES.settings = {
   render() {
@@ -566,7 +565,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
       <div class="sec"><span><b>Reading</b></span></div>
       <div class="opt"><span>Text size</span><span style="display:flex;gap:4px;align-items:center"><button class="chip" data-fs="-1" aria-label="Smaller text">A−</button><span style="min-width:44px;text-align:center;font-size:14px">${Math.round((p.fs || 1) * 100)}%</span><button class="chip" data-fs="1" aria-label="Larger text">A+</button></span></div>
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
-      <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
+      <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
       <button class="chip" data-act="reset" style="margin-top:14px">Reset the view</button>
       <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
@@ -574,7 +573,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
     const s = e.target.closest('.sw'), f = e.target.closest('[data-fs]'), a = e.target.closest('[data-act=reset]');
     if (e.target.closest('[data-act=tryvoice]') && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(`${T[verseIdx(18, 23, 1)]} ${'Psalm 23, verse 1.'}`); const v = speechSynthesis.getVoices().find(v => v.voiceURI === S.prefs.bvoice || v.name === S.prefs.bvoice); if (v) u.voice = v; speechSynthesis.speak(u); }
     if (s) { const k = s.dataset.pref, on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(k, on); }
-    if (f) { setPref('fs', Math.max(0.85, Math.min(1.4, Math.round(((S.prefs.fs || 1) + f.dataset.fs * 0.1) * 100) / 100))); App.renderSide({ keepScroll: true }); }
+    if (f) { setPref('fs', Math.max(0.85, Math.min(2, Math.round(((S.prefs.fs || 1) + f.dataset.fs * 0.1) * 100) / 100))); App.renderSide({ keepScroll: true }); }
     if (a) App.resetView();
   },
   change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }

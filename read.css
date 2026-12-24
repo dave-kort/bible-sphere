@@ -71,6 +71,7 @@ body.picked #reader .bar2{display:none}
 #rChap .v{cursor:pointer;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-color .2s;-webkit-tap-highlight-color:transparent}
 #rChap .v.on{background:var(--hl)}
 #rChap .v.speak{background:var(--sp)}
+#rChap .nb{white-space:nowrap}
 #rChap .n{font:600 max(11px,.6em)/1 var(--sans);color:var(--mu);padding:.5em .3em .5em 0;margin:-.5em 0;vertical-align:.5em;text-indent:0;font-style:normal;font-variant-numeric:tabular-nums}
 #rChap .v.on .n{color:var(--ac)}
 #rChap .fn{font:italic 500 max(12px,.66em)/1 var(--rd);color:var(--ac);padding:.55em .28em;margin:-.55em -.06em;vertical-align:.5em;text-indent:0}

@@ -16,9 +16,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A dark globe of verse stars, colored by section of the Bible">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+Hebrew:wght@500&family=Noto+Serif:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE: reverent, quiet, cosmic; the text is the light.
    IDEA: the scroll wound into a celestial globe: one thread of 31,102 verses that can re-wind by canon, by time or by theme.
@@ -180,6 +178,7 @@ body.reading .tb span,body.side .tb span{display:none}
     </div>
     <div id="legend"></div>
     <div class="tools">
+      <button class="tb" id="bRead" title="Open the reading page where you left off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.500-.3 6.500.2 8.500 1.800 2-1.600 5-2.100 8.500-1.800V4.800C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg><span>Read</span></button>
       <button class="tb" data-side="books" title="Books (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/></svg><span>Books</span></button>
       <button class="tb" data-side="explore" title="People, places and quotations (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5M16 4.5a3 3 0 0 1 0 6M17.5 14c1.7.6 2.7 2.2 3 5"/></svg><span>Explore</span></button>
       <button class="tb" data-side="mine" title="Reading plan and constellations (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.1 5.2 5.4.4-4.1 3.5 1.3 5.4L12 14.6 7.3 17.5l1.3-5.4-4.1-3.5 5.4-.4z"/></svg><span>My path</span></button>
@@ -195,31 +194,6 @@ body.reading .tb span,body.side .tb span{display:none}
 .panel{position:fixed;z-index:6;display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s}
 #reader{top:calc(16px + var(--sat));right:16px;bottom:calc(16px + var(--sab));width:var(--rw);transform:translateX(calc(100% + 40px));opacity:0}
 body.reading #reader{transform:none;opacity:1}
-/* the reader is a solid page: black ground, a warm brown bar, orange accents and cream text, nothing showing through */
-#reader{--bar:#1f150c;--cream:#efe6d2;--num:#8a8278;background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:rgba(242,153,74,.16);overflow:hidden}
-#reader .ph{background:var(--bar);border-bottom:1px solid rgba(242,153,74,.2)}
-#reader .ph h2{color:var(--gold)}
-#reader .ph .ib{color:var(--gold)}
-#reader .ph .ib:hover{background:rgba(242,153,74,.14)}
-#reader .pf{background:var(--bar);border-top:1px solid rgba(242,153,74,.2)}
-#reader .pf .chip{border-color:rgba(242,153,74,.25);color:#f3dcc0}
-#reader .pf .chip.gold{color:#120f05}
-#reader .chap{color:var(--cream)}
-#reader .chap sup{color:var(--num)}
-#reader .card{background:#0e0a06;border-color:rgba(242,153,74,.16)}
-#reader .card q{color:#f6ecd6}
-#reader .lex{background:#0e0a06;border-color:rgba(242,153,74,.16)}
-#reader .ow{background:rgba(242,153,74,.07);border:1px solid rgba(242,153,74,.15)}
-#reader .ow:hover{background:rgba(242,153,74,.14)}
-#reader .ow.on{background:rgba(242,153,74,.24);border-color:rgba(242,153,74,.5)}
-#reader .ow .s{color:#f8e6c4}
-#reader .ow .g{color:#d8c9ae}
-#reader .xr{color:#d9cfbb}
-/* full screen: the reader takes the whole screen and the sphere rests */
-body.focusread #reader{top:0;right:0;bottom:0;left:0;width:auto;height:auto;border-radius:0;border:0;padding-top:var(--sat);padding-bottom:var(--sab);box-shadow:none}
-body.focusread #reader .ph,body.focusread #reader .pb,body.focusread #reader .pf{padding-left:max(22px,calc((100% - 720px) / 2));padding-right:max(14px,calc((100% - 720px) / 2))}
-body.focusread #reader .chap{font-size:calc(22px * var(--fs))}
-body.focusread #top,body.focusread #dock,body.focusread #labels,body.focusread #caption,body.focusread #hint{opacity:0;pointer-events:none}
 .ph{padding:16px 14px 12px 22px;display:flex;gap:6px;align-items:flex-start;border-bottom:1px solid var(--line)}
 .ph .tt{flex:1}
 .grp{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--mute)}
@@ -266,19 +240,7 @@ body.focusread #top,body.focusread #dock,body.focusread #labels,body.focusread #
 .lex h4{margin:0;font:500 26px/1.2 var(--orig)}
 .lex .lm{font-size:13.5px;color:var(--mute);margin:2px 0 8px}
 .lex p{margin:0 0 10px;font-size:14px;line-height:1.5;color:#cfc8b7}
-.chap{font:500 calc(19.5px * var(--fs))/1.72 var(--serif);color:#e2dccd}
-.chap p{margin:0;padding:3px 10px;margin-inline:-10px;border-radius:8px;cursor:pointer;transition:background .25s}
-.chap p:hover{background:rgba(255,255,255,.045)}
-.chap p.on{background:rgba(242,153,74,.11);color:#fff7e2;box-shadow:inset 2px 0 0 var(--gold)}
-.chap p.speak{background:rgba(240,150,70,.14);box-shadow:inset 2px 0 0 #f0a060}
-.chap sup{font:600 12px var(--sans);color:var(--faint);margin-right:5px;vertical-align:.45em}
-.chap p.on sup{color:var(--gold)}
-.chap .nt{display:block;font:italic 14px var(--sans);color:var(--gold);margin:2px 0 4px}
 [hidden]{display:none!important}
-.ptitle{margin:0 0 6px;padding:3px 0;font-style:italic;color:var(--mute)}
-.omit{font:italic 15px var(--sans);color:var(--faint)}
-.pf{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
-.pf .chip{height:40px}
 .credit{font-size:13px;color:var(--faint);margin:28px 0 0;line-height:1.5}
 .note{width:100%;min-height:74px;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--line);font-size:16px;line-height:1.45;resize:vertical;outline:none}
 .note:focus{border-color:rgba(242,153,74,.5)}
@@ -287,19 +249,47 @@ body.focusread #top,body.focusread #dock,body.focusread #labels,body.focusread #
 .savebox form{display:flex;gap:6px}
 .savebox input{flex:1;height:40px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);padding:0 10px;font-size:16px;outline:none}
 </style>
-<aside id="reader" class="panel glass" aria-label="Reader">
-  <div class="ph">
-    <div class="tt"><span class="grp" id="rGrp"></span><h2 id="rTitle">—</h2></div>
-    <button class="ib" id="rListen" aria-label="Listen to this chapter" title="Listen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
-    <button class="ib" id="rFocus" aria-label="Read full screen" title="Read full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="ib" id="rClose" aria-label="Close reader"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<aside id="reader" class="panel" aria-label="Reading page" data-look="dark" data-face="clear">
+  <div class="pg">
+    <div class="bar1" role="toolbar" aria-label="Page">
+      <button class="k" id="rClose" aria-label="Back to the sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M4 10c5 2.6 11 2.6 16 0M12 3.5c-4 5-4 12 0 17"/></svg><span class="t">Sphere</span></button>
+      <button class="k" id="rMenu" aria-label="More" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="k" id="pBack" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>
+      <button class="k" id="rTitle" aria-expanded="false"><span id="rTitleT">Choose a chapter</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="k" id="rSearch" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <button class="k" id="rAa" aria-label="Text size and look" aria-expanded="false"><span class="aa">Aa</span></button>
+      <button class="k" id="rFocus" aria-label="Fill the screen" title="Fill the screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="k" id="rStudy" aria-expanded="false" aria-controls="study" title="Original words, cross-references, people and places (S)"><span>Study</span></button>
+    </div>
+    <div class="pb" id="rBody"></div>
+    <div class="vbar" role="toolbar" aria-label="The verse you chose">
+      <span id="vRef"></span>
+      <button class="k" id="vStudy" aria-expanded="false" aria-controls="study">Study</button>
+      <button class="k" id="vListen">Listen</button>
+      <button class="k" id="vCopy">Copy</button>
+      <button class="k" id="vX" aria-label="Done with this verse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="bar2" role="toolbar" aria-label="Chapter">
+      <button class="k" id="rPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="k" id="rListen" aria-label="Listen to this chapter"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Listen</span></button>
+      <button class="k" id="rRead" title="Mark this chapter as read">✓ Mark read</button>
+      <button class="k" id="rNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
   </div>
-  <div class="pb" id="rBody"></div>
-  <div class="pf">
-    <button class="chip" id="rPrev">‹ <span id="rPrevT">Previous</span></button>
-    <button class="chip" id="rRead" title="Mark this chapter as read">✓ Mark read</button>
-    <button class="chip" id="rNext"><span id="rNextT">Next</span> ›</button>
+  <section id="study" aria-label="Study">
+    <div class="sth"><h2 id="stT">Study</h2><button class="k" id="stX" aria-label="Close study"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="stBody"><div id="rTop"></div></div>
+  </section>
+  <div id="veil" hidden></div>
+  <div id="aa" class="sheet" role="dialog" aria-label="Text size and look" hidden>
+    <div class="row1"><button class="k sm" data-fs="-1" aria-label="Smaller text">A</button><input id="aaFs" type="range" min="85" max="200" step="5" value="100" aria-label="Text size"><button class="k lg1" data-fs="1" aria-label="Larger text">A</button><span id="aaPc">100%</span></div>
+    <h3 id="aaL">Look</h3>
+    <div class="ch3" role="group" aria-labelledby="aaL"><button data-set="look:dark" aria-pressed="true">Dark</button><button data-set="look:cream" aria-pressed="false">Cream</button><button data-set="look:auto" aria-pressed="false" aria-label="Match my device"><span>Match my device</span></button></div>
+    <h3 id="aaF">Lettering</h3>
+    <div class="ch2" role="group" aria-labelledby="aaF"><button data-set="face:clear" aria-pressed="true">Clear</button><button data-set="face:classic" aria-pressed="false">Classic</button></div>
   </div>
+  <div id="picker" class="sheet" role="dialog" aria-label="Choose a chapter" hidden></div>
+  <div id="pop" class="sheet" role="dialog" aria-label="Footnote" hidden></div>
 </aside>
 
 <style>
@@ -433,9 +423,8 @@ body.side #side{transform:none;opacity:1}
   #legend{order:2;flex:1}
   .tools{order:3;width:100%;flex:none;justify-content:space-between}
   .tb{padding:0 6px;min-width:36px}
-  #reader,#side{left:0;right:0;top:auto;bottom:0;width:auto;height:min(64vh,640px);border-radius:20px 20px 0 0;transform:translateY(calc(100% + 20px))}
+  #side{left:0;right:0;top:auto;bottom:0;width:auto;height:min(64vh,640px);border-radius:20px 20px 0 0;transform:translateY(calc(100% + 20px))}
   #side{height:min(72vh,700px)}
-  body.focusread #reader{top:0;height:auto;border-radius:0}
   .pb{padding-bottom:calc(20px + var(--sab))}
   .ph h2{font-size:28px}
   #caption{bottom:calc(150px + var(--sab))}
@@ -446,27 +435,12 @@ body.side #side{transform:none;opacity:1}
 }
 </style>
 <style>
-/* reading on the sphere: cross-reference marks, the follow-along line, page turns and the phone sheet */
-.chap .xd{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px 0 5px;margin-left:6px;border-radius:999px;border:1px solid rgba(242,153,74,.22);font:500 11px/1 var(--sans);color:#a8916f;vertical-align:.12em;transition:background .2s,color .2s,border-color .2s}
-.chap .xd i{width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.75}
-.chap .xd:hover,.chap .xd.on{background:rgba(242,153,74,.14);color:var(--gold);border-color:rgba(242,153,74,.5)}
-.chap .xin{margin:6px 0 8px;padding:4px 12px;border-left:1px solid rgba(242,153,74,.35);font-family:var(--sans)}
-.chap .xin .xr{font-size:14px}
-.chap p.at{background:rgba(242,153,74,.06);box-shadow:inset 2px 0 0 rgba(242,153,74,.45)}
 #reader.turnL #rChap{animation:turnL .35s cubic-bezier(.2,.8,.2,1)}
 #reader.turnR #rChap{animation:turnR .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes turnL{from{opacity:0;transform:translateX(28px)}}
 @keyframes turnR{from{opacity:0;transform:translateX(-28px)}}
-#reader .grip{display:none}
-@media (max-width:700px){
-  #reader{transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,height .35s cubic-bezier(.2,.8,.2,1)}
-  #reader .grip{display:block;position:absolute;left:50%;top:6px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(242,153,74,.35);z-index:2}
-  #reader .ph{touch-action:none;cursor:grab;padding-top:20px}
-  body.focusread #reader .grip{display:none}
-  body.focusread #reader{height:auto!important}
-  #reader .pf .chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36%;padding:0 10px}
-}
 </style>
+<link rel="stylesheet" href="read.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="app.js"></script>
 </body>

@@ -32,7 +32,14 @@ export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => 
   }
   const mark = k => `<button class="fn" data-fn="${k}" aria-label="Footnote ${letter(k)}">${letter(k)}</button>`;
   const at = new Map(); L.f.forEach(([v, pos], k) => { (at.get(v) || at.set(v, []).get(v)).push([pos, k]); });
-  const cut = (t, v, a, z) => { let h = '', p = a; for (const [pos, k] of at.get(v) || []) if (pos > a && pos <= z) { h += esc(t.slice(p, pos)) + mark(k); p = pos; } return h + esc(t.slice(p, z)); };
+  const nb = h => `<span class="nb">${h}</span>`;                  // a verse number stays with its first word, a footnote mark with its last
+  const seg = (s, lead, trail) => {
+    let a = 0, z = s.length, head = '', tail = '';
+    if (lead) { const m = s.search(/[\s—-]/); if (m < 0) return nb(lead + esc(s) + trail); a = /\s/.test(s[m]) ? m : m + 1; head = nb(lead + esc(s.slice(0, a))); }
+    if (trail) { z = Math.max(a, s.search(/[^\s—-]*[\s—-]?$/)); tail = nb(esc(s.slice(z)) + trail); }
+    return head + esc(s.slice(a, z)) + tail;
+  };
+  const cut = (t, v, a, z, lead = '') => { let h = '', p = a; for (const [pos, k] of at.get(v) || []) if (pos > a && pos <= z) { h += seg(t.slice(p, pos), lead, mark(k)); p = pos; lead = ''; } return h + (p < z || lead ? seg(t.slice(p, z), lead, '') : ''); };
   const refs = s => s.replace(/^\(|\)$/g, '').split('; ').map(r => `<button class="pr" data-ref="${esc(r)}">${esc(r)}</button>`).join('<span aria-hidden="true"> · </span>');
   const seen = new Set(); let h = head, gap = false, after = 'head';
   for (const [kind, ...rest] of L.b) {
@@ -42,7 +49,7 @@ export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => 
     let line = '';
     for (const [v, a, z] of rest) {
       const t = T[C.s + v - 1];
-      line += `${line ? ' ' : ''}<span class="v" data-i="${C.s + v - 1}">${seen.has(v) ? '' : num(v)}${cut(t, v, a, z)}${z === t.length ? mine(v) : ''}</span>`;
+      line += `${line ? ' ' : ''}<span class="v" data-i="${C.s + v - 1}">${cut(t, v, a, z, seen.has(v) ? '' : num(v))}${z === t.length ? mine(v) : ''}</span>`;
       seen.add(v);
       if (z === t.length) for (let w = v + 1; w <= C.n && !T[C.s + w - 1]; w++) line += ' ' + gone(w);
     }
