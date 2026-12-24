@@ -102,20 +102,23 @@ App.inTime = () => (morph ? morph.name : layout) === 'chron';
 // the chapter before (d = -1) or after (d = 1) this one, in Time order while Time is on, or -1 at either end
 App.nextCh = (ci, d) => { const t = App.inTime(), k = (t ? timeAt[ci] : ci) + d; return k < 0 || k >= CH.length ? -1 : t ? CHRON.order[k] : k; };
 const LAY = { canon: spiral(SEQ.canon), chron: spiral(SEQ.chron), theme: null };
-let THEMES = null;
+let THEMES = null, themesAt = null, TH = null;            // TH: themes.js, once it has loaded
 let layout = 'canon';
 const P = new Float32Array(LAY.canon), TO = new Float32Array(LAY.canon);
 const LON = new Float64Array(N), LAT = new Float32Array(N);
 const calcLL = () => { for (let i = 0; i < N; i++) { LON[i] = Math.atan2(P[i * 3 + 2], P[i * 3]); LAT[i] = Math.asin(Math.max(-1, Math.min(1, P[i * 3 + 1]))); } };
 calcLL();
-async function loadThemes() {
-  if (THEMES) return THEMES;
-  toast('Gathering the themes…');
-  const t = await load('themes.json');
-  const out = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) { const lo = t.pos[i * 2] / 1e4, la = t.pos[i * 2 + 1] / 1e4; out[i * 3] = Math.cos(la) * Math.cos(lo); out[i * 3 + 1] = Math.sin(la); out[i * 3 + 2] = Math.cos(la) * Math.sin(lo); }
-  LAY.theme = out; t.count = new Int32Array(t.names.length); for (const l of t.label) t.count[l]++;
-  THEMES = App.THEMES = t; return t;
+// themes: read once, when the tab, a verse's study notes, a search or Explore first needs them
+function loadThemes(quiet) {
+  if (THEMES || themesAt) return themesAt;
+  if (!quiet) toast('Gathering the themes…');
+  return themesAt = (async () => {
+    const t = await load('themes.json');
+    const out = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { const lo = t.pos[i * 2] / 1e4, la = t.pos[i * 2 + 1] / 1e4; out[i * 3] = Math.cos(la) * Math.cos(lo); out[i * 3 + 1] = Math.sin(la); out[i * 3 + 2] = Math.cos(la) * Math.sin(lo); }
+    LAY.theme = out; TH.ready(t);
+    return THEMES = App.THEMES = t;
+  })().catch(e => { themesAt = null; throw e; });
 }
 
 // ---------- colours and attributes ----------
@@ -813,8 +816,8 @@ async function setLayout(name) {
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
   document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name));
   stopJourney();
-  const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: International Standard Bible Encyclopedia, 1915, checked against the Berean text.', theme: 'Every verse, gathered by what it is about: 48 themes found from shared vocabulary.' };
-  if (tags[name]) toast(tags[name], name === 'chron' ? 7000 : 4500);
+  const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: International Standard Bible Encyclopedia, 1915, checked against the Berean text.', theme: 'Verses gathered by topic. Topics: The New Topical Text Book, 1897. Headings: William Evans. The sorting is our own.' };
+  if (tags[name]) toast(tags[name], 7000);
   App.emit('layoutStart', name);
 }
 function endMorph() {
@@ -862,7 +865,7 @@ showSpread();
 
 // ---------- reader ----------
 const rBody = $('#rBody');
-rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording.</p>`;
+rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording. Topics: The New Topical Text Book, 1897; headings after William Evans, sorted by us.</p>`;
 let xAll = false, origOn = true, lexOpen = null;
 try { origOn = localStorage.getItem('bsb-orig') !== '0'; } catch (e) {}
 function openReader(on) {
@@ -898,7 +901,7 @@ function renderTop() {
   $('#rTop').innerHTML = `<div class="card" style="--c:${gcol}"><q>${T[i] ? esc(T[i]) : '<span class="omit">This verse is not part of the BSB text; it is absent from the earliest manuscripts.</span>'}</q>
     <div class="meta"><span>${esc(ref(i))} · BSB</span><span class="acts">${App.cardActions ? App.cardActions(i) : ''}<button class="chip" data-act="copy">Copy</button></span></div>
     <div id="rCardX">${App.cardExtra ? App.cardExtra(i) : ''}</div></div>
-    ${App.tagsHtml ? App.tagsHtml(i) : ''}
+    ${App.tagsHtml ? App.tagsHtml(i) : ''}${App.topicsHtml ? App.topicsHtml(i) : ''}
     ${qb}
     <div class="sec"><span><b>${lang}</b> · the words behind the English${lang === 'Hebrew' ? ', read right to left' : ''}</span><button class="xmore" data-act="orig">${origOn ? 'Hide' : 'Show'}</button></div>
     <div id="rOrig">${origOn ? '<div class="empty">Loading the ' + lang + '…</div>' : ''}</div><div id="rLex"></div>
@@ -1132,6 +1135,7 @@ function runSearch() {
     html += `<button class="ri go" data-i="${verseIdx(p.b, p.c, p.v)}"${p.end ? ` data-e="${verseIdx(p.end.b, p.end.c, p.end.v)}" data-l="${esc(p.label)}"` : ''}><span>Go to</span>${esc(p.label)}${p.note ? ` <small>· ${esc(p.note)}</small>` : ''}</button>`;
   }
   if (App.searchExtra) html += App.searchExtra(q);
+  if (App.topicSearch) html += App.topicSearch(q);
   const phrase = /^".+"$/.test(q);
   const terms = phrase ? [q.slice(1, -1)] : q.split(/\s+/).filter(Boolean);
   const pats = terms.map(w => escRx(w).replace(/'/g, "['’]"));
@@ -1177,6 +1181,7 @@ function pick(it) {
   if (it.dataset.path) { startPath(lastRes, lastQ); return; }
   if (it.dataset.person) { App.emit('openPerson', +it.dataset.person); return; }
   if (it.dataset.place) { App.emit('openPlace', +it.dataset.place); return; }
+  if (it.dataset.topic) { App.emit('openTopic', +it.dataset.topic); return; }
   App.emit('userSelect'); select(+it.dataset.i, { pick: !/^\D+ \d+$/.test(it.querySelector('.rf')?.textContent || it.textContent.replace(/^Go to/, '').trim()) });
   if (it.dataset.e) { const a = +it.dataset.i, z = Math.min(+it.dataset.e, a + 400); setFocus({ key: 'range', set: Array.from({ length: z - a + 1 }, (_, k) => a + k), label: `<b>${esc(it.dataset.l)}</b>`, fly: false }); }
 }
@@ -1351,7 +1356,7 @@ function updateHover() {
   cv.classList.toggle('pt', i >= 0);
   if (i !== hover) {
     hover = i;
-    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:#bba891">${esc(THEMES.names[THEMES.label[i]])}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
+    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:#bba891">${App.topicTip(i)}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
     tip.style.opacity = i >= 0 ? 1 : 0;
   }
   if (i >= 0) {
@@ -1495,21 +1500,9 @@ function updateLabels(now) {
     }
   }
   hideRest(bPool, nb); hideRest(lkPool, nl);
-  // theme names at their centres
+  // themes: the names of the headings, then of the topics (themes.js)
   let nth = 0;
-  if (layout === 'theme' && THEMES && !flat && !SP.moving) {
-    const tOp = sstep(1.3, 1.75, cd);
-    const order = THEMES._ord || (THEMES._ord = THEMES.names.map((_, k) => k).sort((a, b) => THEMES.count[b] - THEMES.count[a]));
-    for (const k of order) {
-      if (tOp <= 0) break;
-      const [lo, la] = THEMES.center[k], x0 = Math.cos(la) * Math.cos(lo), y0 = Math.sin(la), z0 = Math.cos(la) * Math.sin(lo);
-      const f = x0 * cp.x + y0 * cp.y + z0 * cp.z; if (f < 1.08) continue;
-      const [x, y] = proj(x0 * 1.02, y0 * 1.02, z0 * 1.02);
-      if (x < 70 || x > W - 70 || y < 20 || y > H - 30) continue;
-      if (!free(x - 75, y - 12, 150, 40)) continue;
-      setLabel(thPool[nth++], 'k' + k, x, y - 12, tOp * Math.min(1, (f - 1.08) * 5), null, `${esc(THEMES.names[k])}<small>${THEMES.count[k].toLocaleString()} verses</small>`);
-    }
-  }
+  if (layout === 'theme' && THEMES && !flat && !SP.moving) nth = App.themeLabels({ pool: thPool, set: setLabel, free, proj, cp, cd, W, H, fov: THREE.MathUtils.degToRad(camera.fov), op: sstep(1.3, 1.75, cd) });
   hideRest(thPool, nth);
   // chapters
   let nc = 0; const cOp = sstep(2.05, 1.7, cd);
@@ -1682,8 +1675,9 @@ App.ready = true;
 // history, never in the link). So a marked address is a reload or a restored tab, and the site opens fresh with the box closed;
 // an unmarked one was followed, typed or pasted, and opens its verse. A site started from the Home Screen always opens fresh.
 if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
+try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, changed: () => { vGeo.attributes.aColor.needsUpdate = true; } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
-try { const X = await import('./extra.js'); await X.init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
+try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
 if (location.hash) fromHash();   // a shared link opens its verse at once
 if (App.no3d && sel < 0) App.readNow();
 }
