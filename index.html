@@ -58,6 +58,7 @@ button{cursor:pointer;background:none;border:0}
 #reticle{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .3s}
 #reticle i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:1.5px solid currentColor;box-shadow:0 0 18px currentColor,inset 0 0 10px currentColor;animation:ret 2.4s ease-in-out infinite}
 #reticle b{position:absolute;left:22px;top:-9px;font:600 13px var(--sans);white-space:nowrap;text-shadow:0 0 8px #000,0 0 3px #000}
+body.resting #labels *,body.resting #reticle *{animation-play-state:paused}
 @keyframes ret{50%{transform:scale(1.25);opacity:.6}}
 .lb.x{display:flex;align-items:center;gap:6px;height:26px;padding:0;cursor:pointer;text-shadow:none;transition:opacity .25s;font:600 12.5px var(--sans);color:#fff3e0}
 .lb.x i{width:14px;height:14px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 12px var(--c),inset 0 0 6px var(--c);flex:none;animation:ret 2.2s ease-in-out infinite}

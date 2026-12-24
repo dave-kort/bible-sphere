@@ -659,13 +659,22 @@ const solarDist = () => Math.min(60, 8.2 / Math.sin(Math.min(THREE.MathUtils.deg
 const minD = () => cam.rad > 0.01 ? cam.rad + 0.06 * Math.max(cam.rad, 0.3) : 0.3;
 const maxD = () => flat || SP.to > 0 ? 64 : 8;
 const zoomTo = f => { cam.tDist = Math.max(minD(), Math.min(maxD(), cam.rad + (cam.tDist - cam.rad) * f)); };
-let tween = null, lastAct = performance.now();
+let tween = null;
+// The sphere rests when nobody touches it: after a few quiet seconds its twinkle and flow slow to a stop, and then nothing is
+// drawn at all until something wakes it. A touch, a key, a new verse or any change to the view wakes it on the very next frame.
+const REST_AFTER = 6000, SETTLE = 1.6;                       // milliseconds of quiet, then seconds to slow down
+let wokeAt = performance.now(), pace = 1, resting = false;   // pace: 1 in full motion, 0 at rest
+function wake() {
+  wokeAt = performance.now(); if (!resting) return;
+  resting = App.resting = false; document.body.classList.remove('resting'); last = wokeAt; requestAnimationFrame(frame);
+}
+App.wake = wake; App.resting = false;
 const VO = { x: 0, y: 0 };
 let W = 1, H = 1;
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clampLat = l => Math.max(-1.42, Math.min(1.42, l));
 function flyTo(lon, lat, dist, dur, T, rad) {
-  if (T) cam.rad = rad ?? cam.rad; const toT = (T || cam.T).clone();
+  wake(); if (T) cam.rad = rad ?? cam.rad; const toT = (T || cam.T).clone();
   const d = dirLL(lon, lat, new THREE.Vector3()), ang = Math.acos(Math.max(-1, Math.min(1, camDir(CD).dot(d))));
   tween = { t0: performance.now(), dur: RM ? 1 : (dur || 900 + ang * 700), f: { q: cam.q.clone(), dist: cam.dist, T: cam.T.clone() }, t: { q: qToward(d, new THREE.Quaternion()), dist, T: toT }, hop: flat || cam.rad !== 1 ? 0 : Math.min(1.4, ang * 0.55) * Math.max(0, 1 - (Math.min(dist, cam.dist) - 1) / 3) };
   cam.vYaw = cam.vPitch = 0;
@@ -686,6 +695,7 @@ const range = (a, n) => ({ *[Symbol.iterator]() { for (let i = a; i < a + n; i++
 Object.assign(App, { flyTo, flyVerse, flyCentroid, cam });
 
 function resize() {
+  wake();
   W = innerWidth; H = innerHeight;
   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
   if (composer) { composer.setPixelRatio(DPR); composer.setSize(W, H); }
@@ -701,6 +711,7 @@ const view = App.view = { arcs: true, thread: false, labels: true, bloom: true, 
 const mask = new Array(10).fill(1);
 let readAt = -1;
 function applyHi() {
+  wake();
   HI.fill(0);
   if (focus) for (const i of focus.set) HI[i] = 1;
   if (sel >= 0) {
@@ -752,7 +763,7 @@ function select(i, opt = {}) {
     if (!same) hashAt = now;
     if (!same || !history.state?.own) history[auto ? 'replaceState' : 'pushState']({ own: 1 }, '', '#' + slug(i));
   } catch (e) {}
-  drawRibbon(); lastAct = performance.now();
+  drawRibbon();
   $('#live').textContent = `${ref(i)}. ${T[i]}`;
   if (sideName === 'books' && bookView >= 0 && bookView !== vb[i]) renderSide();
   App.emit('select', { i, prev, chChanged });
@@ -777,11 +788,11 @@ function clearFocus(key) { if (!key || (focus && focus.key === key)) { const k =
 $('#focusX').onclick = () => { if (focus?.key === 'search') { qIn.value = ''; runSearch(); } else clearFocus(); };
 App.setReadChapters = (set, heat) => { RD.fill(0); for (const ci of set) { const C = CH[ci]; if (C) RD.fill(heat ? Math.max(0.04, heat(ci)) : 1, C.s, C.s + C.n); } rdAttr.needsUpdate = true; drawRibbon(); };
 App.setSaved = list => { SV.fill(0); for (const i of list) if (i >= 0 && i < N) SV[i] = 1; svAttr.needsUpdate = true; };
-App.setHeat = on => { App.heat = on; };
+App.setHeat = on => { App.heat = on; wake(); };
 // a caption over the sphere, for the verse of the day
-App.showCaption = (r, t, col, ms = 9000) => { capR.textContent = r; capR.style.color = col || ''; capT.textContent = t; capBar.style.width = '0'; capEl.classList.add('on'); clearTimeout(App._capT); App._capT = setTimeout(() => { if (!journey && !path) capEl.classList.remove('on'); }, ms); };
+App.showCaption = (r, t, col, ms = 9000) => { wake(); capR.textContent = r; capR.style.color = col || ''; capT.textContent = t; capBar.style.width = '0'; capEl.classList.add('on'); clearTimeout(App._capT); App._capT = setTimeout(() => { if (!journey && !path) { capEl.classList.remove('on'); wake(); } }, ms); };
 App.on('userSelect', () => { if (!journey && !path) capEl.classList.remove('on'); });
-App.setLight = on => { App.light = on; };
+App.setLight = on => { App.light = on; wake(); };
 Object.assign(App, { select, clearSel, setFocus, clearFocus, applyHi, sel: -1 });
 
 // ---------- layout morph ----------
@@ -1056,6 +1067,7 @@ legend.addEventListener('click', e => {
 // ---------- ribbon ----------
 const rib = $('#ribbon'), rctx = rib.getContext('2d'), ribtip = $('#ribtip');
 function drawRibbon() {
+  wake();                                                    // every change to what the sphere shows comes through here
   rib.parentElement.classList.toggle('hist', !!focus);
   const w = rib.clientWidth, h = rib.clientHeight; if (!w) return;
   rib.width = w * DPR; rib.height = h * DPR; rctx.setTransform(DPR, 0, 0, DPR, 0, 0); rctx.clearRect(0, 0, w, h);
@@ -1082,8 +1094,8 @@ const ribAt = e => { const r = rib.getBoundingClientRect(); return Math.max(0, M
 rib.addEventListener('pointermove', e => {
   const i = ribAt(e), r = rib.getBoundingClientRect();
   ribtip.textContent = `${BOOKS[vb[i]]} ${vc[i]}`; ribtip.style.left = Math.max(50, Math.min(r.width - 50, e.clientX - r.left)) + 'px'; ribtip.style.opacity = 1; ribtip.style.color = bColor(vb[i]);
-  if (ribDown && !morph && flat) { const s = CH[chOf[i]].s; if (rib._s !== s) { rib._s = s; flyVerse(s, 2.2, 500); } VU.uPrev.value = vb[i]; lastAct = performance.now(); }
-  else if (ribDown && !morph) { const s = CH[chOf[i]].s; tween = null; cam.q.slerp(qToward(dirLL(LON[s], LAT[s], CR), QB), 0.35); cam.tDist = Math.min(cam.tDist, 2.0); VU.uPrev.value = vb[i]; lastAct = performance.now(); }
+  if (ribDown && !morph && flat) { const s = CH[chOf[i]].s; if (rib._s !== s) { rib._s = s; flyVerse(s, 2.2, 500); } VU.uPrev.value = vb[i]; }
+  else if (ribDown && !morph) { const s = CH[chOf[i]].s; tween = null; cam.q.slerp(qToward(dirLL(LON[s], LAT[s], CR), QB), 0.35); cam.tDist = Math.min(cam.tDist, 2.0); VU.uPrev.value = vb[i]; }
 });
 rib.addEventListener('pointerdown', e => { ribDown = true; rib.setPointerCapture(e.pointerId); stopJourney(); App.emit('userSelect'); });
 rib.addEventListener('pointerup', e => { if (!ribDown) return; ribDown = false; VU.uPrev.value = -1; select(CH[chOf[ribAt(e)]].s, { dist: 1.7 }); });
@@ -1254,7 +1266,7 @@ App.centerVerse = () => pickAt(W / 2 + VO.x * -1, H / 2 - VO.y, Math.max(W, H));
 const pickR = () => Math.max(9, Math.min(26, 0.012 * VU.uScale.value / DPR / Math.max(0.05, cam.dist - 1) * 0.55));
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  lastAct = performance.now(); $('#hint').classList.remove('on'); results.classList.remove('on');
+  $('#hint').classList.remove('on'); results.classList.remove('on');
   App.emit('gesture');
   if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, lastMove: 0 };
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchM = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; outPush = 0; if (drag) drag.moved = 99; }
@@ -1287,7 +1299,7 @@ cv.addEventListener('pointermove', e => {
       turn(dx * k * tk, dy * k * tk); bookTick();
       cam.vYaw = Math.max(-cap, Math.min(cap, cam.vYaw * 0.5 + dx * k * tk * 0.5)); cam.vPitch = Math.max(-cap, Math.min(cap, cam.vPitch * 0.5 + dy * k * tk * 0.5)); drag.lastMove = performance.now(); cv.classList.add('drag');
     }
-    drag.x = e.clientX; drag.y = e.clientY; lastAct = performance.now();
+    drag.x = e.clientX; drag.y = e.clientY;
   } else if (e.pointerType === 'mouse') hoverEvt = e;
 });
 const endPtr = e => {
@@ -1320,7 +1332,7 @@ for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { ctrlDown = e.
 addEventListener('blur', () => { ctrlDown = false; });
 const PINCH_MAX = 0.35;                                     // the most one event may zoom: about 1.4 times
 cv.addEventListener('wheel', e => {
-  e.preventDefault(); tween = null; lastAct = performance.now();
+  e.preventDefault(); tween = null;
   if (e.ctrlKey && !ctrlDown && e.deltaMode === 0) { zoomAt(e.clientX, e.clientY, Math.exp(Math.max(-PINCH_MAX, Math.min(PINCH_MAX, e.deltaY / 100)))); return; }
   const d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
   zoomAt(e.clientX, e.clientY, Math.exp(d * 0.0016));
@@ -1549,9 +1561,19 @@ function updateLabels(now) {
 let last = performance.now(), revealStart = 0, frameN = 0, perf = { t: 0, n: 0, slow: 0 };
 App.quality = 'auto';
 App.setQuality = q => { App.quality = q; DPR = q === 'low' ? 1 : Math.min(devicePixelRatio || 1, 2); view.bloom = q !== 'low'; resize(); buildLattice(); };
+const moving = () => !!(tween || morph || ride || journey || path || drag || ptrs.size || ribDown || SP.moving || App.speaking || VU.uReveal.value < 2 || burst.visible);
+// what wakes it: any press, key or typing; the mouse or a wheel over the sphere; every change the app itself makes
+for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown', 'input']) addEventListener(ev, wake, { capture: true, passive: true });
+for (const ev of ['pointermove', 'wheel']) cv.addEventListener(ev, wake, { capture: true, passive: true });
+for (const ev of ['select', 'ride', 'layoutStart', 'layout', 'spread', 'journey', 'focusCleared', 'userSelect', 'stopListen']) App.on(ev, wake);
+document.addEventListener('visibilitychange', wake); addEventListener('focus', wake); addEventListener('pageshow', wake);
 function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; U.uTime.value += dt;
+  if (moving()) wokeAt = now;
+  const quiet = now - wokeAt > REST_AFTER, dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now;
+  pace = quiet ? Math.max(0, pace - dt / SETTLE) : Math.min(1, pace + dt * 4);
+  U.uTime.value += dt * pace;
+  if (quiet && pace === 0) { resting = App.resting = true; document.body.classList.add('resting'); }   // this frame is the last until a wake
+  else requestAnimationFrame(frame);
   // adaptive quality: if frames run slow for a few seconds, ease off
   if (App.quality === 'auto' && VU.uReveal.value >= 2 && !document.hidden) {
     perf.t += dt; perf.n++;
@@ -1579,8 +1601,7 @@ function frame(now) {
     cam.tDist = cam.dist; if (k >= 1) tween = null;
   } else {
     if (!drag) { const f60 = Math.min(3, dt * 60); turn(cam.vYaw * f60, cam.vPitch * f60); const dk = Math.pow(0.88, f60); cam.vYaw *= dk; cam.vPitch *= dk; if (Math.abs(cam.vYaw) + Math.abs(cam.vPitch) < 0.002) rightUp(dt * 1.4); }
-    const idle = now - lastAct > 5000 && !journey && !drag && !App.speaking && !document.body.classList.contains('reading');
-    if (idle || rev < 1 || morph) { QA.setFromAxisAngle(YB, -dt * (rev < 1 ? 0.22 * (1 - rev) + 0.02 : morph ? 0.08 : 0.018) * (RM ? 0 : 1)); cam.q.premultiply(QA); }
+    if (rev < 1 || morph) { QA.setFromAxisAngle(YB, -dt * (rev < 1 ? 0.22 * (1 - rev) + 0.02 : 0.08) * (RM ? 0 : 1)); cam.q.premultiply(QA); }
     cam.dist += (cam.tDist - cam.dist) * Math.min(1, dt * (rev < 1 ? 0.75 : 7));
   }
   if (journey && !tween && now - journey.t > 9500) nextStop();
@@ -1614,7 +1635,7 @@ function frame(now) {
   chLine.visible = sel >= 0 && layout !== 'theme' && !morph && !SP.moving;
   threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && (view.thread || rev < 1) ? (rev < 1 ? 0.35 : 0.55) : 0) - threadMat.opacity) * Math.min(1, dt * 3);
   thread.visible = threadMat.opacity > 0.01;
-  sky.rotation.y += dt * 0.004;
+  sky.rotation.y += dt * pace * 0.004;
   atmo.material.uniforms.uK.value = flat ? 1 : 0.25 + 0.75 * sstep(1.12, 1.3, camera.position.length());
   if (bloom) bloom.strength = flat ? 0.55 : 0.42 + 0.22 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
   if (!App.no3d && (!bodyCL.contains('covered') || ride)) { if (composer && view.bloom) composer.render(); else renderer.render(scene, camera); }
