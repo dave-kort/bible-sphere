@@ -2,7 +2,7 @@
 :root{--ds:1;--pw:clamp(480px,40vw,660px);--stw:380px}
 #reader{--pg:#120d08;--tx:#ebe1cd;--mu:#b39f86;--ac:#f2a45c;--ln:rgba(242,164,92,.2);--hl:rgba(242,153,74,.17);--sp:rgba(242,153,74,.26);--card:#1d150d;--press:rgba(242,164,92,.13);--on:#1a0f06;--veil:rgba(0,0,0,.45);
   --rd:"Source Serif 4",Georgia,"Times New Roman",serif;--rs:19px;--lh:1.62;--em:calc(var(--rs)*var(--fs)*var(--ds));
-  background:var(--pg);color:var(--tx);border:0;overflow:hidden;display:flex;flex-direction:row;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:18px;backdrop-filter:none;-webkit-backdrop-filter:none;visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s .5s}
+  background:var(--pg);color:var(--tx);border:0;overflow:hidden;overflow:clip;display:flex;flex-direction:row;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:18px;backdrop-filter:none;-webkit-backdrop-filter:none;visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s .5s}
 #reader[data-look=cream]{color-scheme:light;--pg:#f6eddb;--tx:#2c2117;--mu:#6d5943;--ac:#94490f;--ln:rgba(120,78,34,.22);--hl:rgba(224,142,52,.24);--sp:rgba(224,142,52,.36);--card:#fdf7ea;--press:rgba(148,73,15,.1);--on:#fff8ec;--veil:rgba(60,38,16,.28)}
 #reader[data-face=classic]{--rd:"EB Garamond",Garamond,Georgia,serif;--rs:21.5px;--lh:1.5}
 body.reading #reader{visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s}
@@ -25,7 +25,7 @@ body.study #study{width:var(--stw);visibility:visible;border-left:1px solid var(
 #reader .k:disabled{opacity:.35;cursor:default;background:none}
 #reader .k svg{width:20px;height:20px;flex:none}
 #reader .k .aa{font:500 20px/1 var(--rd)}
-#rTitle{flex:1;min-width:0!important;font-weight:600!important;font-size:16px!important;color:var(--tx)!important}
+#reader #rTitle{flex:1;min-width:0;font-weight:600!important;font-size:16px!important;color:var(--tx)!important}
 #rTitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rTitle svg{width:13px!important;height:13px!important;color:var(--mu)}
 #rRead{color:var(--mu)!important}

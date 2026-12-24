@@ -124,7 +124,7 @@ export function makePage(App, api) {
       $('#rNext').setAttribute('aria-label', next ? `Next chapter, ${chRef(ci + 1)}` : 'This is the last chapter');
       if (C.c < bookCh[C.b].length ? false : C.b < 65) layoutOf(C.b + 1);          // the next book, ready for the turn
     } else marks();
-    place(); keep(i);
+    place(); if (body.classList.contains('reading')) keep(i);        // the verse of the day doesn't move your bookmark
     if (body.classList.contains('study')) api.renderTop(); else $('#rTop').innerHTML = '';
     $('#stT').textContent = ref(i);
   }
@@ -138,7 +138,7 @@ export function makePage(App, api) {
     if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study) study(true); }
     else { closeSheet(); unpick(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
   }
-  App.readNow = () => { const i = App.sel >= 0 ? App.sel : last(); api.select(i, { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+  App.readNow = () => { api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   $('#bRead').onclick = App.readNow;
   const turn = d => { const ci = shown + d; if (ci < 0 || ci >= CH.length) return; App.emit('userSelect'); api.select(CH[ci].s); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   $('#rPrev').onclick = () => turn(-1); $('#rNext').onclick = () => turn(1);
@@ -217,7 +217,7 @@ export function makePage(App, api) {
       const col = (a, z, n) => `<h3>${n}</h3><div class="bks">${BOOKS.slice(a, z).map((n, k) => `<button data-b="${a + k}"${cur?.b === a + k ? ' class="cur" data-first aria-current="true"' : ''}>${esc(n)}</button>`).join('')}</div>`;
       pick.innerHTML = `<div class="sh"><h2>Choose a book</h2><button class="x" data-x aria-label="Close">×</button></div><div class="sc">${col(0, 39, 'Old Testament')}${col(39, 66, 'New Testament')}</div>`;
     } else pick.innerHTML = `<div class="sh"><button class="x" data-back aria-label="All books">‹</button><h2>${esc(BOOKS[pb])}</h2><button class="x" data-x aria-label="Close">×</button></div><div class="sc"><div class="chs">${bookCh[pb].map((ci, k) => `<button data-c="${ci}"${ci === shown ? ' class="cur" aria-current="true"' : read.has(ci) ? ' class="rd"' : ''}${ci === shown || (k === 0 && cur?.b !== pb) ? ' data-first' : ''} aria-label="Chapter ${CH[ci].c}${read.has(ci) ? ', read' : ''}">${CH[ci].c}</button>`).join('')}</div></div>`;
-    const f = pick.querySelector('[data-first]'); setTimeout(() => { f?.focus({ preventScroll: true }); f?.scrollIntoView?.({ block: 'center' }); }, 40);
+    const f = pick.querySelector('[data-first]'); setTimeout(() => { f?.focus({ preventScroll: true }); const sc = pick.querySelector('.sc'); if (f && sc) sc.scrollTop += f.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2; }, 40);
   }
   $('#rTitle').onclick = e => { pb = -1; if (openSheet(pick, e.currentTarget)) drawPick(); };
   pick.addEventListener('click', e => {
