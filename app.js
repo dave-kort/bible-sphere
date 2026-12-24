@@ -59,11 +59,11 @@ async function main(chRaw, xRaw, QUOTES, CHRON, TITLES, SOURCE) {
 const N = chRaw.reduce((s, c) => s + c[2].length, 0);
 const T = new Array(N), vb = new Uint8Array(N), vc = new Uint16Array(N), vv = new Uint16Array(N), chOf = new Uint16Array(N);
 const CH = [], bookFirst = new Int32Array(66), bookN = new Int32Array(66), bookCh = BOOKS.map(() => []);
-let g = 0, words = 0;
+let g = 0;
 chRaw.forEach(([b, c, vs], ci) => {
   if (!bookCh[b].length) bookFirst[b] = g;
   CH.push({ b, c, s: g, n: vs.length }); bookCh[b].push(ci);
-  vs.forEach((t, k) => { T[g] = t; vb[g] = b; vc[g] = c; vv[g] = k + 1; chOf[g] = ci; words += t ? t.split(' ').length : 0; g++; });
+  vs.forEach((t, k) => { T[g] = t; vb[g] = b; vc[g] = c; vv[g] = k + 1; chOf[g] = ci; g++; });
   bookN[b] += vs.length;
 });
 const off = new Uint32Array(N + 1); let xn = 0;
@@ -72,7 +72,6 @@ const xt = new Uint16Array(xn), xs = new Uint8Array(xn), xv = new Uint16Array(xn
 xRaw.forEach((a, i) => { for (let k = 0, o = off[i]; k < a.length; k += 3, o++) { xt[o] = a[k]; xs[o] = a[k + 1]; xv[o] = a[k + 2]; } });
 const quoteOf = new Map(), quotedBy = new Map();
 for (const [nt, ot, sp] of QUOTES) { (quoteOf.get(nt) || quoteOf.set(nt, []).get(nt)).push([ot, sp]); (quotedBy.get(ot) || quotedBy.set(ot, []).get(ot)).push(nt); }
-$('#stats').textContent = `66 books · ${CH.length.toLocaleString()} chapters · ${N.toLocaleString()} verses · ${words.toLocaleString()} words`;
 const ref = i => `${BOOKS[vb[i]]} ${vc[i]}:${vv[i]}`;
 const refR = (i, s) => s ? `${ref(i)}–${vv[i] + s}` : ref(i);
 const chRef = ci => `${BOOKS[CH[ci].b]} ${CH[ci].c}`;
@@ -788,8 +787,8 @@ async function setLayout(name) {
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
   document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name));
   stopJourney();
-  const tags = { canon: 'Every verse from Genesis to Revelation, wound into one sphere.', chron: 'Every verse, re-wound in the order events happened (Ussher’s dating).', theme: 'Every verse, gathered by what it is about: 48 themes found from shared vocabulary.' };
-  $('#tagline').textContent = tags[name];
+  const tags = { chron: 'Every verse, re-wound in the order events happened (Ussher’s dating).', theme: 'Every verse, gathered by what it is about: 48 themes found from shared vocabulary.' };
+  if (tags[name]) toast(tags[name], 4500);
   App.emit('layoutStart', name);
 }
 function endMorph() {
@@ -948,7 +947,7 @@ $('#rFocus').onclick = () => { const on = document.body.classList.toggle('focusr
 $('#rPrev').onclick = () => { const c = chOf[sel] - 1; if (c >= 0) select(CH[c].s); };
 $('#rNext').onclick = () => { const c = chOf[sel] + 1; if (c < CH.length) select(CH[c].s); };
 let toastT;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+function toast(m, ms = 2200) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 App.toast = toast;
 
 // ---------- reading on the sphere ----------
@@ -1451,7 +1450,7 @@ let vLabT = 0, vLabCache = [];
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on')]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on')]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };
