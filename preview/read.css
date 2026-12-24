@@ -36,6 +36,7 @@ body.picked #reader .vbar{display:flex}
 body.picked #reader .bar2{display:none}
 #vRef{font:600 15px/1.2 var(--sans);color:var(--tx);padding:0 4px 0 6px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vStudy{background:var(--ac);color:var(--on)!important;font-weight:600!important;padding:0 16px!important}
+#vStudy[aria-expanded=true]{color:var(--ac)!important}
 
 /* the page itself */
 #rBody{padding:0;flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:var(--ln) transparent}
@@ -173,7 +174,8 @@ body.no3d #rMenu{display:inline-flex!important}
 body.no3d #side{z-index:8}
 body.no3d #stage,body.no3d #labels,body.no3d #cosmos,body.no3d #hint{display:none}
 body.riding.covered #reader{transform:none!important}
-#player.on{z-index:9}
+#player{visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+#player.on{z-index:9;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
 body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 
 /* phones: one thing at a time; the bars slide away while you read on, and study rises over the page */
@@ -198,6 +200,8 @@ body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0
   #aa{left:10px;right:10px;width:auto}
 }
 /* a narrow window beside an open study panel: the sphere keeps its own tools simple */
+@media (min-width:1181px){body.reading .sbox{flex-basis:240px}}
+@media (min-width:1181px) and (max-width:1700px){body.reading.study #cosmos{order:2;flex:1 1 170px}body.reading.study .sbox{order:3;flex:1 0 100%}}
 @media (min-width:1100px) and (max-width:1700px){body.reading.study #dock .seg,body.reading.study #legend{display:none}}
 @media (prefers-reduced-motion:reduce){#reader,#study,#reader .bar1,#reader .bar2,#reader .vbar{transition:none!important}}
 @media print{body{overflow:visible}body>:not(#reader){display:none!important}#reader{position:static!important;transform:none!important;visibility:visible!important;opacity:1!important;background:#fff!important;--tx:#000;--mu:#444;--ac:#000}#reader .bar1,#reader .bar2,#reader .vbar,#study{display:none!important}#rBody{overflow:visible!important}}

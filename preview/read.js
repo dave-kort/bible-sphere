@@ -74,7 +74,13 @@ export function makePage(App, api) {
     let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
     m.content = body.classList.contains('covered') && rd.dataset.look === 'cream' ? '#f6eddb' : body.classList.contains('covered') ? '#120d08' : '#0a0705';
   }
-  addEventListener('resize', cover);
+  // turning the phone or opening Study beside the page keeps the line you were on
+  let hold = null, holdT = 0;
+  const top1 = () => { const y = rBody.getBoundingClientRect().top + 80, e = [...chap.querySelectorAll('.v')].find(e => e.getBoundingClientRect().bottom > y); hold = e && rBody.scrollTop > 60 ? { e, y: e.getBoundingClientRect().top - y } : null; };
+  const stay = () => { if (hold?.e.isConnected) rBody.scrollTop += hold.e.getBoundingClientRect().top - (rBody.getBoundingClientRect().top + 80) - hold.y; };
+  rBody.addEventListener('scroll', () => { clearTimeout(holdT); holdT = setTimeout(top1, 150); }, { passive: true });
+  let w0 = innerWidth;
+  addEventListener('resize', () => { const h = hold; cover(); if (innerWidth !== w0) { w0 = innerWidth; hold = h; stay(); } });
 
   // ----- the chapter
   const layoutOf = b => {
