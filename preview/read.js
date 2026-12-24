@@ -160,10 +160,19 @@ export function makePage(App, api) {
   $('#rPrev').onclick = () => turn(-1); $('#rNext').onclick = () => turn(1);
 
   // ----- study panel
+  // on a phone Study rises over the page: the verse moves up above it, and the page returns to where it was when Study closes
+  let from = null;
+  function lift() {
+    const e = verseEl(App.sel), p = rBody.getBoundingClientRect(), lid = rd.getBoundingClientRect().bottom - $('#study').offsetHeight; if (!e || lid < p.top + 90) return;
+    const r = e.getBoundingClientRect(); if (r.top >= p.top + 58 && Math.min(r.bottom, r.top + 90) <= lid - 6) return;
+    const y = rBody.scrollTop; still = performance.now() + 900; bare(false); rBody.scrollTop += r.top - p.top - 66; from = { y, at: rBody.scrollTop, ci: shown };
+  }
+  function lower() { if (from && from.ci === shown && Math.abs(rBody.scrollTop - from.at) < 4) { still = performance.now() + 900; rBody.scrollTop = from.y; } from = null; }
   function study(on) {
     body.classList.toggle('study', on); $('#study').inert = !on;
     for (const b of [$('#rStudy'), $('#vStudy')]) b.setAttribute('aria-expanded', on);
-    if (on && App.sel >= 0) { $('#stT').textContent = ref(App.sel); $('#study').setAttribute('aria-label', 'Study, ' + ref(App.sel)); api.renderTop(); $('#stBody').scrollTop = 0; if (!wide()) setTimeout(() => $('#stX').focus({ preventScroll: true }), 60); }
+    if (on && App.sel >= 0) { $('#stT').textContent = ref(App.sel); $('#study').setAttribute('aria-label', 'Study, ' + ref(App.sel)); api.renderTop(); $('#stBody').scrollTop = 0; if (!wide()) { if (!from) lift(); setTimeout(() => $('#stX').focus({ preventScroll: true }), 60); } }
+    if (!on) lower();
     if (wide()) App.setPref?.('study', on);
   }
   $('#rStudy').onclick = () => study(!body.classList.contains('study'));
