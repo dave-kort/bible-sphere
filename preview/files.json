@@ -1,5 +1,5 @@
 {
-"v": "eec4eb7a4aac6775",
+"v": "6b752adfa42ee3f2",
 "files": {
 "./": "8c95fb306fd9a066bd628a77d0a48e47",
 "app.js": "fb01858172425aac77bb613308ea0c89",
@@ -100,10 +100,10 @@
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
 "plans.js": "bfb42c69b6cd8e011aa62aa55d082b6c",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
-"read.css": "bac924983e0f5d4d99f45e29462b1c2b",
-"read.js": "2ac9f08036d0b4104096e85270207451",
+"read.css": "0dfa4dc4e0dc38f2937d7a1da7043832",
+"read.js": "0e9d0fdf273ad816982a8bac9f68a47c",
 "refs.js": "fe579ab3efe91d2ee0b5fe0935e355f6",
-"sixty.html": "e3e5fcf7c5417e4a38baee35518ed26d",
+"sixty.html": "c94ab0a5c85b49a5fe3f2d64bc65272c",
 "sound.html": "45f0bddcf8a7d667a3b942ebf87cb6e9",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
 "themes.js": "e23f04afa3625ae16d028ed74a9be494",

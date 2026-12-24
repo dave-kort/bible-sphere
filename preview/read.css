@@ -83,7 +83,8 @@ body.picked #reader .bar2{display:none}
 #rChap .nb{white-space:nowrap}
 #rChap .n{font:600 max(11px,.6em)/1 var(--sans);color:var(--mu);padding:.5em .3em .5em 0;margin:-.5em 0;vertical-align:.5em;text-indent:0;font-style:normal;font-variant-numeric:tabular-nums}
 #rChap .v.on .n{color:var(--ac)}
-#rChap .fn{font:italic 500 max(12px,.66em)/1 var(--rd);color:var(--ac);padding:.55em .28em;margin:-.55em -.06em;vertical-align:.5em;text-indent:0}
+#rChap .fn{font:italic 500 max(12px,.66em)/1 var(--rd);color:var(--ac);padding:.55em .28em;margin:-.55em -.06em;vertical-align:.5em;text-indent:0;position:relative}
+#rChap .fn::after{content:"";position:absolute;inset:-.5em -.6em}
 #rChap .mn{font:400 .8em/1 var(--sans);color:var(--ac);padding:.3em .35em;margin:-.3em 0;text-indent:0}
 #rChap .om small{font:400 max(13px,.72em)/1.5 var(--sans);color:var(--mu)}
 #reader .pr{font:inherit;color:inherit;padding:.25em 0;margin:-.25em 0;text-decoration:underline;text-decoration-color:var(--ln);text-underline-offset:.22em;text-align:left}
