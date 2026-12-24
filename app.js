@@ -1056,25 +1056,25 @@ legend.addEventListener('click', e => {
 // ---------- ribbon ----------
 const rib = $('#ribbon'), rctx = rib.getContext('2d'), ribtip = $('#ribtip');
 function drawRibbon() {
+  rib.parentElement.classList.toggle('hist', !!focus);
   const w = rib.clientWidth, h = rib.clientHeight; if (!w) return;
   rib.width = w * DPR; rib.height = h * DPR; rctx.setTransform(DPR, 0, 0, DPR, 0, 0); rctx.clearRect(0, 0, w, h);
-  const base = h - 9, X = i => i / N * w;
+  const base = h - 18, X = i => i / N * w;
   let hist = null, mx = 0;
   if (focus) { hist = new Float32Array(66); for (const i of focus.set) hist[vb[i]]++; for (let b = 0; b < 66; b++) { hist[b] /= Math.sqrt(bookN[b]); mx = Math.max(mx, hist[b]); } }
-  rctx.font = '500 11.5px Inter, system-ui, sans-serif'; rctx.fillStyle = 'rgba(164,161,180,.8)'; rctx.textAlign = 'left';
-  if (!hist && w > 320) { rctx.fillText('Old Testament', 2, 12); rctx.fillText('New Testament', X(bookFirst[39]) + 6, 12); }
+  rctx.font = '500 11.5px Inter, system-ui, sans-serif'; rctx.textAlign = 'left';
   for (let b = 0; b < 66; b++) {
     const x0 = X(bookFirst[b]), x1 = X(bookFirst[b] + bookN[b]), on = mask[groupOf[b]];
     rctx.globalAlpha = on ? (hist ? 0.35 : 0.85) : 0.15; rctx.fillStyle = bColor(b);
     rctx.fillRect(x0 + 0.5, base, Math.max(1, x1 - x0 - 1), 5);
-    if (hist && hist[b] > 0) { const bh = Math.max(2, (hist[b] / mx) * (base - 6)); rctx.globalAlpha = 0.9; rctx.fillRect(x0 + 0.5, base - 3 - bh, Math.max(1.5, x1 - x0 - 1), bh); }
+    if (hist && hist[b] > 0) { const bh = Math.max(2, (hist[b] / mx) * (base - 14)); rctx.globalAlpha = 0.9; rctx.fillRect(x0 + 0.5, base - 3 - bh, Math.max(1.5, x1 - x0 - 1), bh); }
   }
   // chapters you have read
   if (App.readSet && App.readSet.size) { rctx.globalAlpha = 0.95; rctx.fillStyle = '#f2994a'; for (const ci of App.readSet) { const C = CH[ci]; rctx.fillRect(X(C.s), base + 6, Math.max(1, X(C.s + C.n) - X(C.s)), 2); } }
   rctx.globalAlpha = 1;
   rctx.fillStyle = 'rgba(255,255,255,.35)'; rctx.fillRect(X(bookFirst[39]) - 0.5, base - 4, 1, 13);
-  if (hist) { rctx.fillStyle = '#efe8d8'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 12); }
-  if (sel >= 0) { const x = X(sel); rctx.fillStyle = '#fff'; rctx.shadowColor = '#f2994a'; rctx.shadowBlur = 10; rctx.fillRect(x - 1, base - 18, 2, 25); rctx.beginPath(); rctx.moveTo(x - 5, base - 22); rctx.lineTo(x + 5, base - 22); rctx.lineTo(x, base - 16); rctx.fill(); rctx.shadowBlur = 0; }
+  if (hist) { rctx.fillStyle = '#efe8d8'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 14); }
+  if (sel >= 0) { const x = X(sel); rctx.fillStyle = '#fff'; rctx.shadowColor = '#f2994a'; rctx.shadowBlur = 10; rctx.fillRect(Math.max(0, Math.min(w - 2, x - 1)), base - 6, 2, 17); rctx.shadowBlur = 0; }
 }
 App.drawRibbon = drawRibbon;
 let ribDown = false;

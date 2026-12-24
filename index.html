@@ -145,8 +145,14 @@ body.side.reading .brand{display:none}
 #dock{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sab));margin:auto;max-width:1060px;z-index:4;padding:12px 14px 10px;display:grid;gap:10px;transition:right .45s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
 body.reading #dock{right:calc(var(--rw) + 32px)}
 body.side #dock{left:calc(var(--sw) + 32px)}
-.rib{position:relative;height:46px}
-#ribbon{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none}
+/* one slim line: Old Covenant, the bar, New Covenant. The bar takes touches a little above and below itself, and grows only to show where found verses fall */
+.rib{display:flex;align-items:center;gap:12px;container-type:inline-size}
+.ribc{position:relative;flex:1;height:20px}
+.ribc.hist{height:44px}
+.cov{flex:none;font-size:12px;line-height:1.15;color:#bba891;white-space:nowrap}
+.cov:last-child{text-align:right}
+@container (max-width:560px){.cov{width:min-content;font-size:11px;white-space:normal}}
+#ribbon{position:absolute;left:0;top:-8px;width:100%;height:calc(100% + 14px);cursor:pointer;touch-action:none}
 #ribtip{position:absolute;bottom:100%;margin-bottom:6px;transform:translateX(-50%);padding:5px 9px;border-radius:8px;background:rgba(0,0,0,.78);font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .seg{display:flex;flex:none;padding:3px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
@@ -169,7 +175,7 @@ body.side #dock{left:calc(var(--sw) + 32px)}
 body.reading .tb span,body.side .tb span{display:none}
 </style>
 <nav id="dock" class="glass" aria-label="Canon and controls">
-  <div class="rib"><canvas id="ribbon" aria-label="The canon from Genesis to Revelation; drag to travel"></canvas><div id="ribtip"></div></div>
+  <div class="rib"><span class="cov">Old Covenant</span><div class="ribc"><canvas id="ribbon" aria-label="The canon from Genesis to Revelation; drag to travel"></canvas><div id="ribtip"></div></div><span class="cov">New Covenant</span></div>
   <div class="row">
     <div class="seg" role="group" aria-label="Arrange the sphere by">
       <button data-lay="canon" aria-pressed="true" title="Arrange by canon (Genesis to Revelation)">Canon</button>
@@ -417,7 +423,7 @@ body.side #side{transform:none;opacity:1}
   #toast{top:calc(116px + var(--sat))}
   #dock{left:8px;right:8px;bottom:calc(8px + var(--sab));padding:8px 10px 6px;gap:6px}
   body.reading #dock,body.side #dock{left:8px;right:8px;opacity:0;pointer-events:none}
-  .rib{height:36px}
+  .rib{gap:10px}
   .row{flex-wrap:wrap;gap:6px}
   .seg{order:1}
   #legend{order:2;flex:1}
