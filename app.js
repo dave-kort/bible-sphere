@@ -884,7 +884,7 @@ function jump(i, opt = {}) {
 function renderReader(chChanged, opt) {
   if (sel < 0) return;
   $('#reader').style.setProperty('--c', bColor(vb[sel]));
-  page.show(sel, { fresh: chChanged, quiet: opt.quiet, pick: opt.pick || !(chChanged && sel === CH[chOf[sel]].s) });
+  page.show(sel, { fresh: chChanged, quiet: opt.quiet, pick: opt.pick ?? !(chChanged && sel === CH[chOf[sel]].s) });
 }
 function renderTop() {
   const i = sel, gcol = bColor(vb[i]);
@@ -1118,7 +1118,7 @@ function findBook(key) {
   return -1;
 }
 const parseRefs = makeRefParser({ books: BOOKS, findBook: k => findBook(norm(k)), chapters: b => bookCh[b].length, verses: (b, c) => CH[bookCh[b][c - 1]].n });
-App.parseRefs = parseRefs;
+App.parseRefs = parseRefs; App.bookKey = k => AL.get(norm(k)) ?? -1;   // full names and known short forms only, no guessing
 let rIdx = -1, sT;
 let lastRes = [], lastQ = '';
 function runSearch() {

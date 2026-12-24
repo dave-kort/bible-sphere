@@ -1,4 +1,5 @@
 // BSB Sphere: listening, sound, people & places, quotations, reading plans, constellations, settings.
+import { initPlans } from './plans.js';
 const $ = s => document.querySelector(s);
 
 export async function init(App) {
@@ -40,7 +41,7 @@ async function flush() {
       const R = JSON.parse(snap.data().state || '{}');
       for (const c of R.read || []) readSet.add(c);
       S.days = [...new Set([...(S.days || []), ...(R.days || [])])];
-      if ((R.t || 0) > (S.t || 0)) { S.plan = R.plan ?? S.plan; S.cons = R.cons || S.cons; S.notes = R.notes || S.notes; S.prefs = { ...S.prefs, ...(R.prefs || {}) }; }
+      if ((R.t || 0) > (S.t || 0)) { S.plans = R.plans || (R.plan ? plans.adopt(R.plan) : S.plans); S.cons = R.cons || S.cons; S.notes = R.notes || S.notes; S.prefs = { ...S.prefs, ...(R.prefs || {}) }; }
     }
     remote = doc; where = 'account'; dirty = true; save(); applyPrefs(); refreshRead(); if (App.sideName === 'mine' || App.sideName === 'settings') App.renderSide({ keepScroll: true });
   } catch (e) { console.warn('account storage unavailable', e); }
@@ -51,22 +52,17 @@ function refreshRead() {
   App.setReadChapters(readSet, ci => Math.min(1, 0.2 + 0.2 * (((S.rc || {})[ci] || 1) - 1)));
   const b = $('#rRead');
   if (App.sel >= 0) { const on = isRead(chOf[App.sel]); b.classList.toggle('gold', on); b.textContent = on ? '✓ Read' : '✓ Mark read'; b.setAttribute('aria-pressed', on); }
+  App.plans?.foot();
 }
-// A plan counts what you read since you started it. Plans begun before this change keep what they showed.
-function planDone() {
-  if (!S.plan || !PLANS[S.plan.id]) return new Set();
-  if (!Array.isArray(S.plan.done)) S.plan.done = PLANS[S.plan.id].ch.filter(ci => readSet.has(ci));
-  return new Set(S.plan.done);
-}
-const inPlan = ci => !!S.plan && !!PLANS[S.plan.id] && PLANS[S.plan.id].ch.includes(ci);
-const isRead = ci => inPlan(ci) ? planDone().has(ci) : readSet.has(ci);
+// A plan counts what you read since you started it; plans.js keeps the check marks.
+const isRead = ci => plans.isRead(ci);
 function markRead(ci, on = true) {
-  if (inPlan(ci)) { const d = planDone(); if (on) d.add(ci); else d.delete(ci); S.plan.done = [...d]; }
-  if (on) { readSet.add(ci); S.rc ||= {}; S.rc[ci] = (S.rc[ci] || 0) + 1; const d = today(); if (!S.days.includes(d)) S.days.push(d); } else readSet.delete(ci);
+  const name = plans.mark(ci, on);
   save(); refreshRead();
   if (App.sideName === 'mine' || App.sideName === 'books') App.renderSide({ keepScroll: true });
+  return name;
 }
-$('#rRead').onclick = () => { if (App.sel < 0) return; const ci = chOf[App.sel], on = !isRead(ci); markRead(ci, on); if (on) { chime(76, 0.06); toast(`${chRef(ci)} marked as read`); } };
+$('#rRead').onclick = () => { if (App.sel < 0) return; const ci = chOf[App.sel], on = !isRead(ci), name = markRead(ci, on); if (on) { chime(76, 0.06); toast(`${name} marked as read`); } };
 App.on('select', () => refreshRead());
 const streak = () => { const set = new Set(S.days); let n = 0, d = dayNum(today()); if (!set.has(today())) d--; while (set.has(dayKey(d))) { n++; d--; } return n; };
 
@@ -85,17 +81,11 @@ for (const p of Object.values(PLANS)) {
   for (const ci of p.ch) { if (acc >= (d + 1) * tot / p.days && d < p.days - 1) { d++; p.split[d] = []; } p.split[d].push(ci); acc += CH[ci].n; }
   while (p.split.length < p.days) p.split.push([]);
 }
+const uid = () => Math.random().toString(36).slice(2, 9);
+const plans = App.plans = initPlans(App, { S, PLANS, readSet, save, refresh: refreshRead, today, dayNum, dayKey, uid, chime: (...a) => chime(...a), listen: i => startListen(i) });
 refreshRead();
-function planState() {
-  if (!S.plan || !PLANS[S.plan.id]) return null;
-  const p = PLANS[S.plan.id], dayIdx = Math.max(0, Math.min(p.days - 1, dayNum(today()) - dayNum(S.plan.start)));
-  const have = planDone(), done = p.ch.filter(ci => have.has(ci)).length;
-  let firstOpen = p.split.findIndex(d => d.some(ci => !have.has(ci))); if (firstOpen < 0) firstOpen = p.days;
-  return { p, dayIdx, done, have, firstOpen, behind: Math.max(0, dayIdx - firstOpen) };
-}
 
 // =============== constellations and notes ===============
-const uid = () => Math.random().toString(36).slice(2, 9);
 let saveOpen = false, noteOpen = false;
 App.cardActions = i => { const n = S.cons.filter(c => c.v.includes(i)).length; return `<button class="chip${n ? ' on' : ''}" data-act="save" aria-expanded="${saveOpen}">${n ? '★ Saved' : '☆ Save'}</button><button class="chip${S.notes[i] ? ' on' : ''}" data-act="note">✎ Note</button>`; };
 App.cardExtra = i => {
@@ -291,23 +281,12 @@ App.SIDES.mine = {
     const tabs = [['plan', 'Reading plan'], ['cons', 'Constellations']];
     const syncNote = `<p class="credit">${where === 'account' ? 'Saved privately to your account, so it follows you to other devices.' : 'Saved in this browser.'}</p>`;
     if (tab === 'plan') {
-      const st = planState(), tot = readSet.size;
-      let h = `<div class="sec" style="margin-top:12px"><span><b>Your sphere</b></span><span>${streak() ? `${streak()}-day streak` : ''}</span></div>
+      const tot = readSet.size;
+      const h = `<div class="sec" style="margin-top:12px"><span><b>Your sphere</b></span><span>${streak() ? `${streak()}-day streak` : ''}</span></div>
         <div style="display:flex;align-items:baseline;gap:10px"><span class="big">${(tot / CH.length * 100).toFixed(tot && tot < 12 ? 1 : 0)}%</span><span style="color:var(--mute);font-size:14px">lit · ${tot.toLocaleString()} of ${CH.length.toLocaleString()} chapters read</span></div>
         <div class="bar"><i style="width:${tot / CH.length * 100}%"></i></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="chip${App.light ? ' gold' : ''}" data-act="light">${App.light ? 'Showing only what you’ve read' : 'Light up what I’ve read'}</button><button class="chip${App.heat ? ' gold' : ''}" data-act="heat">${App.heat ? 'Heat map on' : 'Reading heat map'}</button></div>`;
-      if (st) {
-        const { p, dayIdx, done, have, firstOpen, behind } = st, day = Math.min(firstOpen, dayIdx), list = p.split[Math.min(day, p.days - 1)] || [];
-        h += `<div class="today"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:15px">${firstOpen >= p.days ? 'Plan complete' : `Day ${day + 1} of ${p.days}`}</b><small style="color:var(--mute)">${behind ? `${behind} day${behind > 1 ? 's' : ''} to catch up` : firstOpen > dayIdx ? 'ahead of schedule' : 'on track'}</small></div>
-          <div style="color:var(--mute);font-size:13px;margin:2px 0 8px">${esc(p.n)}</div>
-          ${list.map(ci => `<div style="display:flex;align-items:center;gap:4px"><button class="ck${have.has(ci) ? ' on' : ''}" data-ck="${ci}" aria-label="${have.has(ci) ? 'Read' : 'Mark read'}: ${esc(chRef(ci))}">${have.has(ci) ? '✓' : ''}</button><button class="li" data-go="${ci}"><span>${esc(chRef(ci))}</span><small>${CH[ci].n} verses</small></button></div>`).join('')}
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${list.some(ci => !have.has(ci)) ? `<button class="chip gold" data-act="readToday">Read today’s chapters</button><button class="chip" data-act="listenToday">Listen</button>` : ''}</div>
-          <div class="bar" style="margin-top:12px"><i style="width:${done / p.ch.length * 100}%"></i></div><small style="color:var(--mute)">${done.toLocaleString()} of ${p.ch.length.toLocaleString()} chapters · started ${esc(S.plan.start)}</small></div>
-          <button class="chip" data-act="endplan" style="margin-top:12px">${conConfirm === 'plan' ? 'Tap again to leave this plan' : 'Leave this plan'}</button>`;
-      } else {
-        h += `<div class="sec"><span><b>Start a plan</b> · each day’s reading lights up as you go</span></div>${Object.entries(PLANS).map(([k, p]) => `<button class="li" data-plan="${k}"><span>${esc(p.n)}<span class="sub">${esc(p.sub)}</span></span><small>${p.days} days</small></button>`).join('')}`;
-      }
-      return { grp: 'My path', title: 'Reading plan', tabs, html: h + syncNote };
+      return plans.render(h, syncNote, tabs);
     }
     // constellations
     const c = conView === 'shared' ? shared : S.cons.find(x => x.id === conView);
@@ -327,19 +306,14 @@ App.SIDES.mine = {
   },
   click(e) {
     const t = e.target, act = t.closest('[data-act]');
-    const pl = t.closest('[data-plan]'), ck = t.closest('[data-ck]'), go = t.closest('[data-go]'), con = t.closest('[data-con]'), rm = t.closest('[data-rm]'), vi = t.closest('[data-i]');
-    if (pl) { S.plan = { id: pl.dataset.plan, start: today(), done: [] }; save(); refreshRead(); App.renderSide({ keepScroll: true }); toast(`Started: ${PLANS[pl.dataset.plan].n}`); return; }
-    if (ck) { const ci = +ck.dataset.ck; markRead(ci, !isRead(ci)); return; }
-    if (go) { App.emit('userSelect'); App.select(CH[+go.dataset.go].s); return; }
+    if ($('#sTabs [data-tab=plan]')?.getAttribute('aria-selected') === 'true' && plans.click(e)) return;
+    const con = t.closest('[data-con]'), rm = t.closest('[data-rm]'), vi = t.closest('[data-i]');
     if (con) { conView = con.dataset.con; conConfirm = false; App.renderSide(); const c = S.cons.find(x => x.id === conView); if (c) showCon(c); return; }
     if (rm) { const c = S.cons.find(x => x.id === conView); c.v.splice(+rm.dataset.rm, 1); c.t = Date.now(); save(); showCon(c, false); App.renderSide({ keepScroll: true }); return; }
     if (act) {
-      const a = act.dataset.act, st = planState(), c = conView === 'shared' ? shared : S.cons.find(x => x.id === conView);
+      const a = act.dataset.act, c = conView === 'shared' ? shared : S.cons.find(x => x.id === conView);
       if (a === 'light') { setPref('light', !App.light); App.renderSide({ keepScroll: true }); }
       if (a === 'heat') { setPref('heat', !App.heat); App.renderSide({ keepScroll: true }); }
-      if (a === 'readToday' && st) { const ci = st.p.split[Math.min(st.firstOpen, st.dayIdx)].find(x => !st.have.has(x)); if (ci != null) { App.emit('userSelect'); App.select(CH[ci].s); } }
-      if (a === 'listenToday' && st) { const ci = st.p.split[Math.min(st.firstOpen, st.dayIdx)].find(x => !st.have.has(x)); if (ci != null) { App.closeSide(); startListen(CH[ci].s); } }
-      if (a === 'endplan') { if (conConfirm === 'plan') { S.plan = null; conConfirm = false; save(); refreshRead(); } else conConfirm = 'plan'; App.renderSide({ keepScroll: true }); }
       if (!c) return;
       if (a === 'fly') App.startJourney(c.v, c.name);
       if (a === 'show') showCon(c);
@@ -355,7 +329,10 @@ App.SIDES.mine = {
     }
     if (vi) { App.emit('userSelect'); App.select(+vi.dataset.i); }
   },
+  input(e) { plans.input(e); },
+  change(e) { plans.change(e); },
   submit(e) {
+    if (plans.submit(e)) return;
     const f = e.target.closest('[data-form=mk]'); if (!f) return;
     const name = f.n.value.trim(); if (!name) return;
     const c = { id: uid(), name, v: App.sel >= 0 ? [App.sel] : [], t: Date.now() }; S.cons.push(c); save(); conView = c.id; App.renderSide(); if (c.v.length) showCon(c);

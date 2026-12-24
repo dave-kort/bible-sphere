@@ -346,6 +346,24 @@ body.side #side{transform:none;opacity:1}
 .today .li{padding-left:6px}
 .ck{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--faint);display:grid;place-items:center;flex:none;font-size:13px;color:#120f05}
 .ck.on{background:var(--gold);border-color:var(--gold)}
+.ck{position:relative}.ck::after{content:"";position:absolute;inset:-11px}
+.pr1{display:flex;align-items:center;gap:6px}
+.plh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.plh small,.plt{color:var(--mute);font-size:13px;white-space:nowrap}
+.pn{font-size:16px;font-weight:600;text-align:left;min-height:32px}.pn i{font-style:normal;color:var(--mute)}
+.pd{display:flex;align-items:center;justify-content:space-between;margin:2px -8px 6px}
+.pd span{text-align:center;font-size:14.5px}.pd small{display:block;color:var(--mute);font-size:13px}.pd .ib,.sec .ib{font-size:22px}
+.plc{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.px{color:var(--mute);font-size:13.5px;line-height:1.45;margin:6px 0}
+.memo span{color:var(--gold)}
+.late{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.late span{flex:1 1 100%;color:var(--mute);font-size:13.5px}
+.fin.pl{height:190px;padding:10px 12px;line-height:1.45;resize:vertical}
+input[type=date].fin{-webkit-appearance:none;appearance:none;display:block;text-align:left;color-scheme:dark}
+.sum{font-size:15px;line-height:1.5;margin:12px 0}
+.wk{display:flex;gap:4px}.wk .chip{flex:1;padding:0;justify-content:center;min-width:0}
+.fix{margin:0 0 10px}.fix small{color:var(--mute);font-size:13.5px;line-height:1.4;display:block}.fix div{display:flex;gap:6px;align-items:center}.fix .fin{margin:6px 0;border-color:rgba(242,153,74,.5)}.fix .chip{height:44px}
+.all{list-style:none;margin:0;padding:0;font-size:14.5px;line-height:1.45;color:#ddd7c8}.all li{padding:7px 0;border-top:1px solid var(--line)}.all small{display:block;color:var(--mute);font-size:13px}.all i{color:var(--mute)}.all em{font-style:normal;color:var(--gold)}
+.dy{padding:8px 0 4px;border-top:1px solid var(--line)}.dy>small{color:var(--mute);font-size:13px}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line);font-size:14.5px}
 .opt small{display:block;color:var(--mute);font-size:13px}
 .sw{width:46px;height:28px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;flex:none;transition:background .2s}
