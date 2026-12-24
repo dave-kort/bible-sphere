@@ -1,5 +1,6 @@
 // BSB Sphere: listening, sound, people & places, quotations, reading plans, constellations, settings.
 import { initPlans } from './plans.js';
+import { yearPlans } from './yearplans.js';
 import { initBackup } from './backup.js';
 const $ = s => document.querySelector(s);
 
@@ -77,11 +78,17 @@ const PLANS = {
   gospels: { n: 'The four Gospels in 30 days', sub: 'Matthew, Mark, Luke and John', days: 30, ch: range(bookCh[39][0], bookCh[42][bookCh[42].length - 1] + 1) },
   psalms: { n: 'Psalms in a month', sub: 'Five psalms a day', days: 30, ch: bookCh[18].slice() }
 };
+const YEARS = yearPlans(App), several = (n, sub, make) => { let had; return { n, sub, days: 365, get list() { return had ||= make(); } }; };   // worked out when first opened
 for (const p of Object.values(PLANS)) {
   const tot = p.ch.reduce((s, ci) => s + CH[ci].n, 0); p.split = []; let acc = 0, d = 0; p.split[0] = [];
   for (const ci of p.ch) { if (acc >= (d + 1) * tot / p.days && d < p.days - 1) { d++; p.split[d] = []; } p.split[d].push(ci); acc += CH[ci].n; }
   while (p.split.length < p.days) p.split.push([]);
 }
+const FIRST = { ...PLANS }; for (const k in PLANS) delete PLANS[k];
+Object.assign(PLANS, {
+  four: several('A bit of everything, in a year', 'Old Testament, New Testament, a psalm and some Proverbs each day', YEARS.four),
+  mcheyne: several('M’Cheyne’s plan, in a year', 'Four chapters a day, from 1842. The New Testament and Psalms twice', YEARS.mcheyne)
+}, FIRST);
 const uid = () => Math.random().toString(36).slice(2, 9);
 const plans = App.plans = initPlans(App, { S, PLANS, readSet, save, refresh: refreshRead, today, dayNum, dayKey, uid, chime: (...a) => chime(...a), listen: i => startListen(i) });
 refreshRead();

@@ -346,7 +346,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
 
   // the one plan of earlier versions becomes the first of several; the old copy stays where it was, so going back loses nothing
   const chapterKey = ci => `${CH[ci].s.toString(36)}-${(CH[ci].s + CH[ci].n - 1).toString(36)}`;
-  function adopt(old) { return old && PLANS[old.id] ? [{ id: uid(), src: old.id, start: old.start, wk: 127, done: (Array.isArray(old.done) ? old.done : PLANS[old.id].ch.filter(ci => readSet.has(ci))).map(chapterKey) }] : []; }
+  function adopt(old) { return old && PLANS[old.id]?.ch ? [{ id: uid(), src: old.id, start: old.start, wk: 127, done: (Array.isArray(old.done) ? old.done : PLANS[old.id].ch.filter(ci => readSet.has(ci))).map(chapterKey) }] : []; }
   if (!Array.isArray(S.plans)) S.plans = adopt(S.plan);
   S.plans = S.plans.filter(p => p && (p.days || PLANS[p.src]));
 
@@ -355,7 +355,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
   function work(p) {
     const tag = `${p.src || ''}|${p.days?.length || ''}|${p.start}|${p.wk}|${p.off || 0}`, had = cache.get(p.id); if (had && had.tag === tag && had.of === (p.days || p.src)) return had;
     const seen = new Map(), byCh = new Map(), days = [];
-    const src = p.days || PLANS[p.src].split.map(l => ({ r: l.map(ci => [CH[ci].s, CH[ci].s + CH[ci].n - 1]) }));
+    const src = p.days || PLANS[p.src].list || PLANS[p.src].split.map(l => ({ r: l.map(ci => [CH[ci].s, CH[ci].s + CH[ci].n - 1]) }));
     src.forEach((d, k) => {
       const it = d.r.map(r => {
         let key = r.map(x => x.toString(36)).join('-'); const n = seen.get(key) || 0; seen.set(key, n + 1); if (n) key += '~' + n;
@@ -367,7 +367,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
       days.push({ ...d, it });
     });
     const at = days.map((d, k) => d.at != null ? d.at + (p.off || 0) : p.unit === 'week' ? dayNum(p.start) + 7 * k : onDays(dayNum(p.start), p.wk ?? 127, k));
-    const w = { tag, of: p.days || p.src, days, at, byCh, total: days.reduce((s, d) => s + d.it.length, 0), chapters: !p.days };
+    const w = { tag, of: p.days || p.src, days, at, byCh, total: days.reduce((s, d) => s + d.it.length, 0), chapters: !p.days && !PLANS[p.src].list };
     cache.set(p.id, w); return w;
   }
   const nameOf = p => p.name || PLANS[p.src]?.n || 'Reading plan';
