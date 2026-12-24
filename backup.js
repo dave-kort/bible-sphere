@@ -36,6 +36,7 @@ export function readBackup(text, K) {
   const prefs = {}; for (const [k, x] of Object.entries(s.prefs && typeof s.prefs === 'object' ? s.prefs : {})) if (/^[a-z]{1,16}$/i.test(k) && (typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length < 200))) prefs[k] = x;
   if (typeof prefs.fs !== 'number' || prefs.fs < 0.5 || prefs.fs > 3) delete prefs.fs; if (!['auto', 'high', 'low'].includes(prefs.quality)) delete prefs.quality;
   return { made: typeof j.made === 'string' && !isNaN(Date.parse(j.made)) ? j.made : null, place: isInt(j.place?.read, 0, V) ? j.place.read : null,
+    listen: ((l = j.place?.listen) => l && ['souer', 'hays', 'gilbert'].includes(l.k) && isInt(l.ci, 0, C) && Number.isFinite(l.t) && l.t >= 0 && l.t < 1e5 ? { k: l.k, ci: l.ci, t: l.t } : null)(),
     state: { read: [...new Set(list(s.read).filter(c => isInt(c, 0, C)))], days: [...new Set(list(s.days).filter(okDay))].sort(), rc, plans, cons, notes, prefs } };
 }
 
@@ -55,7 +56,7 @@ export function initBackup(App, { S, readSet, save, today, uid, plans, redo }) {
   const PLACE = 'bsb-place', BEFORE = 'bsb-before-restore';
   const place = () => { try { const i = parseInt(localStorage.getItem(PLACE) ?? '-1', 10); return i >= 0 && i < N ? i : null; } catch (e) { return null; } };
   const own = () => ({ read: [...readSet], days: S.days, rc: S.rc || {}, plans: S.plans, cons: S.cons, notes: S.notes, prefs: S.prefs });
-  const make = () => JSON.stringify({ what: MAGIC, v: 1, made: new Date().toISOString(), bible: `Berean Standard Bible, release ${SOURCE.version}`, place: { read: place() }, state: own() });
+  const make = () => JSON.stringify({ what: MAGIC, v: 1, made: new Date().toISOString(), bible: `Berean Standard Bible, release ${SOURCE.version}`, place: { read: place(), listen: App.voices?.place() || undefined }, state: own() });
   const day = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'an unknown day';
   const count = s => { const k = Object.keys(s.notes).length, f = (n, a, b) => n ? `${n.toLocaleString()} ${n === 1 ? a : b}` : ''; return [f(s.plans.length, 'plan', 'plans'), f(s.read.length, 'chapter read', 'chapters read'), f(k, 'note', 'notes'), f(s.cons.length, 'constellation', 'constellations')].filter(Boolean).join(', ') || 'nothing yet'; };
   let got = null, sure = false, undone = false;
@@ -69,15 +70,16 @@ export function initBackup(App, { S, readSet, save, today, uid, plans, redo }) {
     S.saved = today(); S.asked = 1; save(); again();
   }
   const again = () => { if (App.sideName === 'backup' || App.sideName === 'mine') App.renderSide({ keepScroll: true }); };
-  function put(s, at) {
+  function put(s, at, listen) {
     readSet.clear(); for (const c of s.read) readSet.add(c);
     S.days = s.days; S.rc = s.rc; S.plans = s.plans; S.cons = s.cons; S.notes = s.notes; S.prefs = s.prefs;
     if (at != null) try { localStorage.setItem(PLACE, at); } catch (e) {}
+    if (listen) try { localStorage.setItem('bsb-listen', JSON.stringify(listen)); } catch (e) {}
     save(); redo();
   }
   function restore(all) {
     try { localStorage.setItem(BEFORE, make()); undone = true; } catch (e) { undone = false; }
-    const s = got.state; put(all ? s : join(own(), s), all || place() == null ? got.place : null);
+    const s = got.state; put(all ? s : join(own(), s), all || place() == null ? got.place : null, all || !App.voices?.place() ? got.listen : null);
     got = null; sure = false; App.renderSide(); toast(all ? 'Your backup is back' : 'Added to what was here');
   }
 
@@ -101,7 +103,7 @@ export function initBackup(App, { S, readSet, save, today, uid, plans, redo }) {
       if (b === 'save') saveFile();
       if (b === 'add') restore(false);
       if (b === 'all') { if (sure) restore(true); else { sure = true; App.renderSide({ keepScroll: true }); } }
-      if (b === 'undo') { let o = null; try { o = readBackup(localStorage.getItem(BEFORE) || '', K); localStorage.removeItem(BEFORE); } catch (err) {} undone = false; if (o) { put(o.state, o.place); toast('Back to how it was'); } App.renderSide(); }
+      if (b === 'undo') { let o = null; try { o = readBackup(localStorage.getItem(BEFORE) || '', K); localStorage.removeItem(BEFORE); } catch (err) {} undone = false; if (o) { put(o.state, o.place, o.listen); toast('Back to how it was'); } App.renderSide(); }
     },
     change(e) {
       const f = e.target.id === 'bFile' && e.target.files[0]; if (!f) return;

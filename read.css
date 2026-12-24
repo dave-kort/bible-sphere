@@ -193,6 +193,8 @@ body.no3d #side{z-index:8}
 body.no3d #stage,body.no3d #labels,body.no3d #cosmos,body.no3d #hint{display:none}
 body.riding.covered #reader{transform:none!important}
 #player{visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+body:has(#player.on) #sBody{padding-bottom:150px}
+body:has(#player.on) #reader .credit{padding-bottom:110px}
 #player.on{z-index:9;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
 body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 
