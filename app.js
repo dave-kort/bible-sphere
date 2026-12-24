@@ -25,12 +25,13 @@ BOOKS.forEach((n, b) => { AL.set(norm(n), b); ALIAS[b].split(' ').forEach(a => A
 const JOURNEY = [['Genesis',1,1],['Genesis',1,27],['Exodus',3,14],['Deuteronomy',6,4],['Joshua',1,9],['Psalms',23,1],['Psalms',46,10],['Proverbs',3,5],['Isaiah',40,31],['Isaiah',53,5],['Jeremiah',29,11],['Micah',6,8],['Matthew',5,9],['Matthew',11,28],['John',1,1],['John',3,16],['John',11,25],['Romans',8,28],['1 Corinthians',13,4],['Philippians',4,13],['Hebrews',11,1],['1 John',4,8],['Revelation',21,4],['Revelation',22,21]];
 const ERAS = [['Creation','Genesis',1],['The Flood','Genesis',7],['Abram called','Genesis',12],['The Exodus','Exodus',14],['Sinai','Exodus',20],['Into the land','Joshua',3],['The judges','Judges',2],['David anointed','1 Samuel',16],['The temple built','1 Kings',6],['The kingdom divides','1 Kings',12],['Samaria falls','2 Kings',17],['Jerusalem falls','2 Kings',25],['Return from exile','Ezra',1],['Jesus is born','Luke',2],['The cross','John',19],['Pentecost','Acts',2],['Paul’s letters','Romans',1],['Revelation','Revelation',1]];
 const fmtYear = y => y <= 0 ? `${1 - y} BC` : `AD ${y}`;
+const fmtSpan = (a, z) => a === z ? fmtYear(a) : z <= 0 ? `${1 - a} to ${1 - z} BC` : `AD ${a} to ${z}`;
 
 // ---------- events ----------
 const App = window.App = { L: {}, on(e, f) { (this.L[e] ||= []).push(f); }, emit(e, a) { for (const f of this.L[e] || []) try { f(a); } catch (err) { console.error(err); } } };
 
 // ---------- loading ----------
-const SIZES = { 'bsb.json': 3952514, 'xref.json': 1874706, 'quotes.json': 8780, 'chron.json': 10761, 'titles.json': 6487 };
+const SIZES = { 'bsb.json': 3952514, 'xref.json': 1874706, 'quotes.json': 8780, 'chron.json': 16893, 'titles.json': 6487 };
 const TOTAL = Object.values(SIZES).reduce((a, b) => a + b, 0);
 let got = 0;
 const prog = n => { got += n; lbar.style.width = (Math.min(1, got / TOTAL) * 100).toFixed(1) + '%'; lnum.textContent = (got / 1048576).toFixed(1) + ' of ' + (TOTAL / 1048576).toFixed(1) + ' MB'; };
@@ -93,6 +94,13 @@ function spiral(order) {
 }
 const SEQ = { canon: Int32Array.from({ length: N }, (_, i) => i) };
 { const o = new Int32Array(N); let k = 0; for (const ci of CHRON.order) for (let j = 0; j < CH[ci].n; j++) o[k++] = CH[ci].s + j; SEQ.chron = o; }
+// Time: chron.json holds the order of the chapters, the year each most likely belongs to, and in "to" the last year where it is a span.
+// No year at all means that the date can't be known. The sources and reasons are in the Time rebuild's notes.
+const timeAt = new Uint16Array(CH.length); CHRON.order.forEach((ci, k) => { timeAt[ci] = k; });
+App.when = (ci, word = 'most likely') => { const y = CHRON.year[ci]; return y == null ? 'date not known' : `${word} ${fmtSpan(y, CHRON.to[ci] ?? y)}`; };
+App.inTime = () => (morph ? morph.name : layout) === 'chron';
+// the chapter before (d = -1) or after (d = 1) this one, in Time order while Time is on, or -1 at either end
+App.nextCh = (ci, d) => { const t = App.inTime(), k = (t ? timeAt[ci] : ci) + d; return k < 0 || k >= CH.length ? -1 : t ? CHRON.order[k] : k; };
 const LAY = { canon: spiral(SEQ.canon), chron: spiral(SEQ.chron), theme: null };
 let THEMES = null;
 let layout = 'canon';
@@ -805,8 +813,8 @@ async function setLayout(name) {
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
   document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name));
   stopJourney();
-  const tags = { chron: 'Every verse, re-wound in the order events happened (Ussher’s dating).', theme: 'Every verse, gathered by what it is about: 48 themes found from shared vocabulary.' };
-  if (tags[name]) toast(tags[name], 4500);
+  const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: International Standard Bible Encyclopedia, 1915, checked against the Berean text.', theme: 'Every verse, gathered by what it is about: 48 themes found from shared vocabulary.' };
+  if (tags[name]) toast(tags[name], name === 'chron' ? 7000 : 4500);
   App.emit('layoutStart', name);
 }
 function endMorph() {
@@ -991,7 +999,7 @@ rBody.addEventListener('scroll', () => {
     if (!on) return; on = false;
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (performance.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
-    const c = chOf[sel] + (dx < 0 ? 1 : -1); if (sel < 0 || c < 0 || c >= CH.length) return;
+    if (sel < 0) return; const c = App.nextCh(chOf[sel], dx < 0 ? 1 : -1); if (c < 0) return;
     const rd = $('#reader'); rd.classList.remove('turnL', 'turnR'); void rd.offsetWidth; rd.classList.add(dx < 0 ? 'turnL' : 'turnR');
     App.emit('userSelect'); select(CH[c].s);
   }, { passive: true });
@@ -1405,11 +1413,11 @@ const hideRest = (p, n) => { for (let k = n; k < p.length; k++) if (p[k].style.o
 const midLat = (b0, b1) => { let y = 0; for (let i = b0; i < b1; i++) y += P[i * 3 + 1]; return Math.asin(Math.max(-1, Math.min(1, y / (b1 - b0)))); };
 let bandCache = null;
 function bands() {
-  if (bandCache && bandCache.layout === layout) return bandCache.list;
+  const slim = W < 700; if (bandCache && bandCache.layout === layout && bandCache.slim === slim) return bandCache.list;
   let list = [];
   if (layout === 'canon') list = bookOrder.map(b => ({ t: BOOKS[b], lat: LAT[bookFirst[b] + (bookN[b] >> 1)], col: bColor(b), b, w: bookN[b] }));
-  else if (layout === 'chron') list = ERAS.map(([t, bk, c], k) => { const ci = bookCh[BOOKS.indexOf(bk)][c - 1], C = CH[ci]; return { t, sub: 'c. ' + fmtYear(CHRON.year[ci]), lat: LAT[C.s + (C.n >> 1)], col: bColor(C.b), b: -1, w: 1000 - k }; });
-  bandCache = { layout, list }; return list;
+  else if (layout === 'chron') list = ERAS.map(([t, bk, c], k) => { const ci = bookCh[BOOKS.indexOf(bk)][c - 1], C = CH[ci]; return { t, sub: App.when(ci, slim ? 'likely' : 'most likely'), lat: LAT[C.s + (C.n >> 1)], col: bColor(C.b), b: -1, w: 1000 - k }; });
+  bandCache = { layout, slim, list }; return list;
 }
 let vLabT = 0, vLabCache = [];
 function updateLabels(now) {
@@ -1456,15 +1464,16 @@ function updateLabels(now) {
       V3.set(c[0], c[1] + r * 1.18, c[2]); const dd = V3.distanceTo(cp); V3.project(camera); if (V3.z > 1) continue;
       const x = (V3.x + 1) / 2 * W, y = (1 - V3.y) / 2 * H, txt = books ? BOOKS[k] : GROUPS[k].n, w = txt.length * 7.2 + 18;
       if (x - w / 2 < 6 || x + w / 2 > W - 6 || y < 20 || y > H - 20 || !free(x - w / 2, y - 9, w, 18)) continue;
-      const el = bPool[nb++]; el.classList.remove('l');
+      const el = bPool[nb++]; el.classList.remove('l', 'two');
       setLabel(el, txt, x - w / 2, y - 6.5, op * Math.min(1, 6 / Math.max(dd, 0.5)) * (sel >= 0 && (books ? vb[sel] === k : groupOf[vb[sel]] === k) ? 1 : 0.9), GROUPS[g].c);
     }
   } else if (bOp > 0 && layout !== 'theme') {
     const side = bodyC.contains('reading') && W > 700 ? -1 : 1;
     const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
     const offA = Math.min(Math.acos(1 / cd) * 0.86, (cd - 1) * Math.tan(half) * 0.8);
-    const lonL = cam.lon - side * offA;
     let list = bands();
+    const two = layout === 'chron' && W < 700;                 // on a phone the date goes under the name, nearer the middle, so it fits
+    const lonL = cam.lon - side * offA * (two ? 0.12 : 1);
     if (sel >= 0 && layout === 'canon') list = [list.find(o => o.b === vb[sel]), ...list.filter(o => o.b !== vb[sel])];
     for (const o of list) {
       if (o.b >= 0 && !mask[groupOf[o.b]]) continue;
@@ -1472,16 +1481,17 @@ function updateLabels(now) {
       const f = x0 * cp.x + y0 * cp.y + z0 * cp.z; if (f < 1.06) continue;
       const [x, y] = proj(x0 * 1.01, y0 * 1.01, z0 * 1.01);
       const txt = o.sub ? `${o.t} ${o.sub}` : o.t;
-      const w = txt.length * 7.2 + 18;
+      const w = (two ? Math.max(o.t.length * 7.2, o.sub.length * 6.6) : txt.length * 7.2) + 18;
       const bx = side > 0 ? x - 4 : x - w + 4;
       if (bx < 6 || bx + w > W - 6 || y < 20 || y > H - 20) continue;
       // a crowded name slides up or down beside its band, with a thin line pointing home, so all 66 books keep a name
-      let dy = null; for (const t of [0, -15, 15, -30, 30, -45, 45]) { if (y + t < 20 || y + t > H - 20) continue; if (free(bx + (t ? 10 * side : 0), y + t - 8, w, 16)) { dy = t; break; } }
+      let dy = null; for (const t of layout === 'chron' ? [0, 15, 30, 45, 60, 75] : [0, -15, 15, -30, 30, -45, 45]) {   // eras only slide down, so they always read in order
+         if (y + t < 20 || y + t > H - 20) continue; if (free(bx + (t ? 10 * side : 0), y + t - 8, w, two ? 31 : 16)) { dy = t; break; } }
       if (dy === null) continue;
-      const el = bPool[nb++]; el.classList.toggle('l', side < 0);
+      const el = bPool[nb++]; el.classList.toggle('l', side < 0); el.classList.toggle('two', two);
       const sx = dy ? 10 * side : 0, lo = bOp * Math.min(1, (f - 1.06) * 6);
       if (dy) { const lk = lkPool[nl++], x1 = side > 0 ? bx + 1 + sx + 2.5 : bx + 1 + sx + w - 2.5, y1 = y + dy, dxl = x - x1, dyl = y - y1; lk.style.width = Math.hypot(dxl, dyl).toFixed(1) + 'px'; lk.style.transform = `translate(${x1.toFixed(1)}px,${y1.toFixed(1)}px) rotate(${Math.atan2(dyl, dxl)}rad)`; lk.style.opacity = (lo * 0.55).toFixed(2); lk.style.color = o.col; }
-      setLabel(el, txt, bx + 1 + sx, y - 6.5 + dy, bOp * Math.min(1, (f - 1.06) * 6) * (sel >= 0 && o.b === vb[sel] ? 1 : 0.88), o.col, o.sub ? `${esc(o.t)} <small>${esc(o.sub)}</small>` : null);
+      setLabel(el, two ? txt + '\n' : txt, bx + 1 + sx, y - 6.5 + dy, bOp * Math.min(1, (f - 1.06) * 6) * (sel >= 0 && o.b === vb[sel] ? 1 : 0.88), o.col, o.sub ? two ? `<span>${esc(o.t)}<small>${esc(o.sub)}</small></span>` : `${esc(o.t)} <small>${esc(o.sub)}</small>` : null);
     }
   }
   hideRest(bPool, nb); hideRest(lkPool, nl);

@@ -75,7 +75,7 @@ const range = (a, b) => Array.from({ length: b - a }, (_, k) => a + k);
 const NT0 = bookCh[39][0];
 const PLANS = {
   year: { n: 'The whole Bible in a year', sub: 'Genesis to Revelation, about 85 verses a day', days: 365, ch: range(0, CH.length) },
-  chron: { n: 'Chronological, in a year', sub: 'In the order events happened', days: 365, ch: CHRON.order },
+  chron: { n: 'Chronological, in a year', sub: 'In the order things most likely happened', days: 365, ch: CHRON.order },
   nt90: { n: 'New Testament in 90 days', sub: 'Matthew to Revelation', days: 90, ch: range(NT0, CH.length) },
   gospels: { n: 'The four Gospels in 30 days', sub: 'Matthew, Mark, Luke and John', days: 30, ch: range(bookCh[39][0], bookCh[42][bookCh[42].length - 1] + 1) },
   psalms: { n: 'Psalms in a month', sub: 'Five psalms a day', days: 30, ch: bookCh[18].slice() }
@@ -470,7 +470,7 @@ async function speakChapter(from, token) {
   }
   if (!L || L.token !== token) return;
   markRead(ci, true);
-  if (S.prefs.cont !== false && ci + 1 < CH.length) speakChapter(CH[ci + 1].s, token); else stopListen();
+  const nx = App.nextCh(ci, 1); if (S.prefs.cont !== false && nx >= 0) speakChapter(CH[nx].s, token); else stopListen();
 }
 function stopListen(silent) {
   if (L) L.token = -1; L = null; App.speaking = false;

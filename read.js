@@ -97,8 +97,21 @@ export function makePage(App, api) {
   function draw(ci, lay) {
     const C = CH[ci]; L = lay ? lay.chapters[C.c - 1] : null;
     chap.innerHTML = chapterHtml({ C, L, T, book: C.b === 18 ? 'Psalm' : BOOKS[C.b], books: BOOKS, title: titleOf(ci), esc, hasNote: App.hasNote });
-    chap.lang = 'en'; marks();
+    chap.lang = 'en'; whenLine(); marks();
   }
+  // with Time on, the page says so: the chapter's most likely date over its name, and the arrows follow Time order
+  function whenLine() {
+    chap.querySelector('.when')?.remove();
+    if (shown >= 0 && App.inTime?.()) chap.insertAdjacentHTML('afterbegin', `<p class="when">In Time order · ${esc(App.when(shown))}</p>`);
+  }
+  function edges() {
+    const p = App.nextCh(shown, -1), n = App.nextCh(shown, 1), t = App.inTime() ? ' in Time order' : '';
+    $('#rPrev').disabled = p < 0; $('#rNext').disabled = n < 0;
+    $('#rPrev').setAttribute('aria-label', p >= 0 ? `Previous chapter${t}, ${chRef(p)}` : `This is the first chapter${t}`);
+    $('#rNext').setAttribute('aria-label', n >= 0 ? `Next chapter${t}, ${chRef(n)}` : `This is the last chapter${t}`);
+    if (n >= 0 && CH[n].b !== CH[shown].b) layoutOf(CH[n].b);       // the next book, ready for the turn
+  }
+  App.on('layoutStart', () => { if (shown >= 0) { whenLine(); edges(); } });
   function marks() {
     for (const [cls, i] of [['on', picked], ['speak', speakAt]]) {
       chap.querySelectorAll('.v.' + cls).forEach(e => e.classList.remove(cls));
@@ -125,11 +138,7 @@ export function makePage(App, api) {
       const lay = layoutOf(C.b);
       if (lay && !lay.then) draw(ci, lay);
       else { chap.innerHTML = ''; L = null; const slow = setTimeout(() => { if (me === token) { draw(ci, null); place(); } }, 1500); lay.then(j => { clearTimeout(slow); if (shown === ci) { draw(ci, j); place(); } }); }
-      const prev = ci > 0, next = ci < CH.length - 1;
-      $('#rPrev').disabled = !prev; $('#rNext').disabled = !next;
-      $('#rPrev').setAttribute('aria-label', prev ? `Previous chapter, ${chRef(ci - 1)}` : 'This is the first chapter');
-      $('#rNext').setAttribute('aria-label', next ? `Next chapter, ${chRef(ci + 1)}` : 'This is the last chapter');
-      if (C.c < bookCh[C.b].length ? false : C.b < 65) layoutOf(C.b + 1);          // the next book, ready for the turn
+      edges();
     } else marks();
     place(); if (body.classList.contains('reading')) keep(i);        // the verse of the day doesn't move your bookmark
     if (body.classList.contains('study')) api.renderTop(); else $('#rTop').innerHTML = '';
@@ -147,7 +156,7 @@ export function makePage(App, api) {
   }
   App.readNow = () => { api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   $('#bRead').onclick = App.readNow;
-  const turn = d => { const ci = shown + d; if (ci < 0 || ci >= CH.length) return; App.emit('userSelect'); api.select(CH[ci].s); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+  const turn = d => { const ci = App.nextCh(shown, d); if (ci < 0) return; App.emit('userSelect'); api.select(CH[ci].s); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   $('#rPrev').onclick = () => turn(-1); $('#rNext').onclick = () => turn(1);
 
   // ----- study panel

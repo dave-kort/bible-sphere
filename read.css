@@ -45,6 +45,7 @@ body.picked #reader .bar2{display:none}
 #rChap{max-width:calc(34*var(--em));margin:0 auto;padding:26px 26px 20px;font:400 var(--em)/var(--lh) var(--rd);color:var(--tx);font-kerning:normal;hanging-punctuation:first;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
 #rChap p{margin:0;padding:0;border-radius:0;cursor:auto;background:none;box-shadow:none}
 #rChap p:hover{background:none}
+#rChap .when{margin:0 0 .5em;text-align:center;font:500 13px/1.4 var(--sans);color:var(--mu)}
 #rChap .ct{margin:.2em 0 .9em;text-align:center;font-weight:400;font-size:1em;line-height:1.1;outline:none}
 #rChap .ct .nm{display:block;font-size:1.15em;color:var(--mu);letter-spacing:.02em}
 #rChap .ct .num{display:block;font-size:3.5em;color:var(--ac);font-weight:300;margin-top:.06em;font-variant-numeric:lining-nums}
