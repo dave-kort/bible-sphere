@@ -51,7 +51,7 @@ export function init(App, { load, labels }) {
     let k = 0; M._ord ||= M.names.map((_, h) => h).sort((a, b) => M.count[b] - M.count[a]); M._at ||= M.topics.map(t => place(t.c));
     if (op > 0) for (const h of M._ord) {
       const [x0, y0, z0] = place(M.center[h]), f = x0 * cp.x + y0 * cp.y + z0 * cp.z; if (f < 1.08 || k >= pool.length) continue;
-      const [x, y] = proj(x0 * 1.02, y0 * 1.02, z0 * 1.02); const sub = num(M.count[h], 'verse') + (M.ours[h] && h < M.names.length - 1 ? ' · our own shelf' : ''), [w, tall] = room(M.names[h], sub, 8.6, 6.4, 150);
+      const [x, y] = proj(x0 * 1.02, y0 * 1.02, z0 * 1.02); const sub = num(M.count[h], 'verse') + (M.ours[h] && h < M.names.length - 1 ? ' · our shelf' : ''), [w, tall] = room(M.names[h], sub, 8.6, 6.4, 150);
       if (x < w / 2 || x > W - w / 2 || y < 20 || y > H - 30 || !free(x - w / 2, y - 12, w, tall)) continue;
       const el = pool[k++]; el.classList.remove('tp');
       set(el, 'k' + h, x, y - 12, op * Math.min(1, (f - 1.08) * 5), null, `${esc(M.names[h])}<small>${sub}</small>`);
@@ -72,7 +72,7 @@ export function init(App, { load, labels }) {
     return k;
   };
   function light(n) { const t = M.topics[n]; App.setFocus({ key: 'topic', set: V[n], label: `<b>${esc(t.t)}</b> · ${esc(M.names[t.h])} · ${num(V[n].length, 'verse')}` }); }
-  App.on('openTopic', async n => { try { await get(true); } catch (e) { App.toast('Could not load the topics'); return; } if (!M.topics[n]) return; topic = n; head = M.topics[n].h; all = false; App.openSide('explore', { tab: 'topics' }); light(n); });
+  App.on('openTopic', async n => { try { await get(true); } catch (e) { App.toast('Could not load the topics'); return; } if (!M.topics[n]) return; topic = n; head = M.topics[n].h; all = false; light(n); App.openSide('explore', { tab: 'topics' }); });
 
   // ---------- in a verse's study notes ----------
   const inside = i => {
