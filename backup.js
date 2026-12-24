@@ -110,6 +110,6 @@ export function initBackup(App, { S, readSet, save, today, uid, plans, redo }) {
     }
   };
   // one quiet offer, after the first few check marks
-  const offer = () => S.asked || S.plans.reduce((n, p) => n + p.done.length, 0) < 5 ? '' : `<div class="today"><p class="sum" style="margin:0 0 4px">Keep your check marks safe. They live only in this browser, and a browser can clear them.</p><div class="plc"><button class="chip gold" data-act="backup">Save a backup</button><button class="chip" data-act="nobackup">Not now</button></div></div>`;
+  const offer = () => S.asked || S.plans.reduce((n, p) => n + p.done.length, 0) < 5 ? '' : `<div class="today"><p class="sum" style="margin:0 0 4px">Keep your check marks safe. They live only in this browser, and a browser can clear them.${App.keep?.offer ? ' On an iPhone they’re safer when you open Bible Sphere from the Home Screen.' : ''}</p><div class="plc"><button class="chip gold" data-act="backup">Save a backup</button>${App.keep?.offer ? '<button class="chip" data-act="home">Home Screen</button>' : ''}<button class="chip" data-act="nobackup">Not now</button></div></div>`;
   return { make, offer, open: () => { got = null; App.openSide('backup'); }, dismiss: () => { S.asked = 1; save(); again(); }, look: t => { got = readBackup(t, K); return got; }, restore };
 }

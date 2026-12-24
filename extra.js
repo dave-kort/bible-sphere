@@ -2,6 +2,7 @@
 import { initPlans } from './plans.js';
 import { yearPlans } from './yearplans.js';
 import { initBackup } from './backup.js';
+import { initKeep } from './keep.js';
 const $ = s => document.querySelector(s);
 
 export async function init(App) {
@@ -321,6 +322,7 @@ App.SIDES.mine = {
     if (act) {
       if (act.dataset.act === 'backup') { backup.open(); return; }
       if (act.dataset.act === 'nobackup') { backup.dismiss(); return; }
+      if (act.dataset.act === 'home') { kept.open(); return; }
       const a = act.dataset.act, c = conView === 'shared' ? shared : S.cons.find(x => x.id === conView);
       if (a === 'light') { setPref('light', !App.light); App.renderSide({ keepScroll: true }); }
       if (a === 'heat') { setPref('heat', !App.heat); App.renderSide({ keepScroll: true }); }
@@ -552,7 +554,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
       <div class="opt"><span>Text size</span><span style="display:flex;gap:4px;align-items:center"><button class="chip" data-fs="-1" aria-label="Smaller text">A−</button><span style="min-width:44px;text-align:center;font-size:14px">${Math.round((p.fs || 1) * 100)}%</span><button class="chip" data-fs="1" aria-label="Larger text">A+</button></span></div>
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
       <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
-      <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button></div>
+      <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">Home Screen and no signal</button></div>
       <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
   click(e) {
@@ -562,6 +564,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
     if (f) { setPref('fs', Math.max(0.85, Math.min(2, Math.round(((S.prefs.fs || 1) + f.dataset.fs * 0.1) * 100) / 100))); App.renderSide({ keepScroll: true }); }
     if (a) App.resetView();
     if (e.target.closest('[data-act=backup]')) backup.open();
+    if (e.target.closest('[data-act=home]')) kept.open();
   },
   change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
 };
@@ -573,6 +576,7 @@ App.on('land', () => buzz());
 App.on('crossBook', () => { if (S.prefs.haptics === false) return; try { if (navigator.vibrate) navigator.vibrate(6); else hapEl.click(); } catch (e) {} });
 App.on('userSelect', () => buzz());
 const backup = App.backup = initBackup(App, { S, readSet, save, today, uid, plans, redo: () => { conView = null; conConfirm = false; plans.reset(); applyPrefs(); refreshRead(); App.page.redraw(); } });
+const kept = App.keep = initKeep(App, { S, save }); setTimeout(kept.start, 4000);
 // verse of the day: the same verse all day, a new one tomorrow
 const VOTD = ['Genesis 1:1', 'Genesis 28:15', 'Exodus 14:14', 'Numbers 6:24', 'Deuteronomy 31:6', 'Joshua 1:9', 'Ruth 1:16', '1 Samuel 16:7', '2 Samuel 22:31', '1 Kings 8:56', '1 Chronicles 16:34', '2 Chronicles 7:14', 'Nehemiah 8:10', 'Job 19:25', 'Psalms 1:3', 'Psalms 16:11', 'Psalms 23:1', 'Psalms 27:1', 'Psalms 34:8', 'Psalms 37:4', 'Psalms 46:10', 'Psalms 51:10', 'Psalms 90:12', 'Psalms 103:12', 'Psalms 118:24', 'Psalms 119:105', 'Psalms 121:1', 'Psalms 139:14', 'Proverbs 3:5', 'Proverbs 16:3', 'Proverbs 18:10', 'Ecclesiastes 3:1', 'Isaiah 9:6', 'Isaiah 26:3', 'Isaiah 40:31', 'Isaiah 41:10', 'Isaiah 53:5', 'Jeremiah 29:11', 'Lamentations 3:22', 'Micah 6:8', 'Habakkuk 3:19', 'Zephaniah 3:17', 'Matthew 5:14', 'Matthew 6:33', 'Matthew 11:28', 'Matthew 28:20', 'Mark 10:27', 'Luke 1:37', 'Luke 6:31', 'John 1:5', 'John 3:16', 'John 8:12', 'John 11:25', 'John 14:6', 'John 14:27', 'John 15:5', 'John 16:33', 'Acts 1:8', 'Romans 5:8', 'Romans 8:28', 'Romans 8:38', 'Romans 12:2', 'Romans 15:13', '1 Corinthians 13:4', '1 Corinthians 16:14', '2 Corinthians 5:17', '2 Corinthians 12:9', 'Galatians 2:20', 'Galatians 5:22', 'Ephesians 2:8', 'Ephesians 3:20', 'Philippians 4:6', 'Philippians 4:13', 'Colossians 3:23', '1 Thessalonians 5:16', '2 Timothy 1:7', 'Hebrews 11:1', 'Hebrews 12:1', 'Hebrews 13:8', 'James 1:5', '1 Peter 5:7', '1 John 1:9', '1 John 4:19', 'Revelation 3:20', 'Revelation 21:4', 'Revelation 22:21'];
 function verseOfDay() {
