@@ -1,7 +1,6 @@
 // BSB Sphere: core engine. Text: Berean Standard Bible (public domain).
 import * as THREE from 'three';
 import { makeRefParser } from './refs.js';
-import { makePage } from './read.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,11 +59,11 @@ async function main(chRaw, xRaw, QUOTES, CHRON, TITLES, SOURCE) {
 const N = chRaw.reduce((s, c) => s + c[2].length, 0);
 const T = new Array(N), vb = new Uint8Array(N), vc = new Uint16Array(N), vv = new Uint16Array(N), chOf = new Uint16Array(N);
 const CH = [], bookFirst = new Int32Array(66), bookN = new Int32Array(66), bookCh = BOOKS.map(() => []);
-let g = 0, words = 0;
+let g = 0;
 chRaw.forEach(([b, c, vs], ci) => {
   if (!bookCh[b].length) bookFirst[b] = g;
   CH.push({ b, c, s: g, n: vs.length }); bookCh[b].push(ci);
-  vs.forEach((t, k) => { T[g] = t; vb[g] = b; vc[g] = c; vv[g] = k + 1; chOf[g] = ci; words += t ? t.split(' ').length : 0; g++; });
+  vs.forEach((t, k) => { T[g] = t; vb[g] = b; vc[g] = c; vv[g] = k + 1; chOf[g] = ci; g++; });
   bookN[b] += vs.length;
 });
 const off = new Uint32Array(N + 1); let xn = 0;
@@ -73,7 +72,6 @@ const xt = new Uint16Array(xn), xs = new Uint8Array(xn), xv = new Uint16Array(xn
 xRaw.forEach((a, i) => { for (let k = 0, o = off[i]; k < a.length; k += 3, o++) { xt[o] = a[k]; xs[o] = a[k + 1]; xv[o] = a[k + 2]; } });
 const quoteOf = new Map(), quotedBy = new Map();
 for (const [nt, ot, sp] of QUOTES) { (quoteOf.get(nt) || quoteOf.set(nt, []).get(nt)).push([ot, sp]); (quotedBy.get(ot) || quotedBy.set(ot, []).get(ot)).push(nt); }
-$('#stats').textContent = `66 books · ${CH.length.toLocaleString()} chapters · ${N.toLocaleString()} verses · ${words.toLocaleString()} words`;
 const ref = i => `${BOOKS[vb[i]]} ${vc[i]}:${vv[i]}`;
 const refR = (i, s) => s ? `${ref(i)}–${vv[i] + s}` : ref(i);
 const chRef = ci => `${BOOKS[CH[ci].b]} ${CH[ci].c}`;
@@ -164,10 +162,7 @@ function faces(i, m) {
 const stage = $('#stage');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
-catch (e) {                                                  // no 3D here: the reading page, search, plans and notes still work
-  if (!/3d/.test(location.search)) { App.no3d = true; document.body.classList.add('no3d'); } console.warn('3D is off; opening the reading page', e);
-  const none = () => {}; renderer = { domElement: document.createElement('canvas'), setPixelRatio: none, setClearColor: none, setSize: none, render: none };
-}
+catch (e) { const none = () => {}; renderer = { domElement: document.createElement('canvas'), setPixelRatio: none, setClearColor: none, setSize: none, render: none }; }
 let DPR = Math.min(devicePixelRatio || 1, 2);
 renderer.setPixelRatio(DPR);
 renderer.setClearColor(0x0a0705, 1);
@@ -441,8 +436,8 @@ hudSt.textContent = `#rideHud{position:fixed;left:50%;top:calc(18px + env(safe-a
 .rh-text{margin:9px 0 0;font:500 16px/1.38 var(--serif);color:#efe8d8;opacity:0;transition:opacity .6s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .rh-text.on{opacity:1}
 body.riding #top,body.riding #dock,body.riding #labels,body.riding #hint{opacity:0!important;pointer-events:none}
-@media (min-width:701px){body.reading:not(.covered) #rideHud{left:calc((100vw - var(--rw) - 32px) / 2)}}
-@media (max-width:700px){#rideHud{padding:10px 14px 11px}.rh-text{font-size:15px}body.riding #side{transform:translateY(calc(100% + 20px))!important}}
+@media (min-width:701px){body.reading #rideHud{left:calc((100vw - var(--rw) - 32px) / 2)}}
+@media (max-width:700px){#rideHud{padding:10px 14px 11px}.rh-text{font-size:15px}body.riding #reader,body.riding #side{transform:translateY(calc(100% + 20px))!important}}
 @media (prefers-reduced-motion:reduce){#rideHud{transition:none}}`;
 document.head.appendChild(hudSt);
 const hudBar = hud.querySelector('.rh-bar i'), hudText = hud.querySelector('.rh-text');
@@ -455,15 +450,14 @@ const trail = [];
 const backBtn = $('#bBack');
 function showBack() {
   const on = trail.length > 0 && !ride; backBtn.hidden = !on;
-  const pb = $('#pBack'); pb.hidden = !on; if (on) { pb.querySelector('span').textContent = ref(trail[trail.length - 1]); pb.setAttribute('aria-label', 'Back to ' + ref(trail[trail.length - 1])); }
   if (on) { const p = trail[trail.length - 1]; backBtn.querySelector('span').textContent = ref(p); backBtn.style.setProperty('--c', bColor(vb[p])); }
 }
-backBtn.onclick = () => { if (!trail.length || ride) return; const p = trail.pop(); App.emit('userSelect'); if (sel < 0 || page.covers()) { select(p, { pick: true }); showBack(); return; } rideTo(p, { back: true, dist: Math.min(cam.dist, 1.75) }); };
-App.back = () => backBtn.onclick(); $('#pBack').onclick = App.back;
+backBtn.onclick = () => { if (!trail.length || ride) return; const p = trail.pop(); App.emit('userSelect'); if (sel < 0) { select(p); showBack(); return; } rideTo(p, { back: true, dist: Math.min(cam.dist, 1.75) }); };
+App.back = () => backBtn.onclick();
 const RU = new THREE.Vector3(), LK = new THREE.Vector3(), LOOK0 = new THREE.Vector3();
 function rideTo(to, opt = {}) {
   if (sel >= 0 && to !== sel && !opt.back && view.fly === false && !ride) { trail.push(sel); if (trail.length > 40) trail.shift(); select(to, opt); showBack(); landBurst(to, 1); return; }
-  if (sel < 0 || to === sel || morph || RM || ride || SP.moving || App.no3d) { select(to, opt); return; }
+  if (sel < 0 || to === sel || morph || RM || ride || SP.moving) { select(to, opt); return; }
   A3.fromArray(P, sel * 3); B3.fromArray(P, to * 3);
   const span = flat ? A3.distanceTo(B3) : Math.acos(Math.max(-1, Math.min(1, A3.dot(B3))));
   if (span < (flat ? 0.01 : 0.03)) { select(to, opt); return; }
@@ -621,7 +615,6 @@ const orbits = GROUPS.map((gr, g) => {
 });
 
 let composer = null, bloom = null;
-if (!App.no3d)
 try {
   const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
     import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js')]);
@@ -745,7 +738,7 @@ function select(i, opt = {}) {
   applyHi(); buildSel(); chLine.visible = layout !== 'theme'; selMat.uniforms.uOp.value = 1;
   if (opt.fly !== false) flyVerse(i, opt.dist, opt.dur);
   if (opt.open !== false) openReader(true);
-  renderReader(chChanged, opt);
+  renderReader(chChanged, opt.quiet);
   // a verse someone opens gets its own step for the Back button; tours, listening and quick steps share one
   if (location.hash.slice(1) !== slug(i)) try {
     const now = performance.now(), auto = opt.quiet || opt.open === false || journey || path || App.speaking || now - hashAt < 900;
@@ -794,8 +787,8 @@ async function setLayout(name) {
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
   document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name));
   stopJourney();
-  const tags = { canon: 'Every verse from Genesis to Revelation, wound into one sphere.', chron: 'Every verse, re-wound in the order events happened (Ussher’s dating).', theme: 'Every verse, gathered by what it is about: 48 themes found from shared vocabulary.' };
-  $('#tagline').textContent = tags[name];
+  const tags = { chron: 'Every verse, re-wound in the order events happened (Ussher’s dating).', theme: 'Every verse, gathered by what it is about: 48 themes found from shared vocabulary.' };
+  if (tags[name]) toast(tags[name], 4500);
   App.emit('layoutStart', name);
 }
 function endMorph() {
@@ -843,27 +836,36 @@ showSpread();
 
 // ---------- reader ----------
 const rBody = $('#rBody');
-rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). People, places and dates: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording.</p>`;
-let xAll = false, origOn = true, lexOpen = null;
+rBody.innerHTML = `<div id="rTop"></div><div id="rChapHead" class="sec"></div><div class="chap" id="rChap"></div><p class="credit">Scripture: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). People, places and dates: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording.</p>`;
+let xAll = false, origOn = true, lexOpen = null, renderedCh = -1;
 try { origOn = localStorage.getItem('bsb-orig') !== '0'; } catch (e) {}
-function openReader(on) {
-  if (!on && App.no3d) return;                                 // with 3D off the page is home
-  const was = document.body.classList.contains('reading');
-  document.body.classList.toggle('reading', on); if (!on) document.body.classList.remove('focusread', 'study');
-  if (was !== on) page.opened(on);
-}
+function openReader(on) { document.body.classList.toggle('reading', on); if (!on) document.body.classList.remove('focusread'); }
 App.openReader = openReader;
-const page = makePage(App, { select, renderTop, jump });
-// from the page: glide there when the sphere is in view, turn straight to it when the page covers it
-function jump(i, opt = {}) {
-  if (!page.covers()) { rideTo(i, { ...opt, dist: Math.min(cam.dist, 1.75) }); return; }
-  if (sel >= 0 && i !== sel) { trail.push(sel); if (trail.length > 40) trail.shift(); }
-  select(i, opt); showBack();
-}
-function renderReader(chChanged, opt) {
+function renderReader(chChanged, quiet) {
   if (sel < 0) return;
-  $('#reader').style.setProperty('--c', bColor(vb[sel]));
-  page.show(sel, { fresh: chChanged, quiet: opt.quiet, pick: opt.pick || !(chChanged && sel === CH[chOf[sel]].s) });
+  const i = sel, ci = chOf[i], C = CH[ci], gcol = bColor(vb[i]), gi = groupOf[vb[i]];
+  $('#reader').style.setProperty('--c', gcol);
+  $('#rGrp').innerHTML = `<i></i>${esc(GROUPS[gi].n)} · chapter ${C.c} of ${bookCh[C.b].length}${layout === 'chron' ? ` · c. ${fmtYear(CHRON.year[ci])}` : ''}${layout === 'theme' && THEMES ? ` · ${esc(THEMES.names[THEMES.label[i]])}` : ''}`;
+  $('#rTitle').textContent = chRef(ci);
+  if (!quiet) renderTop();
+  else { const q = $('#rTop q'), m = $('#rTop .meta > span'); if (q) q.textContent = T[i]; if (m) m.textContent = `${ref(i)} · BSB`; }
+  if (renderedCh !== ci) {
+    renderedCh = ci;
+    $('#rChapHead').innerHTML = `<span><b>${esc(chRef(ci))}</b> · ${C.n} verses</span>`;
+    const chap = [], title = titleOf(ci);
+    if (title) chap.push(`<div class="ptitle">${esc(title)}</div>`);
+    for (let k = C.s; k < C.s + C.n; k++) chap.push(`<p data-i="${k}"><sup>${vv[k]}</sup>${T[k] ? esc(T[k]) : '<span class="omit">Verse omitted in the BSB, following the earliest manuscripts.</span>'}${off[k + 1] > off[k] ? `<button class="xd" data-x="${k}" aria-label="${off[k + 1] - off[k]} cross-references for verse ${vv[k]}"><i></i>${off[k + 1] - off[k]}</button>` : ''}${App.noteHtml ? App.noteHtml(k) : ''}</p>`);
+    $('#rChap').innerHTML = chap.join('');
+    const prev = ci > 0 ? CH[ci - 1] : null, next = ci < CH.length - 1 ? CH[ci + 1] : null;
+    $('#rPrev').disabled = !prev; $('#rNext').disabled = !next;
+    $('#rPrevT').textContent = prev ? chRef(ci - 1) : 'Start';
+    $('#rNextT').textContent = next ? chRef(ci + 1) : 'End';
+  }
+  $('#rChap').querySelectorAll('p.on').forEach(p => p.classList.remove('on'));
+  const on = $('#rChap').querySelector(`p[data-i="${i}"]`);
+  if (on) on.classList.add('on');
+  if (chChanged && !quiet) rBody.scrollTop = 0;
+  else if (on) { const r = on.getBoundingClientRect(), pr = rBody.getBoundingClientRect(); if (r.top < pr.top + 40 || r.bottom > pr.bottom - 20) on.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
 }
 function renderTop() {
   const i = sel, gcol = bColor(vb[i]);
@@ -881,7 +883,7 @@ function renderTop() {
     ${qb}
     <div class="sec"><span><b>${lang}</b> · the words behind the English${lang === 'Hebrew' ? ', read right to left' : ''}</span><button class="xmore" data-act="orig">${origOn ? 'Hide' : 'Show'}</button></div>
     <div id="rOrig">${origOn ? '<div class="empty">Loading the ' + lang + '…</div>' : ''}</div><div id="rLex"></div>
-    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>${page.covers() ? 'tap one to open it' : 'tap one to ride its beam'}</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
+    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>tap one to ride its beam</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
   lexOpen = null;
   if (origOn) renderOrig(i);
 }
@@ -899,7 +901,7 @@ async function renderOrig(i) {
     if (sel !== i || !box()) return;
     const ws = arr[i - bookFirst[vb[i]]] || [];
     if (!ws.length) { box().innerHTML = '<div class="empty">No original-language words are recorded for this verse.</div>'; return; }
-    box().innerHTML = `<div class="orig${vb[i] < 39 ? ' rtl' : ''}">${ws.map(([s, x, gl, li], k) => `<button class="ow" data-w="${k}" data-lx="${li}" title="Tap for meaning and every verse that uses it"><span class="s" lang="${vb[i] < 39 ? 'he' : 'grc'}">${esc(s)}</span><span class="x">${esc(x.replace(/[᾽᾿]/g, '’'))}</span><span class="g">${esc(gl)}</span></button>`).join('')}</div>`;
+    box().innerHTML = `<div class="orig${vb[i] < 39 ? ' rtl' : ''}">${ws.map(([s, x, gl, li], k) => `<button class="ow" data-w="${k}" data-lx="${li}" title="Tap for meaning and every verse that uses it"><span class="s" lang="${vb[i] < 39 ? 'he' : 'grc'}">${esc(s)}</span><span class="x">${esc(x)}</span><span class="g">${esc(gl)}</span></button>`).join('')}</div>`;
   } catch (e) { if (box()) box().innerHTML = '<div class="empty">The original-language text could not be loaded.</div>'; }
 }
 async function loadLex() {
@@ -921,9 +923,9 @@ async function openLex(li, btn) {
 function lexFocus(li) {
   const [id, lemma, tr, gl] = LEX[li];
   setFocus({ key: 'word', set: CONC[li], label: `<b>${esc(lemma)}</b> ${esc(tr)} “${esc(gl)}” · ${CONC[li].length.toLocaleString()} verses` });
-  if (page.covers()) openReader(false);
+  if (W <= 700) openReader(false);
 }
-$('#reader').addEventListener('click', async e => {
+rBody.addEventListener('click', async e => {
   const act = e.target.closest('[data-act]');
   if (act) {
     const a = act.dataset.act;
@@ -938,42 +940,67 @@ $('#reader').addEventListener('click', async e => {
   if (tg) { App.emit(tg.dataset.person ? 'openPerson' : 'openPlace', +(tg.dataset.person ?? tg.dataset.place)); return; }
   if (e.target.closest('textarea,input,form')) return;
   const t = e.target.closest('[data-i]');
-  if (!t) return;
-  xAll = false; App.emit('userSelect');
-  if (t.closest('#rChap')) select(+t.dataset.i, { pick: true, dist: Math.min(cam.dist, 1.75) }); else jump(+t.dataset.i, { pick: true });
+  if (t) { xAll = false; App.emit('userSelect'); const go = t.closest('#rChap') ? select : rideTo; go(+t.dataset.i, { dist: Math.min(cam.dist, 1.75) }); }
 });
 $('#rClose').onclick = () => openReader(false);
-$('#rFocus').onclick = () => { const on = document.body.classList.toggle('focusread'); $('#rFocus').setAttribute('aria-pressed', on); page.cover(); };
-$('#rMenu').onclick = () => openSide('mine');
+$('#rFocus').onclick = () => { const on = document.body.classList.toggle('focusread'); $('#rFocus').classList.toggle('hot', on); };
+$('#rPrev').onclick = () => { const c = chOf[sel] - 1; if (c >= 0) select(CH[c].s); };
+$('#rNext').onclick = () => { const c = chOf[sel] + 1; if (c < CH.length) select(CH[c].s); };
 let toastT;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+function toast(m, ms = 2200) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 App.toast = toast;
 
 // ---------- reading on the sphere ----------
+// a quiet mark at the end of each verse that has cross-references: tap it to list them, tap one to glide there
+const xCount = k => off[k + 1] - off[k];
+function xInline(k) {
+  const items = [];
+  for (let o = off[k]; o < Math.min(off[k + 1], off[k] + 6); o++) items.push(`<button class="xr" data-i="${xt[o]}" data-from="${k}"><span class="rf" style="color:${bColor(vb[xt[o]])}">${esc(refR(xt[o], xs[o]))}</span>${esc(clip(T[xt[o]] || '', 110))}</button>`);
+  const more = xCount(k) - items.length;
+  return `<div class="xin">${items.join('')}${more > 0 ? `<button class="xmore" data-sel="${k}">All ${xCount(k)} cross-references</button>` : ''}</div>`;
+}
+$('#rChap').addEventListener('click', e => {
+  const d = e.target.closest('.xd');
+  if (d) {
+    e.stopPropagation();
+    const k = +d.dataset.x, p = d.closest('p'), open = p.querySelector('.xin');
+    $('#rChap').querySelectorAll('.xin').forEach(x => x.remove()); $('#rChap').querySelectorAll('.xd.on').forEach(x => x.classList.remove('on'));
+    if (!open) { p.insertAdjacentHTML('beforeend', xInline(k)); d.classList.add('on'); }
+    return;
+  }
+  const x = e.target.closest('.xin [data-from]');
+  if (x) {
+    e.stopPropagation(); xAll = false; App.emit('userSelect');
+    const from = +x.dataset.from, to = +x.dataset.i;
+    if (sel !== from) select(from, { fly: false, quiet: true });
+    rideTo(to, { dist: Math.min(cam.dist, 1.75) });
+    return;
+  }
+  const all = e.target.closest('.xin [data-sel]');
+  if (all) { e.stopPropagation(); xAll = true; select(+all.dataset.sel, { quiet: false }); rBody.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); }
+}, true);
+
 // follow along: as you scroll a chapter, the verse at your reading line lights up on the sphere and the view drifts to it
 let userScroll = 0, followT = 0;
 App.readAt = () => readAt;
 for (const ev of ['touchstart', 'wheel', 'pointerdown', 'keydown']) rBody.addEventListener(ev, () => { userScroll = performance.now(); }, { passive: true });
-let readQ = 0;
 rBody.addEventListener('scroll', () => {
-  if (readQ || performance.now() - userScroll > 1200 || App.speaking || ride) return;
-  readQ = requestAnimationFrame(() => {
-    readQ = 0; const pr = rBody.getBoundingClientRect(), line = pr.top + pr.height * 0.3;
-    let best = null;
-    for (const p of $('#rChap').querySelectorAll('.v')) { const r = p.getBoundingClientRect(); if (r.bottom >= line) { if (r.top <= line + 60) best = p; break; } }
-    const k = best ? +best.dataset.i : -1;
-    if (k === readAt) return;
-    readAt = k; applyHi(); if (k < 0) return;
-    try { localStorage.setItem('bsb-place', k); } catch (e) {}
-    if (page.covers()) return;
-    clearTimeout(followT); followT = setTimeout(() => { if (readAt === k && !ride && !morph) flyVerse(k, Math.max(Math.min(cam.dist, 1.9), 1.5), 1100); }, 160);
-  });
+  if (performance.now() - userScroll > 1200 || App.speaking || ride) return;
+  const pr = rBody.getBoundingClientRect(), line = pr.top + pr.height * 0.33;
+  let best = null;
+  for (const p of $('#rChap').children) { const r = p.getBoundingClientRect(); if (r.bottom >= line) { if (r.top <= line + 40) best = p; break; } }
+  const k = best ? +best.dataset.i : -1;
+  if (k === readAt) return;
+  $('#rChap').querySelectorAll('p.at').forEach(p => p.classList.remove('at'));
+  readAt = k; if (k < 0) { applyHi(); return; }
+  best.classList.add('at'); applyHi();
+  clearTimeout(followT); followT = setTimeout(() => { if (readAt === k && !ride && !morph) flyVerse(k, Math.max(Math.min(cam.dist, 1.9), 1.5), 1100); }, 160);
 }, { passive: true });
 
 // swipe across the chapter to turn the page
 {
   let sx = 0, sy = 0, st = 0, on = false;
-  rBody.addEventListener('touchstart', e => { if (e.touches.length !== 1 || String(getSelection?.() || '')) { on = false; return; } on = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = performance.now(); }, { passive: true });
+  rBody.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('.orig,textarea,input,.xin')) { on = false; return; } on = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = performance.now(); }, { passive: true });
   rBody.addEventListener('touchend', e => {
     if (!on) return; on = false;
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
@@ -982,6 +1009,34 @@ rBody.addEventListener('scroll', () => {
     const rd = $('#reader'); rd.classList.remove('turnL', 'turnR'); void rd.offsetWidth; rd.classList.add(dx < 0 ? 'turnL' : 'turnR');
     App.emit('userSelect'); select(CH[c].s);
   }, { passive: true });
+}
+
+// on a phone the reader is a sheet you can drag between three heights: a peek, half and full
+{
+  const rd = $('#reader'), grip = document.createElement('div');
+  grip.className = 'grip'; grip.setAttribute('aria-hidden', 'true'); rd.prepend(grip);
+  const stops = () => { const h = innerHeight; return [Math.min(190, h * 0.3), Math.min(h * 0.56, 620), h - 54]; };
+  let stop = 1, drag = null;
+  const setH = (px, anim) => { rd.style.transition = anim ? '' : 'none'; rd.style.height = px + 'px'; };
+  const snap = k => { stop = k; rd.dataset.stop = k; setH(stops()[k], true); };
+  App.sheet = k => { if (innerWidth <= 700) snap(k); };
+  rd.addEventListener('pointerdown', e => {
+    if (innerWidth > 700 || document.body.classList.contains('focusread')) return;
+    if (!e.target.closest('.grip,.ph') || e.target.closest('button')) return;
+    drag = { y: e.clientY, h: rd.getBoundingClientRect().height, t: performance.now(), id: e.pointerId }; rd.setPointerCapture(e.pointerId);
+  });
+  rd.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const s = stops(); setH(Math.max(s[0] - 120, Math.min(s[2], drag.h - (e.clientY - drag.y))), false); });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const h = rd.getBoundingClientRect().height, v = (drag.h - h) / Math.max(1, performance.now() - drag.t), s = stops(); drag = null;
+    if (h < s[0] - 60) { rd.style.height = ''; rd.style.transition = ''; openReader(false); stop = 1; return; }
+    let k = 0; for (let j = 1; j < 3; j++) if (Math.abs(s[j] - h) < Math.abs(s[k] - h)) k = j;
+    if (v > 0.6) k = Math.min(2, k + (s[k] < h ? 1 : 0)); else if (v < -0.6) k = Math.max(0, k - (s[k] > h ? 1 : 0));
+    snap(k);
+  };
+  rd.addEventListener('pointerup', end); rd.addEventListener('pointercancel', end);
+  addEventListener('resize', () => { if (innerWidth <= 700 && rd.style.height) setH(stops()[stop], false); else if (innerWidth > 700) rd.style.height = ''; });
+  App.on('select', () => { if (innerWidth <= 700 && !rd.style.height) snap(1); });
 }
 
 // ---------- side panel ----------
@@ -994,7 +1049,7 @@ function openSide(name, opts) {
   document.querySelectorAll('[data-side]').forEach(b => b.classList.toggle('hot', b.dataset.side === name));
   if (opts?.tab) sideTab[name] = opts.tab;
   renderSide(opts);
-  if (page.covers()) openReader(false);
+  if (W <= 700) openReader(false);
 }
 function closeSide() { sideName = null; document.body.classList.remove('side'); document.querySelectorAll('[data-side]').forEach(b => b.classList.remove('hot')); VU.uPrev.value = -1; App.emit('sideClosed'); }
 function renderSide(opts) {
@@ -1151,11 +1206,11 @@ qIn.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (qIn.value) { qIn.value = ''; runSearch(); } else qIn.blur(); }
 });
 function pick(it) {
-  stopJourney(); results.classList.remove('on'); if (page.covers() || W <= 700) qIn.blur();
+  stopJourney(); results.classList.remove('on'); if (W <= 700) qIn.blur();
   if (it.dataset.path) { startPath(lastRes, lastQ); return; }
   if (it.dataset.person) { App.emit('openPerson', +it.dataset.person); return; }
   if (it.dataset.place) { App.emit('openPlace', +it.dataset.place); return; }
-  App.emit('userSelect'); select(+it.dataset.i, { pick: !/^\D+ \d+$/.test(it.querySelector('.rf')?.textContent || it.textContent.replace(/^Go to/, '').trim()) });
+  App.emit('userSelect'); select(+it.dataset.i);
   if (it.dataset.e) { const a = +it.dataset.i, z = Math.min(+it.dataset.e, a + 400); setFocus({ key: 'range', set: Array.from({ length: z - a + 1 }, (_, k) => a + k), label: `<b>${esc(it.dataset.l)}</b>`, fly: false }); }
 }
 results.addEventListener('click', e => { const it = e.target.closest('.ri'); if (it) pick(it); });
@@ -1340,10 +1395,6 @@ function updateHover() {
 }
 
 // ---------- keyboard ----------
-function step(d) {
-  const on = document.body.classList.contains('reading'), i = on && page.picked < 0 ? sel : Math.max(0, Math.min(N - 1, sel + d));
-  select(i, { open: on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
-}
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1352,8 +1403,8 @@ addEventListener('keydown', e => {
   else if (k === 'Backspace' && trail.length) { e.preventDefault(); App.back(); }
   else if (k === 'Escape' && path) stopPath();
   else if (k === 'Escape') { if (App.speaking) App.emit('stopListen'); else if (journey) stopJourney(); else if (focus) clearFocus(); else if (document.body.classList.contains('reading')) openReader(false); else if (sideName) closeSide(); else if (sel >= 0) clearSel(); }
-  else if ((k === 'ArrowRight' || k === 'ArrowDown') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(1); }
-  else if ((k === 'ArrowLeft' || k === 'ArrowUp') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(-1); }
+  else if ((k === 'ArrowRight' || k === 'ArrowDown') && sel >= 0 && !e.target.closest('button')) { e.preventDefault(); select(Math.min(N - 1, sel + 1), { open: document.body.classList.contains('reading') }); }
+  else if ((k === 'ArrowLeft' || k === 'ArrowUp') && sel >= 0 && !e.target.closest('button')) { e.preventDefault(); select(Math.max(0, sel - 1), { open: document.body.classList.contains('reading') }); }
   else if (k === ']' && sel >= 0) $('#rNext').click();
   else if (k === '[' && sel >= 0) $('#rPrev').click();
   else if (k === 'r') randomVerse();
@@ -1399,7 +1450,7 @@ let vLabT = 0, vLabCache = [];
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on')]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on')]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };
@@ -1590,7 +1641,7 @@ function frame(now) {
   rideGroup.visible = rideMat.uniforms.uOp.value > 0.01;
   tubeMat.uniforms.uOp.value += ((sel >= 0 && view.arcs && !morph && !SP.moving ? (ride ? 0.12 : 1) : 0) - tubeMat.uniforms.uOp.value) * Math.min(1, dt * 4);
   tubes.visible = tubeMat.uniforms.uOp.value > 0.01;
-  const mob = W <= 700, riding = mob && document.body.classList.contains('riding'), reading = document.body.classList.contains('reading') && !page.covers(), side = document.body.classList.contains('side') && !riding;
+  const mob = W <= 700, riding = mob && document.body.classList.contains('riding'), reading = document.body.classList.contains('reading') && !riding, side = document.body.classList.contains('side') && !riding;
   const tx = mob ? 0 : (reading ? ($('#reader').offsetWidth + 16) / 2 : 0) - (side ? ($('#side').offsetWidth + 16) / 2 : 0);
   const ty = mob ? ((reading ? $('#reader').offsetHeight : side ? $('#side').offsetHeight : 0) / 2) : ($('#dock').offsetHeight + 16) * 0.32;
   VO.x += (tx - VO.x) * Math.min(1, dt * 5); VO.y += (ty - VO.y) * Math.min(1, dt * 5);
@@ -1613,7 +1664,7 @@ function frame(now) {
   sky.rotation.y += dt * 0.004;
   atmo.material.uniforms.uK.value = flat ? 1 : 0.25 + 0.75 * sstep(1.12, 1.3, camera.position.length());
   if (bloom) bloom.strength = flat ? 0.55 : 0.42 + 0.22 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
-  if (!App.no3d && (!bodyCL.contains('covered') || ride)) { if (composer && view.bloom) composer.render(); else renderer.render(scene, camera); }
+  if (!bodyCL.contains('focusread') || ride) { if (composer && view.bloom) composer.render(); else renderer.render(scene, camera); }
   if (hoverEvt && !drag && (frameN++ & 1) === 0) updateHover();
   updateLabels(now);
   App.emit('frame', dt);
@@ -1633,7 +1684,7 @@ function fromHash() {
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
-  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, pick: !!m[3] && +m[3] > 1 });
+  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600 });
   return true;
 }
 cam.tDist = homeDist(); if (RM) cam.dist = cam.tDist;
@@ -1645,5 +1696,4 @@ App.ready = true;
 // features: listening, sound, people and places, plans and constellations, settings
 try { const X = await import('./extra.js'); await X.init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
 if (location.hash) fromHash();   // a shared link opens its verse at once
-if (App.no3d && sel < 0) App.readNow();
 }
