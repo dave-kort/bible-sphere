@@ -1,5 +1,6 @@
 // BSB Sphere: core engine. Text: Berean Standard Bible (public domain).
 import * as THREE from 'three';
+import { makeRefParser } from './refs.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +29,7 @@ const fmtYear = y => y <= 0 ? `${1 - y} BC` : `AD ${y}`;
 const App = window.App = { L: {}, on(e, f) { (this.L[e] ||= []).push(f); }, emit(e, a) { for (const f of this.L[e] || []) try { f(a); } catch (err) { console.error(err); } } };
 
 // ---------- loading ----------
-const SIZES = { 'bsb.json': 3952894, 'xref.json': 1874706, 'quotes.json': 8780, 'chron.json': 10767 };
+const SIZES = { 'bsb.json': 3952514, 'xref.json': 1874706, 'quotes.json': 8780, 'chron.json': 10761, 'titles.json': 6487 };
 const TOTAL = Object.values(SIZES).reduce((a, b) => a + b, 0);
 let got = 0;
 const prog = n => { got += n; lbar.style.width = (Math.min(1, got / TOTAL) * 100).toFixed(1) + '%'; lnum.textContent = (got / 1048576).toFixed(1) + ' of ' + (TOTAL / 1048576).toFixed(1) + ' MB'; };
@@ -43,14 +44,17 @@ async function load(url, onp) {
 }
 App.load = load;
 
+// the opening verse comes from the checked text, never from the code
+load('opening.json').then(o => { $('#lverse').textContent = `“${o.text}”`; $('#lref').textContent = `${o.ref} · Berean Standard Bible`; }).catch(() => {});
+
 try {
-  const [chRaw, xRaw, quotes, chron] = await Promise.all([load('bsb.json', prog), load('xref.json', prog), load('quotes.json', prog), load('chron.json', prog)]);
+  const [chRaw, xRaw, quotes, chron, titles, source] = await Promise.all([load('bsb.json', prog), load('xref.json', prog), load('quotes.json', prog), load('chron.json', prog), load('titles.json', prog), load('source.json')]);
   lnum.textContent = 'Winding the sphere…';
   await new Promise(r => setTimeout(r, 30));
-  await main(chRaw, xRaw, quotes, chron);
+  await main(chRaw, xRaw, quotes, chron, titles, source);
 } catch (e) { fail('Could not load: ' + e.message); console.error(e); }
 
-async function main(chRaw, xRaw, QUOTES, CHRON) {
+async function main(chRaw, xRaw, QUOTES, CHRON, TITLES, SOURCE) {
 // ---------- data ----------
 const N = chRaw.reduce((s, c) => s + c[2].length, 0);
 const T = new Array(N), vb = new Uint8Array(N), vc = new Uint16Array(N), vv = new Uint16Array(N), chOf = new Uint16Array(N);
@@ -73,9 +77,10 @@ const ref = i => `${BOOKS[vb[i]]} ${vc[i]}:${vv[i]}`;
 const refR = (i, s) => s ? `${ref(i)}–${vv[i] + s}` : ref(i);
 const chRef = ci => `${BOOKS[CH[ci].b]} ${CH[ci].c}`;
 const verseIdx = (b, c, v) => { const ci = bookCh[b][Math.min(Math.max(c, 1), bookCh[b].length) - 1]; const C = CH[ci]; return C.s + Math.max(0, Math.min(v, C.n) - 1); };
+const titleOf = ci => CH[ci].b === 18 ? TITLES[CH[ci].c] || '' : '';   // the psalm's own title, part of the text
 const slug = i => `${BOOKS[vb[i]].toLowerCase().replace(/ /g, '-')}-${vc[i]}-${vv[i]}`;
 const clip = (s, n) => s.length > n ? s.slice(0, s.lastIndexOf(' ', n) > n * .6 ? s.lastIndexOf(' ', n) : n) + '…' : s;
-Object.assign(App, { N, T, vb, vc, vv, chOf, CH, BOOKS, GROUPS, groupOf, bookCh, bookFirst, bookN, ref, refR, chRef, slug, esc, clip, bColor, verseIdx, QUOTES, quoteOf, quotedBy, CHRON, fmtYear });
+Object.assign(App, { titleOf, SOURCE, N, T, vb, vc, vv, chOf, CH, BOOKS, GROUPS, groupOf, bookCh, bookFirst, bookN, ref, refR, chRef, slug, esc, clip, bColor, verseIdx, QUOTES, quoteOf, quotedBy, CHRON, fmtYear });
 
 // ---------- layouts ----------
 function spiral(order) {
@@ -726,6 +731,7 @@ function buildLens() {
   lensMesh.geometry = arcGeo(list, focus.arcs ? 28 : 24, GOLD);
   lensMat.uniforms.uBase.value = focus.arcs ? 0.16 : 0.45; lensMat.uniforms.uPulse.value = focus.arcs ? 0.8 : 1.3;
 }
+let hashAt = -1e9;
 function select(i, opt = {}) {
   if (i < 0 || i >= N || morph) return;
   const prev = sel, chChanged = sel < 0 || chOf[sel] !== chOf[i];
@@ -734,7 +740,12 @@ function select(i, opt = {}) {
   if (opt.fly !== false) flyVerse(i, opt.dist, opt.dur);
   if (opt.open !== false) openReader(true);
   renderReader(chChanged, opt.quiet);
-  try { history.replaceState(null, '', '#' + slug(i)); } catch (e) {}
+  // a verse someone opens gets its own step for the Back button; tours, listening and quick steps share one
+  if (location.hash.slice(1) !== slug(i)) try {
+    const now = performance.now(), auto = opt.quiet || opt.open === false || journey || path || App.speaking || now - hashAt < 900;
+    hashAt = now;
+    if (auto) history.replaceState(null, '', '#' + slug(i)); else location.hash = slug(i);
+  } catch (e) {}
   drawRibbon(); lastAct = performance.now();
   $('#live').textContent = `${ref(i)}. ${T[i]}`;
   if (sideName === 'books' && bookView >= 0 && bookView !== vb[i]) renderSide();
@@ -826,7 +837,7 @@ showSpread();
 
 // ---------- reader ----------
 const rBody = $('#rBody');
-rBody.innerHTML = `<div id="rTop"></div><div id="rChapHead" class="sec"></div><div class="chap" id="rChap"></div><p class="credit">Scripture: Berean Standard Bible, public domain. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). People, places and dates: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording.</p>`;
+rBody.innerHTML = `<div id="rTop"></div><div id="rChapHead" class="sec"></div><div class="chap" id="rChap"></div><p class="credit">Scripture: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). People, places and dates: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording.</p>`;
 let xAll = false, origOn = true, lexOpen = null, renderedCh = -1;
 try { origOn = localStorage.getItem('bsb-orig') !== '0'; } catch (e) {}
 function openReader(on) { document.body.classList.toggle('reading', on); if (!on) document.body.classList.remove('focusread'); }
@@ -842,7 +853,8 @@ function renderReader(chChanged, quiet) {
   if (renderedCh !== ci) {
     renderedCh = ci;
     $('#rChapHead').innerHTML = `<span><b>${esc(chRef(ci))}</b> · ${C.n} verses</span>`;
-    const chap = [];
+    const chap = [], title = titleOf(ci);
+    if (title) chap.push(`<div class="ptitle">${esc(title)}</div>`);
     for (let k = C.s; k < C.s + C.n; k++) chap.push(`<p data-i="${k}"><sup>${vv[k]}</sup>${T[k] ? esc(T[k]) : '<span class="omit">Verse omitted in the BSB, following the earliest manuscripts.</span>'}${off[k + 1] > off[k] ? `<button class="xd" data-x="${k}" aria-label="${off[k + 1] - off[k]} cross-references for verse ${vv[k]}"><i></i>${off[k + 1] - off[k]}</button>` : ''}${App.noteHtml ? App.noteHtml(k) : ''}</p>`);
     $('#rChap').innerHTML = chap.join('');
     const prev = ci > 0 ? CH[ci - 1] : null, next = ci < CH.length - 1 ? CH[ci + 1] : null;
@@ -1139,25 +1151,20 @@ function findBook(key) {
   for (let b = 0; b < 66; b++) if (norm(BOOKS[b]).startsWith(key)) return b;
   return -1;
 }
-function parseRef(q) {
-  const m = q.trim().toLowerCase().match(/^((?:[1-3]|i{1,3}(?=\s))\s*)?([a-z][a-z .]*?)\.?\s*(\d+)?(?:\s*[:.]\s*(\d+))?(?:\s*[-–]\s*\d+)?$/);
-  if (!m) return null;
-  let pre = (m[1] || '').trim(); pre = { i: '1', ii: '2', iii: '3' }[pre] || pre;
-  const b = findBook(norm(pre + m[2])); if (b < 0) return null;
-  let c = m[3] ? +m[3] : 1, v = m[4] ? +m[4] : 1;
-  if (bookCh[b].length === 1 && m[3] && !m[4]) { v = c; c = 1; }
-  if (c < 1 || c > bookCh[b].length) return null;
-  return { i: verseIdx(b, c, v), chapterOnly: !m[4] && !(bookCh[b].length === 1 && m[3]) };
-}
+const parseRefs = makeRefParser({ books: BOOKS, findBook: k => findBook(norm(k)), chapters: b => bookCh[b].length, verses: (b, c) => CH[bookCh[b][c - 1]].n });
+App.parseRefs = parseRefs;
 let rIdx = -1, sT;
 let lastRes = [], lastQ = '';
 function runSearch() {
   const q = qIn.value.trim();
   $('#sclear').style.display = q ? 'block' : 'none';
   if (!q) { results.classList.remove('on'); results.innerHTML = ''; clearFocus('search'); return; }
-  const pr = parseRef(q);
+  const found = parseRefs(q), pr = found[0];
   let html = '';
-  if (pr) html += `<button class="ri go" data-i="${pr.i}"><span>Go to</span>${esc(pr.chapterOnly ? `${BOOKS[vb[pr.i]]} ${vc[pr.i]}` : ref(pr.i))}</button>`;
+  for (const p of found.slice(0, 8)) {
+    if (p.none) { html += `<div class="rhead"><span>${esc(p.none)}.</span></div>`; continue; }
+    html += `<button class="ri go" data-i="${verseIdx(p.b, p.c, p.v)}"${p.end ? ` data-e="${verseIdx(p.end.b, p.end.c, p.end.v)}" data-l="${esc(p.label)}"` : ''}><span>Go to</span>${esc(p.label)}${p.note ? ` <small>· ${esc(p.note)}</small>` : ''}</button>`;
+  }
   if (App.searchExtra) html += App.searchExtra(q);
   const phrase = /^".+"$/.test(q);
   const terms = phrase ? [q.slice(1, -1)] : q.split(/\s+/).filter(Boolean);
@@ -1205,6 +1212,7 @@ function pick(it) {
   if (it.dataset.person) { App.emit('openPerson', +it.dataset.person); return; }
   if (it.dataset.place) { App.emit('openPlace', +it.dataset.place); return; }
   App.emit('userSelect'); select(+it.dataset.i);
+  if (it.dataset.e) { const a = +it.dataset.i, z = Math.min(+it.dataset.e, a + 400); setFocus({ key: 'range', set: Array.from({ length: z - a + 1 }, (_, k) => a + k), label: `<b>${esc(it.dataset.l)}</b>`, fly: false }); }
 }
 results.addEventListener('click', e => { const it = e.target.closest('.ri'); if (it) pick(it); });
 $('#sclear').onclick = () => { qIn.value = ''; runSearch(); qIn.focus(); };
@@ -1674,9 +1682,12 @@ function fromHash() {
   return true;
 }
 cam.tDist = homeDist(); if (RM) cam.dist = cam.tDist;
-addEventListener('hashchange', () => { if (sel < 0 || location.hash.slice(1) !== slug(sel)) fromHash(); });
+addEventListener('hashchange', () => {
+  if (!location.hash.slice(1)) { if (sel >= 0) { stopJourney(); openReader(false); clearSel(); } return; }   // back to where you started
+  if (sel < 0 || location.hash.slice(1) !== slug(sel)) { stopJourney(); fromHash(); }
+});
 App.ready = true;
 // features: listening, sound, people and places, plans and constellations, settings
 try { const X = await import('./extra.js'); await X.init(App); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
-if (location.hash) setTimeout(fromHash, RM ? 0 : 4300);
+if (location.hash) fromHash();   // a shared link opens its verse at once
 }

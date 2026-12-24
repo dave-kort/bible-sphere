@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bible Sphere · Berean Standard Bible</title>
 <meta name="description" content="Every verse of the Berean Standard Bible, from Genesis to Revelation, wound into one spinnable 3D sphere.">
+<link rel="canonical" href="https://bible-sphere.davekort.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bible Sphere">
+<meta property="og:title" content="Bible Sphere · Berean Standard Bible">
+<meta property="og:description" content="Every verse of the Berean Standard Bible, from Genesis to Revelation, wound into one spinnable 3D sphere.">
+<meta property="og:url" content="https://bible-sphere.davekort.com/">
+<meta property="og:image" content="https://bible-sphere.davekort.com/thumb.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark globe of verse stars, colored by section of the Bible">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+Hebrew:wght@500&family=Noto+Serif:wght@500&display=swap" rel="stylesheet">
@@ -260,6 +270,8 @@ body.focusread #top,body.focusread #dock,body.focusread #labels,body.focusread #
 .chap sup{font:600 12px var(--sans);color:var(--faint);margin-right:5px;vertical-align:.45em}
 .chap p.on sup{color:var(--gold)}
 .chap .nt{display:block;font:italic 14px var(--sans);color:var(--gold);margin:2px 0 4px}
+[hidden]{display:none!important}
+.ptitle{margin:0 0 6px;padding:3px 0;font-style:italic;color:var(--mute)}
 .omit{font:italic 15px var(--sans);color:var(--faint)}
 .pf{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
 .pf .chip{height:40px}
@@ -393,8 +405,8 @@ body.side #side{transform:none;opacity:1}
 <div id="hint">Drag to turn · Scroll or pinch to zoom · Click a star to read · Slide to spread into planets</div>
 <div id="toast"></div>
 <div id="loader"><div class="in">
-  <h2>“In the beginning was the Word…”</h2>
-  <p>Unrolling the Berean Standard Bible</p>
+  <h2 id="lverse">Bible Sphere</h2>
+  <p id="lref">Berean Standard Bible</p>
   <div class="bar"><i id="lbar" style="width:0"></i></div>
   <div class="num" id="lnum">Starting…</div>
 </div></div>
@@ -456,5 +468,3 @@ body.side #side{transform:none;opacity:1}
 <script type="module" src="app.js"></script>
 </body>
 </html>
-
-</body></html>
