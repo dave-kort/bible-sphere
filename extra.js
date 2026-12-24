@@ -129,7 +129,7 @@ function parseCode(h) {
   return { id: 'shared', name, v, t: 0 };
 }
 let shared = null, conView = null, conConfirm = false;
-App.on('hash', h => { const c = parseCode(h); if (!c) return; shared = c; conView = 'shared'; App.openSide('mine', { tab: 'cons' }); showCon(c); });
+App.on('hash', h => { if (/^plan-/.test(h)) { plans.open(h); return; } const c = parseCode(h); if (!c) return; shared = c; conView = 'shared'; App.openSide('mine', { tab: 'cons' }); showCon(c); });
 
 // =============== people, places, events ===============
 let PEOPLE = null, PLACES = null, EVENTS = null; const vPeople = new Map(), vPlaces = new Map();

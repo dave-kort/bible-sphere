@@ -1664,6 +1664,7 @@ if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to t
 
 function fromHash() {
   const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
+  if (/^plan-/.test(h)) { App.emit('hash', h); cleanAddress(); return true; }
   if (/^c-/.test(h)) { App.emit('hash', h); history.replaceState({ own: 1 }, '', location.href); return true; }
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;

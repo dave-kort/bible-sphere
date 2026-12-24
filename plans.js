@@ -337,6 +337,7 @@ export function makePlanReader(B) {
 const dow = n => (n + 4) % 7, bits = w => { let k = 0; for (; w; w &= w - 1) k++; return k; };
 export function onDays(start, wk, d) { const b = bits(wk) || 7; if (!bits(wk)) wk = 127; let day = start + Math.floor(d / b) * 7, left = d % b; for (;; day++) if (wk >> dow(day) & 1 && left-- === 0) return day; }
 
+import { toCode, fromCode, findCode } from './planlink.js';
 export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum, dayKey, uid, chime, listen }) {
   const { BOOKS, CH, bookCh, chOf, bColor, vb, ref, esc, chRef, toast } = App;
   const P = makePlanReader({ names: BOOKS, find: App.bookKey, chapters: b => bookCh[b].length, verses: (b, c) => CH[bookCh[b][c - 1]].n, start: (b, c) => CH[bookCh[b][c - 1]].s });
@@ -479,7 +480,8 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     if (view?.k === 'own') return page('Your own plan', `<p class="empty" style="margin:10px 0">Paste the list of readings, one day to a line. Dates, weekdays and “Week 1” headings are fine, and so are part chapters, like “Mark 12:28-40; Luke 20:1-19”.</p>
       <textarea class="fin pl" id="pText" placeholder="Jan 1: Genesis 1-2; Matthew 1&#10;Jan 2: Genesis 3-5; Matthew 2" aria-label="Your list of readings" spellcheck="false" autocapitalize="off">${esc(view.text || '')}</textarea>
       <div class="plc"><button class="chip gold" data-act="check">Check it</button><label class="chip" for="pFile">Open a file</label><input type="file" id="pFile" class="sr" accept=".txt,.csv,.tsv,.md,text/plain,text/csv,text/tab-separated-values"></div>
-      <p class="credit">Files can be text or CSV. You can also copy cells from a spreadsheet and paste them here. Your list stays in this browser.</p>`);
+      <p class="credit">Files can be text or CSV. You can also copy cells from a spreadsheet and paste them here, or paste a plan’s link. Your list stays in this browser.</p>`);
+    if (view?.k === 'gift') return giftPage(view.p, page);
     if (view?.k === 'check') return checkPage(page);
     if (view?.k === 'plan') { const p = S.plans.find(q => q.id === view.id); if (p) return planPage(p, page); view = null; }
     return { grp: 'My path', title: 'Reading plan', tabs, html: (S.plans.length ? S.plans.map(card).join('') + '<button class="chip" data-act="add" style="margin-top:14px">＋ Add another plan</button>' + top : top + `<div class="sec"><span><b>Start a plan</b> · each day’s reading lights up as you go</span></div>${startList()}${own}`) + foot };
@@ -519,6 +521,35 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     S.plans.unshift(p); view = null; save(); refresh(); App.renderSide(); toast(`Started: ${p.name}`);
   }
 
+  // ---------- a plan in a link ----------
+  const linkTag = p => JSON.stringify([p.name, p.start, p.wk, p.off]), links = new Map();
+  async function linkOf(p) {
+    const tag = linkTag(p), had = links.get(p.id); if (had?.tag === tag) return had.url;
+    const off = p.off || 0, code = await toCode({ src: p.src, name: nameOf(p), unit: p.unit, wk: p.wk, day0: dayNum(p.start), days: p.days?.map(d => d.at != null ? { ...d, at: d.at + off } : d) }, App);
+    const url = location.href.split('#')[0].split('?')[0] + '#' + code; links.set(p.id, { tag, url }); return url;
+  }
+  async function send(p) {
+    const box = document.querySelector('#pLink'), url = links.get(p.id)?.url || await linkOf(p); if (!url) return;
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) { try { await navigator.share({ title: nameOf(p), url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { if (box) { box.innerHTML = `<input class="fin" readonly value="${esc(url)}" aria-label="The plan’s link">`; box.firstChild.focus(); box.firstChild.select(); } }
+  }
+  // what came in a link is shown first, and starts only when the reader says so
+  async function open(text) {
+    const g = await fromCode(findCode(text), App), p = g && (g.days || PLANS[g.src]) ? { id: 'gift', done: [], wk: g.wk, start: dayKey(g.day0), ...(g.days ? { name: g.name.trim() || 'Reading plan', days: g.days } : { src: g.src }), ...(g.unit ? { unit: g.unit } : {}) } : null;
+    if (p) { const at = work(p).at; if (at[at.length - 1] < now()) begins(p, now()); }                    // a plan that has ended starts again today
+    view = { k: 'gift', p }; App.openSide('mine', { tab: 'plan' });
+  }
+  const begins = (p, day) => { const d = p.days?.[0]; if (d?.at != null) p.off = day - d.at; else p.start = dayKey(day); };
+  function giftPage(p, page) {
+    if (!p) return page('A plan to share', `<p class="empty">This plan link didn’t arrive whole, so I haven’t opened it. A long link can be cut short on the way. Ask for it again, or ask for the list itself.</p>`);
+    const w = work(p), n = w.days.length, unit = p.unit === 'week' ? 'week' : 'day', odd = w.days.filter(d => d.x).length, same = S.plans.some(q => p.src ? q.src === p.src : q.days && nameOf(q) === nameOf(p) && JSON.stringify(q.days.map(d => d.r)) === JSON.stringify(p.days.map(d => d.r)));
+    return page(nameOf(p), `<p class="sum">This plan came in a link. It has <b>${n.toLocaleString()} ${unit}${n === 1 ? '' : 's'}</b>, from ${esc(fmt(w.at[0], true))} to ${esc(fmt(w.at[n - 1], true))}. Look it over before you start.</p>
+      ${same ? '<p class="px">You already have this plan. Starting it again adds a second copy.</p>' : ''}${odd ? `<p class="px">${odd} ${unit}${odd === 1 ? ' has' : 's have'} words that weren’t understood as a reading. They’re marked below.</p>` : ''}
+      <div class="sec"><span><b>First day</b></span></div><input class="fin" id="pMove" type="date" value="${dayKey(w.at[0])}" aria-label="First day" style="margin-top:0">
+      <div class="plc" style="margin:16px 0 4px"><button class="chip gold" data-act="keepGift">Start this plan</button><button class="chip" data-act="dropGift">Not now</button></div>
+      <div class="sec"><span><b>Every ${unit}</b></span></div><ul class="all">${w.days.map((d, k) => `<li${d.x ? ' class="b"' : ''}><small>${esc(dayName(d, k))} · ${esc(fmt(w.at[k]))}</small>${d.it.map(x => esc(x.name)).join('; ') || (d.x ? '' : 'No reading')}${d.x ? ` <em>${esc(d.x)}</em>` : ''}${d.t ? ` <i>${esc(d.t)}</i>` : ''}${d.m && String(d.m) !== String(w.days[k - 1]?.m) ? ` <i>Memory verse ${esc(P.label(d.m))}</i>` : ''}</li>`).join('')}</ul>`);
+  }
+
   const PAGE = 14;
   function planPage(p, page) {
     const st = state(p), { w, have, n } = st, pages = Math.ceil(n / PAGE), g = Math.max(0, Math.min(pages - 1, view.page ?? Math.floor(Math.min(st.open, n - 1) / PAGE))), a = g * PAGE, z = Math.min(n, a + PAGE);
@@ -528,7 +559,8 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
       ${w.days[0].at == null && p.unit !== 'week' ? `<div class="sec"><span><b>Reading days</b></span></div>${week(p.wk ?? 127, p.id)}` : ''}
       <div class="sec"><span><b>Days ${a + 1} to ${z}</b></span><span><button class="ib" data-act="page" data-by="-1" aria-label="Earlier days"${g ? '' : ' disabled'}>‹</button><button class="ib" data-act="page" data-by="1" aria-label="Later days"${g < pages - 1 ? '' : ' disabled'}>›</button></span></div>
       ${w.days.slice(a, z).map((d, j) => `<div class="dy"><small>${esc(dayName(d, a + j))} · ${esc(fmt(w.at[a + j]))}</small>${d.it.map(x => row(p, x, have.has(x.key))).join('') || (d.x ? '' : '<p class="px">No reading</p>')}${extras(d)}</div>`).join('')}
-      <button class="chip" data-act="leave" style="margin-top:16px">${sure ? 'Tap again to leave this plan and its check marks' : 'Leave this plan'}</button>`);
+      <div class="plc" style="margin-top:18px"><button class="chip" data-act="send" data-p="${p.id}">Share this plan</button></div><div id="pLink"></div><p class="credit" style="margin-top:6px">The link holds the plan and its dates. Your check marks and notes stay here.</p>
+      <button class="chip" data-act="leave" style="margin-top:16px">${sure ? 'Tap again to leave this plan and its check marks' : 'Leave this plan'}</button>`, () => { linkOf(p).catch(() => {}); });
   }
 
   const find = (p, key) => { for (const d of work(p).days) for (const x of d.it) if (x.key === key) return x; return null; };
@@ -569,8 +601,11 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const t = e.target.closest('[data-act],[data-plan],[data-i]'); if (!t) return false;
     if (t.dataset.plan) { S.plans.unshift({ id: uid(), src: t.dataset.plan, start: today(), wk: 127, done: [] }); view = null; save(); refresh(); App.renderSide(); toast(`Started: ${PLANS[t.dataset.plan].n}`); return true; }
     if (t.dataset.i) { from = null; App.emit('userSelect'); App.select(+t.dataset.i, { pick: true }); return true; }
-    const a = t.dataset.act, p = S.plans.find(q => q.id === (t.dataset.p || view?.id)), d = +t.dataset.d;
+    const a = t.dataset.act, p = view?.k === 'gift' ? view.p : S.plans.find(q => q.id === (t.dataset.p || view?.id)), d = +t.dataset.d;
     if (a === 'add' || a === 'own') { view = { k: a }; App.renderSide(); return true; }
+    if (a === 'send') { send(p); return true; }
+    if (a === 'keepGift') { S.plans.unshift({ ...p, id: uid() }); view = null; save(); refresh(); App.renderSide(); toast(`Started: ${nameOf(p)}`); return true; }
+    if (a === 'dropGift') { view = null; App.renderSide(); return true; }
     if (a === 'plan') { view = { k: 'plan', id: p.id }; sure = false; App.renderSide(); return true; }
     if (a === 'tick') { const x = find(p, t.dataset.k), on = !p.done.includes(x.key); tick(p, x, on); if (on) chime(76, 0.06); save(); refresh(); again(); return true; }
     if (a === 'open') { openReading(p, find(p, t.dataset.k)); return true; }
@@ -582,7 +617,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     if (a === 'page') { const g = view.page ?? Math.floor(Math.min(state(p).open, work(p).days.length - 1) / PAGE); view.page = g + +t.dataset.by; again(); return true; }
     if (a === 'wk') { const q = p || view, w = (q.wk ?? 127) ^ 1 << +t.dataset.w; if (!w) { toast('A plan needs at least one day'); return true; } q.wk = w; if (p) save(); else view.touchedWk = true; again(); return true; }
     if (a === 'leave') { if (sure) { S.plans = S.plans.filter(q => q !== p); view = null; sure = false; from = null; save(); refresh(); App.renderSide(); } else { sure = true; again(); } return true; }
-    if (a === 'check') { const x = document.querySelector('#pText').value; if (!x.trim()) { toast('Paste your list first'); return true; } look(x); App.renderSide(); return true; }
+    if (a === 'check') { const x = document.querySelector('#pText').value; if (!x.trim()) { toast('Paste your list first'); return true; } if (findCode(x)) { open(x); return true; } look(x); App.renderSide(); return true; }
     if (a === 'edit') { view = { k: 'own', text: view.text }; App.renderSide(); return true; }
     if (a === 'groups') { look(view.text, { ...view, groups: !view.groups }); again(); return true; }
     if (a === 'begin') { begin(); return true; }
@@ -590,18 +625,18 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
   }
   function input(e) { if (e.target.id === 'pText' && view) view.text = e.target.value; if (e.target.id === 'pName' && view) view.name = e.target.value; }
   function change(e) {
-    const t = e.target, p = S.plans.find(q => q.id === view?.id);
+    const t = e.target, p = view?.k === 'gift' ? view.p : S.plans.find(q => q.id === view?.id);
     if (t.id === 'pFile' && t.files[0]) {
       const f = t.files[0]; if (f.size > 2e6) { toast('That file is too big for a reading plan'); return; }
       f.text().then(x => { if (/[\0\ufffd]/.test(x.slice(0, 4000))) { toast('I can only read text and CSV files. From Excel or a PDF, copy the list and paste it here.'); t.value = ''; return; } look(x); if (!view.name) view.name = f.name.replace(/\.[a-z]+$/i, '').slice(0, 60); App.renderSide(); }, () => toast('That file couldn’t be opened'));
     }
     if (!/^\d{4}-\d\d-\d\d$/.test(t.value || '')) { if (t.id === 'pRename' && p && t.value.trim()) { p.name = t.value.trim(); save(); again(); } return; }
     if (t.id === 'pStart') { view.start = dayNum(t.value); view.touched = true; again(); }
-    if (t.id === 'pMove' && p) { const w = work(p); if (w.days[0].at != null) p.off = dayNum(t.value) - w.days[0].at; else p.start = t.value; save(); again(); }
+    if (t.id === 'pMove' && p) { const w = work(p); begins(p, dayNum(t.value)); save(); again(); }
   }
   function submit(e) {
     const f = e.target.closest('[data-form=fix]'); if (!f) return false;
     const lines = view.text.split(/\r\n|\r|\n/); lines[+f.dataset.line - 1] = f.elements.t.value; look(lines.join('\n'), view); again(); return true;
   }
-  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, builtIn: Object.keys(PLANS), reset: () => { view = null; peek = {}; from = null; } };
+  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, open, linkOf, builtIn: Object.keys(PLANS), reset: () => { view = null; peek = {}; from = null; } };
 }
