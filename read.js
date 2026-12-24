@@ -127,7 +127,7 @@ export function makePage(App, api) {
   // show verse i's chapter; pick: the person chose this verse, so mark it
   function show(i, { fresh, quiet, pick }) {
     const ci = chOf[i], C = CH[ci], me = ++token;
-    if (!quiet) picked = pick ? i : -1;
+    if (!quiet) picked = pick ? i : -1; else if (picked >= 0 && chOf[picked] !== ci) picked = -1;   // listening has moved on to another chapter
     body.classList.toggle('picked', picked >= 0);
     if (picked >= 0) $('#vRef').textContent = ref(picked);
     $('#rTitleT').textContent = C.b === 18 ? `Psalm ${C.c}` : chRef(ci);

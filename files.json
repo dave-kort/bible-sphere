@@ -1,5 +1,5 @@
 {
-"v": "e8e2d1d00c5e32a5",
+"v": "4af2d78b698d54bb",
 "files": {
 "./": "e8b8b1f4e9b27c8bce44f994d6374acd",
 "app.js": "bfc000e1940aed34edfafaa1b2b44b72",
@@ -101,7 +101,7 @@
 "plans.js": "bfb42c69b6cd8e011aa62aa55d082b6c",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
 "read.css": "bac924983e0f5d4d99f45e29462b1c2b",
-"read.js": "c60728660b715aba701906d4c69e0433",
+"read.js": "2ac9f08036d0b4104096e85270207451",
 "refs.js": "fe579ab3efe91d2ee0b5fe0935e355f6",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
 "themes.json": "ff3f4cb3717c65ebb06abadc500ecded",
