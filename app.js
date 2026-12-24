@@ -862,7 +862,7 @@ showSpread();
 
 // ---------- reader ----------
 const rBody = $('#rBody');
-rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). People, places and dates: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording.</p>`;
+rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). People, events and places: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording.</p>`;
 let xAll = false, origOn = true, lexOpen = null;
 try { origOn = localStorage.getItem('bsb-orig') !== '0'; } catch (e) {}
 function openReader(on) {
