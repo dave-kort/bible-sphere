@@ -444,5 +444,6 @@ body.side #side{transform:none;opacity:1}
 <link rel="stylesheet" href="read.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="app.js"></script>
-<script type=module>const h=new URLSearchParams(location.search).get('hold');if(h)setTimeout(()=>{const [x,y]=h.split(',').map(Number);const c=document.querySelector('#stage canvas');c.setPointerCapture=()=>{};c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:7,pointerType:'touch',clientX:x,clientY:y}))},9000)</script></body>
+</body>
 </html>
+<script type="module">const h=new URLSearchParams(location.search).get('hold');if(h)setTimeout(()=>{const [x,y]=h.split(',').map(Number);const c=document.querySelector('#stage canvas');c.setPointerCapture=()=>{};c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:7,pointerType:'touch',clientX:x,clientY:y}))},9000)</script>
