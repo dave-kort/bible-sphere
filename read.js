@@ -177,13 +177,14 @@ export function makePage(App, api) {
   $('#vListen').onclick = () => { if (picked >= 0) App.extra?.startListen(picked); };
 
   // ----- small sheets: look and size, chapter picker, footnote
+  const behind = on => { $('#reader .pg').inert = on; $('#study').inert = on || !body.classList.contains('study'); };   // the page under a sheet is out of reach until the sheet closes
   function closeSheet(back) {
-    if (!sheet) return; const { el, from } = sheet; sheet = null; el.hidden = true; $('#veil').hidden = true;
+    if (!sheet) return; const { el, from } = sheet; sheet = null; el.hidden = true; $('#veil').hidden = true; behind(false);
     from?.setAttribute?.('aria-expanded', 'false'); if (back && from?.isConnected) from.focus({ preventScroll: true });
   }
   function openSheet(el, from) {
     const again = sheet?.el === el && sheet.from === from; closeSheet(); if (again) return false;
-    sheet = { el, from }; el.hidden = false; $('#veil').hidden = false; $('#veil').classList.toggle('clear', el === aa); from?.setAttribute?.('aria-expanded', 'true');
+    sheet = { el, from }; el.hidden = false; $('#veil').hidden = false; behind(true); $('#veil').classList.toggle('clear', el === aa); from?.setAttribute?.('aria-expanded', 'true');
     setTimeout(() => (el.querySelector('[data-first]') || el.querySelector('button,input'))?.focus({ preventScroll: true }), 30);
     return true;
   }
