@@ -1,5 +1,5 @@
 {
-"v": "c59d25b65399ab51",
+"v": "3ae09d398cd6252a",
 "files": {
 "./": "7cd23433a7fa92f6f7c36b51f3cf127f",
 "app.js": "0093db1dbc586d3bf6a2020a06276218",
@@ -124,6 +124,11 @@
 "three/jsm/shaders/OutputShader.js": "4944cecd49c0d4d1520a4d927bde8a59",
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
+"try/sample.docx": "2135cae24982c06d6b1d9e1172e91f5b",
+"try/sample.jpg": "3a631ded33b8facf04945d3b431f9cc2",
+"try/sample.pdf": "a75e7e968d8410058dad9c36248d4ffd",
+"try/sample.xlsx": "9b3038b23c0c9976a355977334e663c6",
+"upload.html": "8f971ac1e97c933b0bd3dcd51578d407",
 "voices.js": "9cc0e99b584520b3f3ff49e913e17c0f",
 "words.js": "55b30e0e23e8f3295c00dfdf9060dbf3",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
