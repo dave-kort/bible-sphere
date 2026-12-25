@@ -1,12 +1,12 @@
 {
-"v": "f48528c0e33b1c8f",
+"v": "b36bd8ec53aea09f",
 "files": {
 "./": "c6e6327bd71aeeccd570a1cf65ad1177",
-"app.js": "d1fa06495c464c0705bbdc966945f43a",
+"app.js": "eaa3617524199113c7083c780b7d5193",
 "backup.js": "b62148cdee4160f30be0f74d87e9389e",
 "beside.js": "f9b5fd30866c604b9c981ce552458086",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
-"chron.json": "3284fe01dcc02af0143928c0f8326ee4",
+"chron.json": "f13562c8e2cd8551a1fa5ed374007c04",
 "events.json": "3c9c03bdf0bc98485d700db5d5682ee6",
 "extra.js": "35ac47adb12106c68d492807dd1c64f3",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",

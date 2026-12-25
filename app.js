@@ -33,7 +33,7 @@ const fmtSpan = (a, z) => a === z ? fmtYear(a) : z <= 0 ? `${1 - a} to ${1 - z} 
 const App = window.App = { solo: SOLO, L: {}, on(e, f) { (this.L[e] ||= []).push(f); }, emit(e, a) { for (const f of this.L[e] || []) try { f(a); } catch (err) { console.error(err); } } };
 
 // ---------- loading ----------
-const SIZES = { 'bsb.json': 3952514, 'xref.json': 1874706, 'quotes.json': 8780, 'chron.json': 16924, 'titles.json': 6487 };
+const SIZES = { 'bsb.json': 3952514, 'xref.json': 1874706, 'quotes.json': 8780, 'chron.json': 17061, 'titles.json': 6487 };
 const TOTAL = Object.values(SIZES).reduce((a, b) => a + b, 0);
 let got = 0;
 const prog = n => { got += n; lbar.style.width = (Math.min(1, got / TOTAL) * 100).toFixed(1) + '%'; lnum.textContent = (got / 1048576).toFixed(1) + ' of ' + (TOTAL / 1048576).toFixed(1) + ' MB'; };
@@ -819,7 +819,7 @@ async function setLayout(name) {
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
   document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name));
   stopJourney();
-  const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: International Standard Bible Encyclopedia, 1915, checked against the Berean text. Six chapters follow later scholars.', theme: 'Verses gathered by topic. Topics: The New Topical Text Book, 1897. Headings: William Evans. The sorting is our own.' };
+  const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: most scholars today, except where the text gives its own count. Order: International Standard Bible Encyclopedia, 1915.', theme: 'Verses gathered by topic. Topics: The New Topical Text Book, 1897. Headings: William Evans. The sorting is our own.' };
   if (tags[name]) toast(tags[name], 7000);
   App.emit('layoutStart', name);
 }
