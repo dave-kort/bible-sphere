@@ -1,7 +1,7 @@
 {
-"v": "3ea1bcf7dfe807b2",
+"v": "e37ee537e028df2d",
 "files": {
-"./": "38d7a67d91bbc276337954ad6dab99cc",
+"./": "c6e6327bd71aeeccd570a1cf65ad1177",
 "app.js": "d1fa06495c464c0705bbdc966945f43a",
 "backup.js": "b62148cdee4160f30be0f74d87e9389e",
 "beside.js": "f9b5fd30866c604b9c981ce552458086",
@@ -98,8 +98,9 @@
 "opening.json": "b847a0903a80aa0de05c8ff4d2857793",
 "people.json": "db17f62f89b62a82c3d3a64313792c0d",
 "places.json": "3c2452a1501bc9ebd735088d35a6da68",
+"planfile.js": "e89616de4dc8ad1ebdb6f523addcb6aa",
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
-"plans.js": "724426bf381f01cdf1d433483c63138f",
+"plans.js": "74e0a6a30843a997cf06a5920fe7c883",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
 "read.css": "c099b716a195513f5efb3452fe9a1cc6",
 "read.js": "c3171b78571d5fbe86a13df5fd5008a0",

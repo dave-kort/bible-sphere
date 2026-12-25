@@ -190,7 +190,7 @@ export function makePlanReader(B) {
       else if (!h.dt && (m = take(new RegExp(`^${rxMon}\\b\\.? *(\\d{1,2})(?:st|nd|rd|th)?(?!\\d|:\\d)(?:,? *(\\d{4})\\b)?`, 'i')))) { h.dt = { m: monOf(m[1]), d: +m[2], y: m[3] ? +m[3] : null }; go = true; }
       else if (!h.dt && (m = take(new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)? +${rxMon}\\b\\.?(?:,? *(\\d{4})\\b)?`, 'i')))) { h.dt = { m: monOf(m[2]), d: +m[1], y: m[3] ? +m[3] : null }; go = true; }
       else if (k === 0 && numbered && (m = take(/^(\d{1,3})(?=[\s.):\-,;])/))) { h.no = +m[1]; go = true; }
-      if (go && h.dt && !h.range && (m = s.match(new RegExp(`^ *(?:-|to\\b|through\\b) *(?:${rxWd}\\b\\.?,? *)?(?:${rxMon}\\b\\.? *)?(\\d{1,2})(?:st|nd|rd|th)?(?:,? *\\d{4})?(?=\\s*(?:$|[:,;)\\-|]|[A-Za-z]))`, 'i'))) && !/^\s*-\s*[1-3] +[a-z]/i.test(s)) { s = s.slice(m[0].length); h.range = true; }
+      if (go && h.dt && !h.range && (m = s.match(new RegExp(`^ *(?:-+|to\\b|through\\b) *(?:${rxWd}\\b\\.?,? *)?(?:${rxMon}\\b\\.? *|(\\d{1,2})\\/)?(\\d{1,2})(?:st|nd|rd|th)?(?:(?:,? *|\\/)\\d{4}|\\/\\d\\d)?(?=\\s*(?:$|[:,;)\\-|]|[A-Za-z]))`, 'i'))) && !/^\s*-\s*[1-3] +[a-z]/i.test(s)) { s = s.slice(m[0].length); h.range = true; h.end = m[3] ? { a: +m[3], b: +m[4] } : { m: m[2] ? monOf(m[2]) : null, d: +m[4] }; }
       if (go) gap();
     }
     h.rest = s; return h;
@@ -241,6 +241,7 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
     const blank = r => !r.raw.trim();
     const blocks = []; for (const r of rows) { if (blank(r)) { if (blocks.at(-1)?.length) blocks.push([]); } else { if (!blocks.length) blocks.push([]); blocks.at(-1).push(r); } }
     rows = grid(rows.filter(r => !blank(r))) || rows;
+    for (const r of rows) if (/^\s*(?:page|pg\.?) *\d+(?: *(?:\/|of) *\d+)?\s*$|^\s*\d+ *\/ *\d+\s*$|^\s*\d+ of \d+\s*$/i.test(r.raw) && !/^\s*\d\d?\/\d\d?\s*$/.test(r.raw)) r.aside = true;   // page numbers
     const top = rows.find(r => !blank(r) && !r.aside);         // a table's heading row
     if (top && !/\d/.test(top.raw) && /\b(?:date|day|week|testament|ot|nt|readings?|passages?|scriptures?)\b/i.test(top.raw)) top.aside = true;
     const full = rows.filter(r => !blank(r) && !r.aside);
@@ -248,10 +249,13 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
     const lead = full.map(r => { const m = r.raw.match(/^\s*(\d{1,3})(?=([\s.):\-,;]))\2\s*(\S.*)?$/); return m && !/^\d{1,2}\/\d/.test(r.raw.trim()) && monOf0(m[3]) ? { n: +m[1], dot: m[2] !== ' ', rest: m[3] || '' } : null; });
     const ls = lead.filter(Boolean), steps = ls.slice(1).filter((x, k) => x.n === ls[k].n + 1 || (x.n === 1 && ls[k].n > 1)).length;
     const numbered = ls.length >= 3 && ls.length >= full.length * 0.5 && steps >= (ls.length - 1) * 0.8;
-    const days = [], out = [], warns = []; let first = null, week = null, month = null, memo = null, cur = null, styled = 0;
+    const days = [], out = [], warns = []; let first = null, week = null, month = null, memo = null, cur = null, styled = 0, blk = null;
     const heads = new Map(full.map(r => [r, head(r.raw, numbered)]));
     const isDay = h => h.n != null || h.no != null || h.wd != null || (h.dt && !h.range);
     for (const h of heads.values()) if (isDay(h) || (h.week != null && h.rest)) styled++;
+    // words above the first dated or numbered line are a letter or a title, even when they mention a passage
+    const marked = h => isDay(h) || h.week != null || h.range, k1 = full.findIndex(r => marked(heads.get(r)));
+    if (k1 > 0 && full.filter(r => marked(heads.get(r))).length >= 3) { const every = full.slice(k1).filter(r => marked(heads.get(r))).length >= (full.length - k1) * 0.9; for (const r of full.slice(0, k1)) if (passages(r.raw).words.split(/\s+/).filter(Boolean).length >= (every ? 1 : 4)) r.aside = r.note = true; }
     let labelled = styled >= 2 || (styled && full.length <= 2);
     if (styled === 1 && !labelled) {                            // "Day 1", with everything it holds on the lines below it
       const k = full.findIndex(r => isDay(heads.get(r))), h = k >= 0 && heads.get(full[k]), above = full.slice(0, Math.max(k, 0)).some(r => passages(r.raw).readings.length);
@@ -260,30 +264,32 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
     }
     const put = d => { days.push(d); cur = d; return d; };
     const fill = (d, p, r) => { d.r.push(...p.readings); if (p.m) d.m = p.m; if (p.words) d.words = (d.words ? d.words + ' ' : '') + p.words; for (const b of p.bad) d.bad.push({ ...b, line: r.line }); if (!d.lines.includes(r.line)) d.lines.push(r.line); };
-    const fresh = (h, r) => ({ n: h.n ?? h.no ?? null, week: h.week ?? week, wd: h.wd ?? null, dt: h.dt && !h.range ? h.dt : null, r: [], m: memo, words: '', bad: [], lines: [r.line], was: r.was });
+    const fresh = (h, r) => ({ n: h.n ?? h.no ?? null, week: h.week ?? week, wd: h.wd ?? null, dt: h.dt && !h.range ? h.dt : null, r: [], m: memo, words: '', bad: [], lines: [r.line], was: r.was, blk });
+    // a new week, by its number or its dates: "Week 2", "Jan 10-16". Its memory verse belongs to all of its days.
+    const block = h => { if (h.range || (h.week != null && h.week !== week)) { blk = { dt: h.range ? h.dt : null, end: h.end }; memo = null; } if (h.week != null) week = h.week; };
     let gap = true, boxes = 0;
     for (const r of rows) {
       if (blank(r)) { gap = true; if (groups && !labelled) cur = null; continue; }
       if (r.aside) { out.push(r); continue; }
       const h = heads.get(r); let m;
-      if ((m = r.raw.trim().match(MEMO)) || (m = h.rest.match(MEMO))) {
-        const p = passages((m.input).slice(m[0].length)), letter = p.readings.length && letterMem(m[0], p.readings[0]); if (h.week != null && h.week !== week) { week = h.week; cur = null; }
+      if (((m = r.raw.trim().match(MEMO)) || (m = h.rest.match(MEMO))) && (/\d/.test(m.input) || m.input.slice(m[0].length).split(/\s+/).length < 4)) {
+        const p = passages((m.input).slice(m[0].length)), letter = p.readings.length && letterMem(m[0], p.readings[0]), q = p.readings.length === 1 && p.readings[0], long = q && q.length === 2 && q[1] - q[0] > 11 && at(q[0]).v === 1 && at(q[1]).v === at(q[1]).n ? q[1] - q[0] + 1 : 0; if (h.week != null && h.week !== week) { block(h); cur = null; }
         if (isDay(h) && (letter || p.readings.length !== 1 || p.bad.length)) { const d = put(fresh(h, r)); d.r.push(...(letter ? p.readings : [])); d.bad.push({ t: letter ? m[0].trim() : m.input, line: r.line, why: letter ? MEMLETTER : 'I can’t tell where the memory verse ends' }); continue; }
         if (isDay(h)) cur = null;
-        if (p.readings.length === 1 && !p.bad.length && !letter) {
-          memo = p.readings[0]; const wk = week;
-          if (wk != null) for (const d of days) if (d.week === wk) d.m = memo;       // the verse belongs to its week, above or below the days
+        if (p.readings.length === 1 && !p.bad.length && !letter && !long) {
+          memo = p.readings[0];
+          if (blk) for (const d of days) if (d.blk === blk) d.m = memo;              // the verse belongs to its week, above or below the days
           out.push({ ...r, kind: 'memory', m: memo });
-        } else out.push({ ...r, kind: 'memory', bad: true });
+        } else out.push({ ...r, kind: 'memory', bad: true, why: long ? `That memory verse is a whole chapter, ${long} verses` : p.bad[0] ? `Memory verse: ${p.bad[0].t ? `“${p.bad[0].t}”: ` : ''}${p.bad[0].why}` : '' });
         continue;
       }
       if ((m = r.raw.trim().match(new RegExp(`^${rxMon}\\b\\.?,? *(\\d{4})?:?$`, 'i')))) { month = { m: monOf(m[1]), y: m[2] ? +m[2] : null }; out.push({ ...r, kind: 'heading' }); cur = null; continue; }
       if (h.no != null && month && !h.dt) { h.dt = { ...month, d: h.no }; h.no = null; }
-      if (h.week != null && h.week !== week) { week = h.week; memo = null; }
+      block(h);
       if (h.dt && h.range && !first) first = { ...h.dt, k: days.length };
       if (h.week != null && !isDay(h) && !h.rest) { out.push({ ...r, kind: 'heading' }); cur = null; continue; }
       const p = lineOf(h.rest); if (p.box) boxes++;
-      if (p.m && !p.readings.length && !p.bad.length && !isDay(h)) { memo = p.m; if (week != null) for (const d of days) if (d.week === week) d.m = memo; out.push({ ...r, kind: 'memory', m: memo }); continue; }
+      if (p.m && !p.readings.length && !p.bad.length && !isDay(h)) { memo = p.m; if (blk) for (const d of days) if (d.blk === blk) d.m = memo; out.push({ ...r, kind: 'memory', m: memo }); continue; }
       if (h.no != null && h.no <= 3 && /^\d\s+[a-z]/i.test(r.raw.trim()) && B.find(h.no + (h.rest.match(/^[a-z]+/i) || [''])[0].toLowerCase()) >= 0) {
         const d = put(fresh(h, r)); d.bad.push({ t: r.was, line: r.line, why: `I can’t tell whether this is day ${h.no}, or the book ${h.no} ${h.rest.match(/^[a-z]+/i)[0]}` }); continue;
       }
@@ -304,12 +310,20 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
       gap = false;
     }
     if (boxes) warns.push('Passages in brackets are counted as readings. If yours are only notes, take them out and paste the list again.');
+    // words that follow the last week: a chart, a letter, a note. The other weeks show how many readings a week holds
+    const bs = [...new Set(days.map(d => d.blk))], per0 = bs.map(b => days.filter(d => d.blk === b).length), usual = [...per0].sort((a, b) => a - b)[per0.length >> 1], z = per0.findIndex((n, k) => k > 2 && n > usual && bs.slice(k + 1).every(b => b.dt?.m != null && bs[k].dt?.m != null && (b.dt.m - bs[k].dt.m) * 31 + b.dt.d - bs[k].dt.d < 0 && bs[k].dt.m - b.dt.m < 12));
+    if (z > 0 && per0.filter(n => n === usual).length >= z * 0.8 && !days.some(d => d.blk == null || d.dt || d.wd != null || d.n != null)) {
+      const cut = days.splice(per0.slice(0, z).reduce((a, n) => a + n, 0) + usual), from1 = cut[0].lines[0]; let k = 0;
+      for (const o of out) if (o.line >= from1) { delete o.kind; delete o.bad; }
+      for (const d of cut) for (const l of d.lines) { const w = rows.find(r => r.line === l); if (w && !out.includes(w)) { out.push(w); k++; } } out.sort((a, b) => a.line - b.line);
+      warns.push(`The plan holds ${usual} readings a week, so I took ${k === 1 ? 'the line' : `the ${k} lines`} after the last week’s ${usual} as notes. ${k === 1 ? 'It’s' : 'They’re'} under “Set aside” at the bottom.`);
+    }
     // a line with a label but nothing on it, and nothing below it, is a day without a reading; say so
     for (const d of days) if (!d.r.length && !d.bad.length && d.words && !REST.test(d.words)) d.bad.push({ t: d.was, line: d.lines[0], why: 'I found no reading here' });
 
     // ---------- the calendar ----------
     const unit = days.length && days.every(d => d.unit === 'week') ? 'week' : 'day'; let kind = 'run', wk = 127, from = null;
-    const nums = days.map(d => d.dt).filter(d => d && d.a != null);
+    const blks = [...new Set(days.map(d => d.blk))].filter(b => b?.dt), nums = [...days.map(d => d.dt), ...blks.flatMap(b => [b.dt, b.end])].filter(d => d && d.a != null);
     const dmy = nums.some(d => d.a > 12) && !nums.some(d => d.b > 12);
     for (const d of nums) { d.m = (dmy ? d.b : d.a) - 1; d.d = dmy ? d.a : d.b; }
     if (nums.length && !nums.some(d => d.a > 12 || d.b > 12)) warns.push('Dates are read as month first, so 1/5 is January 5.');
@@ -328,6 +342,24 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
       else if (best.at.every((x, k) => !k || x > best.at[k - 1])) { kind = 'dates'; days.forEach((d, k) => { d.at = best.at[k]; }); if (best.off) warns.push(`${best.off} date${best.off > 1 ? 's don’t' : ' doesn’t'} fall on the weekday written beside ${best.off > 1 ? 'them' : 'it'}.`); }
       else warns.push('The dates aren’t in order, so I left them out. Pick a first day below.');
     } else if (dated.length) warns.push('Only some days have dates, so I left the dates out. Pick a first day below.');
+    let weeks = null;
+    if (kind === 'run' && blks.length && days.every(d => d.blk?.dt && !d.dt && d.wd == null)) {
+      const said = [...new Set(out.flatMap(o => o.was.match(/\b20\d\d\b/g) || []))], Y = new Date(today * 864e5).getUTCFullYear(), n = blks.map(b => days.filter(d => d.blk === b).length); let best = null;
+      for (const y0 of blks[0].dt.y ? [blks[0].dt.y] : said.length ? said.map(Number) : [Y - 1, Y, Y + 1]) {
+        let y = y0, prev = null; const w = blks.map((b, k) => { if (b.dt.y) y = b.dt.y; else if (prev && b.dt.m < prev.m - 6) y++; prev = b.dt; const a = dayNo(y, b.dt.m, b.dt.d), m = b.end.m ?? b.dt.m; return { a, z: dayNo(m < b.dt.m ? y + 1 : y, m, b.end.d), n: n[k] }; });
+        const score = (w.at(-1).z < today ? 1e5 : 0) + Math.abs(w[0].a - today); if (!best || score < best.score) best = { w, score };
+      }
+      let w = best.w; const most = Math.max(...n);
+      if (w.some((x, k) => k && x.a <= w[k - 1].z)) {           // pages photographed in another order: the dates say which week comes first
+        const o = blks.map((b, k) => ({ b, k, d: b.dt.m * 31 + b.dt.d })).sort((x, y) => x.d - y.d); let y = +(said.sort()[0] ?? Y + (blks[0].dt.m * 31 + blks[0].dt.d < new Date(today * 864e5).getUTCMonth() * 31 ? 1 : 0));
+        const v = o.map(({ b, k }) => { const m = b.end.m ?? b.dt.m; return { a: dayNo(y, b.dt.m, b.dt.d), z: dayNo(m < b.dt.m ? y + 1 : y, m, b.end.d), n: n[k] }; });
+        if (v.every((x, k) => !k || x.a > v[k - 1].z)) { w = v; days.sort((x, y) => o.findIndex(q => q.b === x.blk) - o.findIndex(q => q.b === y.blk)); warns.push('The weeks weren’t in order in the list, so I sorted them by date.'); }
+      }
+      if (w.every((x, k) => x.z - x.a + 1 >= x.n && x.z - x.a < 31 && (!k || x.a > w[k - 1].z))) {
+        kind = 'dates'; wk = most === 1 ? 127 : most < 6 ? 62 : most === 6 ? 126 : 127; spread(w, wk).forEach((x, k) => { days[k].at = x; });
+        if (most > 1) { weeks = w; warns.push(`Each week has its own dates. I put its ${n.every(x => x === most) ? `${most} ` : ''}readings on ${most < 6 ? 'Monday to Friday, with the weekend to catch up' : most === 6 ? 'Monday to Saturday' : 'the days in order'}. Change the days below if that’s wrong.`); }
+      } else { from = w[0].a; warns.push('The dates of the weeks don’t fit their readings, so I left them out and the days follow one another.'); }
+    }
     if (kind === 'run' && unit === 'day' && days.length > 1 && days.every(d => d.wd != null)) {
       const set = [...new Set(days.map(d => d.wd))]; wk = set.reduce((s, d) => s | 1 << d, 0);
       const next = d => { do d = (d + 1) % 7; while (!(wk >> d & 1)); return d; };
@@ -347,9 +379,9 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
     }
     const ns = days.map(d => d.n), jump = []; ns.forEach((n, k) => { if (k && n != null && ns[k - 1] != null && n !== ns[k - 1] + 1 && n !== 1) jump.push(`${ns[k - 1]} to ${n}`); });
     if (jump.length) warns.push(`The day numbers jump: ${jump.slice(0, 4).join(', ')}${jump.length > 4 ? ' and more' : ''}.`);
-    if (month && kind !== 'dates') warns.push('I couldn’t place the months on a calendar. Pick a first day below.');
-    const title = out.find(r => !r.kind && !r.aside && r.line <= 3 && !/\d{1,2}[:/]\d/.test(r.raw) && r.was.length < 70);
-    return { days, out, warns, unit, kind, wk, from, title: title ? title.was : '', canGroup: !labelled && blocks.filter(b => b.length > 1).length > 1, bad: days.filter(d => d.bad.length).length + out.filter(r => r.bad).length };
+    if (month && !weeks && kind !== 'dates') warns.push('I couldn’t place the months on a calendar. Pick a first day below.');
+    const title = out.find(r => !r.kind && (!r.aside || r.note) && r.line <= 3 && !/\d{1,2}[:/]\d/.test(r.raw) && r.was.length < 70);
+    return { days, out, warns, unit, kind, wk, from, weeks, title: title ? title.was : '', canGroup: !labelled && blocks.filter(b => b.length > 1).length > 1, bad: days.filter(d => d.bad.length).length + out.filter(r => r.bad).length };
   }
   const monOf0 = s => !s || !new RegExp(`^${rxMon}\\b`, 'i').test(s);
 
@@ -370,13 +402,42 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
     }
     return out;
   }
-  return { read, passages, label, at };
+
+  // ---------- a line that was broken in two, as a narrow column does: "MEMORY VERSE: MATT." and "5:1-2" under it ----------
+  function mend(text) {
+    const L = String(text).split(/\r\n|\r|\n/), out = [], ok = t => { const p = lineOf(tidy(t).replace(/^[\s\-•*·▪]+/, '').replace(MEMO, '')); return !p.words && !p.bad.length && p.readings.length > 0; }, tails = L.filter(l => /[,;]\s*$/.test(l)).length < L.length * 0.2;
+    for (let k = 0; k < L.length; k++) {
+      const l = L[k].trim(), n = k + 1 < L.length && !L[k + 1].trim() ? k + 2 : k + 1, nx = (L[n] || '').trim(), s = tidy(l).trim();
+      const memo = s.match(MEMO)?.[0].length === s.length, cut = /\d\s*[-–—,;:]$/.test(l) && /^\d/.test(nx), on = tails && /\d\s*[,;]$/.test(l) && /^(?:[1-3] ?)?[a-z]/i.test(nx), open = !/\d$/.test(s) && s.length < 60;
+      if (l && nx && !/^\d+\s*(?:\/|of\b)/.test(nx) && (memo ? ok(nx) : (on || ((cut || open) && !ok(nx))) && !head(tidy(nx), false).any && ok(l + ' ' + nx))) { L[n] = l + (cut && !on && !/[,;]$/.test(l) ? '' : ' ') + nx; k = n - 1; continue; }
+      out.push(L[k]);
+    }
+    return out.join('\n');
+  }
+
+  // ---------- a likely slip: what the line may have meant, for the reader to tap or leave ----------
+  const LIKE = B.names.map(n => { const m = n.match(/^([123]) (.*)$/); return { n, no: m ? +m[1] : 0, k: (m ? m[2] : n).toLowerCase().replace(/[^a-z]/g, '') }; });
+  function far(a, b) { let p = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; } return p[b.length]; }
+  function likely(line) {
+    const s = tidy(line), was = lineOf(s.replace(MEMO, '')).bad.length, out = [], add = t => { if (t !== s && !out.includes(t) && lineOf(head(t, false).rest.replace(MEMO, '')).bad.length < Math.max(1, was)) out.push(t); };
+    for (const b of lineOf(head(s, false).rest.replace(MEMO, '')).bad) {
+      const v = b.why.match(/has (\d+) (?:verses here|chapters)$/), m = b.t.match(/^([123] *)?([a-z][a-z ]*?)\.? +\d/i);
+      if (v) { const t = b.t.replace(/(-\s*)(\d+)$/, (_, d, n) => +n > +v[1] ? d + v[1] : d + n); if (t !== b.t) add(s.replace(b.t, t)); }
+      else if (m) { const k = m[2].toLowerCase().replace(/[^a-z]/g, ''), no = m[1] ? +m[1] : 0, max = k.length > 5 ? 2 : k.length > 3 ? 1 : 0;
+        LIKE.map(x => ({ x, d: far(k, x.k) })).filter(({ x, d }) => d <= max && (no ? x.no === no : d || x.no)).sort((a, b) => a.d - b.d).filter((q, _, a) => q.d === a[0].d).slice(0, 3)
+          .forEach(({ x }) => add(s.replace(new RegExp(`(?:(?:^|(?<=[\\s-]))[l|!] +)?${(m[1] || '') + m[2]}`), x.n))); }
+    }
+    return out.slice(0, 3);
+  }
+  return { read, passages, label, at, likely, mend };
 }
 
 // =============== part 2: following plans ===============
 // A plan: { id, src or days, name, start, wk (weekdays it runs on), unit, off (whole days its own dates have moved), skip, done, part }
 // "done" holds one mark per reading, named by the reading itself, so a plan keeps its ticks when its days are cut differently.
 const dow = n => (n + 4) % 7, bits = w => { let k = 0; for (; w; w &= w - 1) k++; return k; };
+// the days a week's readings fall on: its reading days first, and any others only when there aren't enough of those
+export const spread = (weeks, wk) => weeks.flatMap(({ a, z, n }) => { const all = Array.from({ length: z - a + 1 }, (_, k) => a + k), on = all.filter(d => wk >> dow(d) & 1); return [...on, ...all.filter(d => !on.includes(d))].slice(0, n).sort((x, y) => x - y); });
 export function onDays(start, wk, d) { const b = bits(wk) || 7; if (!bits(wk)) wk = 127; let day = start + Math.floor(d / b) * 7, left = d % b; for (;; day++) if (wk >> dow(day) & 1 && left-- === 0) return day; }
 
 import { toCode, fromCode, findCode } from './planlink.js';
@@ -514,21 +575,68 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
       <div class="bar" style="margin-top:12px"><i style="width:${w.total ? st.done / w.total * 100 : 0}%"></i></div><small class="plt">${st.done.toLocaleString()} of ${w.total.toLocaleString()} ${w.chapters ? 'chapters' : 'readings'}</small></div>`;
   }
   const startList = () => Object.entries(PLANS).filter(([k]) => !S.plans.some(p => p.src === k)).map(([k, p]) => `<button class="li" data-plan="${k}"><span>${esc(p.n)}<span class="sub">${esc(p.sub)}</span></span><small>${p.days} days</small></button>`).join('');
-  const own = `<button class="li" data-act="own"><span>Add your own plan<span class="sub">Paste your church’s list, or open a file</span></span><small>＋</small></button>`;
+  const own = `<button class="li" data-act="own"><span>Add your own plan<span class="sub">From photos, a PDF, a spreadsheet or a list</span></span><small>＋</small></button>`;
   const week = (wk, id) => `<div class="wk" role="group" aria-label="Days of the week">${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, k) => `<button class="chip${wk >> k & 1 ? ' on' : ''}" data-act="wk" data-w="${k}"${id ? ` data-p="${id}"` : ''} aria-pressed="${!!(wk >> k & 1)}" aria-label="${d}">${d.slice(0, 2)}</button>`).join('')}</div>`;
 
   function render(top, foot, tabs) {
-    const back = () => { view = view?.k === 'check' ? { k: 'own', text: view.text } : view?.k === 'own' && S.plans.length ? { k: 'add' } : null; sure = false; App.renderSide(); };
+    const back = () => { view = view?.k === 'check' ? { k: 'own', text: view.text } : view?.k === 'own' && S.plans.length ? { k: 'add' } : null; if (view?.k !== 'own') noPics(); sure = false; App.renderSide(); };
     const page = (title, html, after) => ({ grp: 'Reading plan', title, tabs, back, html, after });
     if (view?.k === 'add') return page('Add a plan', `<div style="margin-top:8px">${startList()}${own}</div>`);
-    if (view?.k === 'own') return page('Your own plan', `<p class="empty" style="margin:10px 0">Paste the list of readings, one day to a line. Dates, weekdays and “Week 1” headings are fine, and so are part chapters, like “Mark 12:28-40; Luke 20:1-19”.</p>
-      <textarea class="fin pl" id="pText" placeholder="Jan 1: Genesis 1-2; Matthew 1&#10;Jan 2: Genesis 3-5; Matthew 2" aria-label="Your list of readings" spellcheck="false" autocapitalize="off">${esc(view.text || '')}</textarea>
-      <div class="plc"><button class="chip gold" data-act="check">Check it</button><label class="chip" for="pFile">Open a file</label><input type="file" id="pFile" class="sr" accept=".txt,.csv,.tsv,.md,text/plain,text/csv,text/tab-separated-values"></div>
-      <p class="credit">Files can be text or CSV. You can also copy cells from a spreadsheet and paste them here, or paste a plan’s link. Your list stays in this browser.</p>`);
+    if (view?.k === 'own') return ownPage(page);
     if (view?.k === 'gift') return giftPage(view.p, page);
     if (view?.k === 'check') return checkPage(page);
     if (view?.k === 'plan') { const p = S.plans.find(q => q.id === view.id); if (p) return planPage(p, page); view = null; }
     return { grp: 'My path', title: 'Reading plan', tabs, html: (S.plans.length ? S.plans.map(card).join('') + '<button class="chip" data-act="add" style="margin-top:14px">＋ Add another plan</button>' + top : top + `<div class="sec"><span><b>Start a plan</b> · each day’s reading lights up as you go</span></div>${startList()}${own}`) + foot };
+  }
+
+  // ---------- your own plan: a list, a file or photos ----------
+  let pics = [], pic = 0; const noPics = () => { for (const p of pics) URL.revokeObjectURL(p.url); pics = []; pic = 0; };
+  const HOW = [
+    ['From a printed page or a photo', `<ol><li>Take a clear photo of each page, straight on, in good light.</li><li>Tap <b>Open a file or photos</b> and choose them all.</li><li>Press and hold on a word in the photo. Drag the ends to cover one column, then tap <b>Copy</b>.</li><li>Tap <b>Add what I copied</b>, then do the next column or page.</li><li>Tap <b>Check it</b>.</li></ol><p>If the words don’t light up, open the photo in your phone’s Photos app and copy them there. An iPhone from 2018 or newer can do this, and so can most other new phones.</p><p>On an iPhone you can also skip the photo. Tap the empty box twice, choose <b>AutoFill</b>, then <b>Scan Text</b>, and point the camera at the page.</p>`],
+    ['From a PDF, Word file or spreadsheet', `<ol><li>Save the file on this device.</li><li>Tap <b>Open a file or photos</b> and choose it.</li><li>Look over what was read, and fix any line it asks about.</li></ol><p>It opens PDF, Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods), CSV and text files. For anything else, copy the list and paste it.</p>`],
+    ['From a website, an email or a plan’s link', '<p>Copy the list, or the link someone shared from Bible Sphere, and paste it in the box.</p>'],
+    ['What the list can look like', `<p>One reading to a line works best. Any of these is fine:</p><p class="eg">Jan 1: Genesis 1-3; Matthew 1<br>Week 2, Monday: Luke 5:27-39<br>Day 12 Psalms 23, 24<br>1 John 2</p><p>A week’s heading, like “January 10-16”, can stand above its readings. Memory verses are kept with their week: “Memory verse: John 3:16”.</p>`],
+    ['More than one plan', '<p>There’s no limit. Each one keeps its own dates and check marks, and a chapter you read counts in every plan that has it today.</p>'],
+  ];
+  function ownPage(page) {
+    const n = pics.length, q = pics[pic];
+    return page('Your own plan', `<p class="empty" style="margin:10px 0">Bring in a reading plan from your church, a book or a friend. You’ll see every day and can fix anything before it starts.</p>
+      ${view.note ? `<p class="px said" role="status">${esc(view.note)}</p>` : ''}
+      <div class="plc"><label class="chip${n ? '' : ' gold'}" for="pFile">${n ? 'Add more photos' : 'Open a file or photos'}</label><input type="file" id="pFile" class="sr" multiple accept="image/*,.pdf,.docx,.xlsx,.ods,.odt,.csv,.tsv,.txt,.md,application/pdf,text/plain,text/csv"></div>
+      ${n ? `<div class="pics"><div class="sec"><span><b>Photo ${pic + 1} of ${n}</b></span><span><button class="ib" data-act="pic" data-by="-1" aria-label="The photo before"${pic ? '' : ' disabled'}>‹</button><button class="ib" data-act="pic" data-by="1" aria-label="The next photo"${pic < n - 1 ? '' : ' disabled'}>›</button></span></div>
+      <p class="px">Press and hold on a word, drag the ends over one column, and tap Copy. Then tap the button below the photo.</p>
+      ${q.bad ? '<p class="px said">This browser can’t show that photo. Open it in your photo app, copy the words there, and come back.</p>' : `<img src="${q.url}" alt="Photo ${pic + 1} of the plan" draggable="false">`}
+      <div class="plc"><button class="chip gold" data-act="paste">Add what I copied</button><button class="chip" data-act="unpic">Put the photos away</button></div></div>` : ''}
+      <div class="sec"><span><b>The list</b>${n ? ' · each part you add goes at the end' : ' · or paste it here'}</span></div>
+      <textarea class="fin pl" id="pText" placeholder="Jan 1: Genesis 1-2; Matthew 1&#10;Jan 2: Genesis 3-5; Matthew 2" aria-label="Your list of readings" spellcheck="false" autocapitalize="off">${esc(view.text || '')}</textarea>
+      <div class="plc"><button class="chip${(view.text || '').trim() || !n ? ' gold' : ''}" data-act="check">Check it</button></div>
+      <p class="credit">Files and photos are opened right here on your device. They aren’t sent anywhere.</p>
+      <div class="sec"><span><b>How to</b></span></div><div class="how">${HOW.map(([t, h]) => `<details><summary>${t}</summary>${h}</details>`).join('')}</div>`);
+  }
+  // files a person chose: photos are shown to copy from, anything else is read here
+  async function opened(files) {
+    const list = [...files], ph = [], doc = []; if (!list.length) return; const F = await import('./planfile.js').catch(() => null);
+    if (!F) { say('The file reader couldn’t load. Check your connection and try again.'); return; }
+    for (const f of list) (F.isPhoto(f) ? ph : doc).push(f);
+    if (view?.k !== 'own') view = { k: 'own', text: view?.text || '' };
+    if (ph.length) { if (!pics.length) pic = 0; else pic = pics.length; for (const f of ph.slice(0, 30)) pics.push({ url: URL.createObjectURL(f) }); view.note = ''; }
+    if (doc.length) {
+      toast('Reading your file'); const mine = view, parts = [], count = t => P.read(t, { today: now() }).days.reduce((n, d) => n + d.r.length, 0);
+      try { for (const f of doc) parts.push(await F.readPlanFile(f, count)); } catch (e) { if (view === mine) say(e?.say || 'That file couldn’t be opened. Copy the list and paste it here instead.'); return; }
+      if (view !== mine) return;
+      const x = [(mine.text || '').trim(), ...parts].filter(Boolean).join('\n\n');
+      if (!ph.length && !pics.length) { look(P.mend(x), { name: undefined }); if (!view.name) view.name = doc[0].name.replace(/\.[a-z\d]+$/i, '').slice(0, 60); } else mine.text = x;
+    }
+    App.renderSide(); again();
+  }
+  const say = t => { if (view?.k === 'own') { view.note = t; again(); } else toast(t); };
+  async function pasteIn() {
+    let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { /* not allowed here */ }
+    const box = document.querySelector('#pText'); if (view?.k !== 'own' || !box) return;
+    if (!t.trim()) { toast('Press and hold in the box below, then tap Paste'); box.focus(); box.setSelectionRange(box.value.length, box.value.length); return; }
+    if (box.value.includes(t.trim())) { toast('Those words are already in the list'); return; }
+    view.text = (box.value.trim() ? box.value.trimEnd() + '\n\n' : '') + t.trim() + '\n'; const n = P.read(P.mend(view.text), { today: now() }).days.reduce((s, d) => s + d.r.length, 0);
+    again(); toast(n ? `Added. ${n.toLocaleString()} reading${n === 1 ? '' : 's'} so far` : 'Added. No readings found in it yet'); const b = document.querySelector('#pText'); if (b) b.scrollTop = b.scrollHeight;
   }
 
   // the check: every day it understood, every line it couldn't read, every line it set aside
@@ -536,22 +644,24 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const res = P.read(text, { groups: keep.groups, today: now() }), t = now();
     let start = res.kind === 'dates' ? res.days[0].at : res.from ?? t;
     if (res.kind === 'run' && res.from == null) { const w0 = res.days[0]?.wd; if (w0 != null) while (dow(start) !== w0) start++; else if (res.wk !== 127) while (dow(start) !== 1) start++; }
+    if (res.weeks && keep.touchedWk) start = keep.touched ? keep.start : spread(res.weeks, keep.wk)[0];
     view = { k: 'check', text, res, groups: keep.groups, name: keep.name ?? res.title, start: keep.touched ? keep.start : start, wk: keep.touchedWk ? keep.wk : res.wk, touched: keep.touched, touchedWk: keep.touchedWk };
   }
-  const whens = v => v.res.days.map((d, k) => v.res.kind === 'dates' ? d.at + v.start - v.res.days[0].at : v.res.unit === 'week' ? v.start + 7 * k : onDays(v.start, v.wk || 127, k));
+  const base = v => v.res.weeks ? spread(v.res.weeks, v.wk || 127) : v.res.days.map(d => d.at);
+  const whens = v => v.res.days.map((d, k) => v.res.kind === 'dates' ? base(v)[k] + v.start - base(v)[0] : v.res.unit === 'week' ? v.start + 7 * k : onDays(v.start, v.wk || 127, k));
   function checkPage(page) {
     const v = view, r = v.res, n = r.days.length, unit = r.unit === 'week' ? 'week' : 'day';
     if (!n) return page('Check your plan', `<p class="empty">I didn’t find any readings in that list. Each line needs a book and a chapter, like “Genesis 1-3” or “Luke 5:27-39”.</p><button class="chip gold" data-act="edit">Back to the list</button>`);
     const lines = v.text.split(/\r\n|\r|\n/), broken = new Map(), at = whens(v);
     for (const d of r.days) for (const b of d.bad) (broken.get(b.line) || broken.set(b.line, []).get(b.line)).push(b.t && b.t !== d.was ? `“${b.t}”: ${b.why}` : b.why);
-    for (const o of r.out) if (o.bad) (broken.get(o.line) || broken.set(o.line, []).get(o.line)).push('I couldn’t read this memory verse');
+    for (const o of r.out) if (o.bad) (broken.get(o.line) || broken.set(o.line, []).get(o.line)).push(o.why || 'I couldn’t read this memory verse');
     const good = r.days.filter(d => !d.bad.length).length, left = r.out.filter(o => o.kind !== 'heading' && o.kind !== 'memory');
     return page('Check your plan', `<p class="sum"><b>${good.toLocaleString()} ${unit}${good === 1 ? '' : 's'}</b> understood${broken.size ? `, and <b>${broken.size} line${broken.size === 1 ? '' : 's'}</b> to look at` : '. Look them over before you start'}.</p>
-      ${broken.size ? `<div class="sec"><span><b>To look at</b> · nothing here is guessed</span></div>${[...broken].map(([l, why]) => `<form class="fix" data-form="fix" data-line="${l}"><small>Line ${l}. ${esc([...new Set(why)].join('. '))}.</small><div><input class="fin" name="t" value="${esc(lines[l - 1] ?? '')}" aria-label="Line ${l}" spellcheck="false"><button class="chip">Fix</button></div></form>`).join('')}` : ''}
+      ${broken.size ? `<div class="sec"><span><b>To look at</b> · nothing changes unless you say so</span></div>${[...broken].map(([l, why]) => `<form class="fix" data-form="fix" data-line="${l}"><small>Line ${l}. ${esc([...new Set(why)].join('. '))}.</small><div><input class="fin" name="t" value="${esc(lines[l - 1] ?? '')}" aria-label="Line ${l}" spellcheck="false"><button class="chip">Fix</button></div>${(ls => ls.length ? `<div class="mean"><small>Did it mean</small>${ls.map(t => `<button type="button" class="chip" data-act="use" data-l="${l}" data-t="${esc(t)}">${esc(t.replace(/^[\s\-•*·▪–—]+/, ''))}</button>`).join('')}</div>` : '')(P.likely(lines[l - 1] ?? ''))}</form>`).join('')}` : ''}
       ${r.warns.map(w => `<p class="px">${esc(w)}</p>`).join('')}
       <div class="sec"><span><b>Name</b></span></div><input class="fin" id="pName" value="${esc(v.name)}" placeholder="My reading plan" maxlength="60" aria-label="The plan’s name" style="margin-top:0">
       <div class="sec"><span><b>First day</b></span></div><input class="fin" id="pStart" type="date" value="${dayKey(v.start)}" aria-label="First day" style="margin-top:0">
-      ${r.kind === 'run' && r.unit === 'day' ? `<div class="sec"><span><b>Reading days</b></span></div>${week(v.wk)}` : ''}
+      ${(r.kind === 'run' && r.unit === 'day') || r.weeks ? `<div class="sec"><span><b>Reading days</b></span></div>${week(v.wk)}` : ''}
       ${r.canGroup ? `<button class="chip${v.groups ? ' on' : ''}" data-act="groups" aria-pressed="${!!v.groups}" style="margin-top:12px">${v.groups ? 'A blank line starts a new day' : 'Each line is a day'}: tap to change</button>` : ''}
       <div class="plc" style="margin:16px 0 4px"><button class="chip gold" data-act="begin">${broken.size ? 'Start it anyway' : 'Start this plan'}</button><button class="chip" data-act="edit">Edit the list</button></div>
       ${broken.size ? '<p class="px">If you start now, those words stay on their day, marked as not understood.</p>' : ''}
@@ -559,10 +669,10 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
       ${left.length ? `<div class="sec"><span><b>Set aside</b> · titles and notes, not readings</span></div><ul class="all">${left.map(o => `<li><small>Line ${o.line}</small>${esc(o.was)}</li>`).join('')}</ul>` : ''}`);
   }
   function begin() {
-    const v = view, r = v.res, o = (k, x) => x == null || x === '' ? {} : { [k]: x }, dates = r.kind === 'dates';
-    const p = { id: uid(), name: (v.name || '').trim() || 'My reading plan', start: dayKey(v.start), wk: v.wk || 127, ...(r.unit === 'week' ? { unit: 'week' } : {}), ...(dates ? { off: v.start - r.days[0].at } : {}), done: [],
-      days: r.days.map(d => ({ r: d.r, ...o('m', d.m), ...o('w', d.week), ...o('n', d.n), ...o('x', d.bad.map(b => b.t).join('; ')), ...o('t', d.words), ...(dates ? { at: d.at } : {}) })) };
-    S.plans.unshift(p); view = null; save(); refresh(); App.renderSide(); toast(`Started: ${p.name}`);
+    const v = view, r = v.res, o = (k, x) => x == null || x === '' ? {} : { [k]: x }, dates = r.kind === 'dates', at0 = base(v);
+    const p = { id: uid(), name: (v.name || '').trim() || 'My reading plan', start: dayKey(v.start), wk: v.wk || 127, ...(r.unit === 'week' ? { unit: 'week' } : {}), ...(dates ? { off: v.start - at0[0] } : {}), done: [],
+      days: r.days.map((d, k) => ({ r: d.r, ...o('m', d.m), ...o('w', d.week), ...o('n', d.n), ...o('x', d.bad.map(b => b.t).join('; ')), ...o('t', d.words), ...(dates ? { at: at0[k] } : {}) })) };
+    S.plans.unshift(p); view = null; noPics(); save(); refresh(); App.renderSide(); toast(`Started: ${p.name}`);
   }
 
   // ---------- a plan in a link ----------
@@ -659,9 +769,13 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     if (a === 'move') { moveTo(p); delete peek[p.id]; save(); again(); toast('The dates have moved. Pick up where you left off.'); return true; }
     if (a === 'skip') { p.skip = state(p).idx; delete peek[p.id]; save(); refresh(); again(); toast('Here’s today’s reading. The earlier days stay in the plan.'); return true; }
     if (a === 'page') { const g = view.page ?? Math.floor(Math.min(state(p).open, work(p).days.length - 1) / PAGE); view.page = g + +t.dataset.by; again(); return true; }
-    if (a === 'wk') { const q = p || view, w = (q.wk ?? 127) ^ 1 << +t.dataset.w; if (!w) { toast('A plan needs at least one day'); return true; } q.wk = w; if (p) save(); else view.touchedWk = true; again(); return true; }
+    if (a === 'wk') { const q = p || view, w = (q.wk ?? 127) ^ 1 << +t.dataset.w; if (!w) { toast('A plan needs at least one day'); return true; } q.wk = w; if (p) save(); else { view.touchedWk = true; if (view.res?.weeks && !view.touched) view.start = base(view)[0]; } again(); return true; }
     if (a === 'leave') { if (sure) { S.plans = S.plans.filter(q => q !== p); view = null; sure = false; from = null; save(); refresh(); App.renderSide(); } else { sure = true; again(); } return true; }
-    if (a === 'check') { const x = document.querySelector('#pText').value; if (!x.trim()) { toast('Paste your list first'); return true; } if (findCode(x)) { open(x); return true; } look(x); App.renderSide(); return true; }
+    if (a === 'check') { const x = document.querySelector('#pText').value; if (!x.trim()) { toast('Paste your list first'); return true; } if (findCode(x)) { open(x); return true; } look(P.mend(x)); App.renderSide(); return true; }
+    if (a === 'use') { const l = view.text.split(/\r\n|\r|\n/); l[+t.dataset.l - 1] = t.dataset.t; look(l.join('\n'), view); again(); return true; }
+    if (a === 'pic') { pic = Math.max(0, Math.min(pics.length - 1, pic + +t.dataset.by)); again(); return true; }
+    if (a === 'unpic') { noPics(); again(); return true; }
+    if (a === 'paste') { pasteIn(); return true; }
     if (a === 'edit') { view = { k: 'own', text: view.text }; App.renderSide(); return true; }
     if (a === 'groups') { look(view.text, { ...view, groups: !view.groups }); again(); return true; }
     if (a === 'begin') { begin(); return true; }
@@ -671,8 +785,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
   function change(e) {
     const t = e.target, p = view?.k === 'gift' ? view.p : S.plans.find(q => q.id === view?.id);
     if (t.id === 'pFile' && t.files[0]) {
-      const f = t.files[0]; if (f.size > 2e6) { toast('That file is too big for a reading plan'); return; }
-      f.text().then(x => { if (/[\0\ufffd]/.test(x.slice(0, 4000))) { toast('I can only read text and CSV files. From Excel or a PDF, copy the list and paste it here.'); t.value = ''; return; } look(x); if (!view.name) view.name = f.name.replace(/\.[a-z]+$/i, '').slice(0, 60); App.renderSide(); }, () => toast('That file couldn’t be opened'));
+      opened(t.files); t.value = '';
     }
     if (!/^\d{4}-\d\d-\d\d$/.test(t.value || '')) { if (t.id === 'pRename' && p && t.value.trim()) { p.name = t.value.trim(); save(); again(); } return; }
     if (t.id === 'pStart') { view.start = dayNum(t.value); view.touched = true; again(); }
@@ -682,5 +795,5 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const f = e.target.closest('[data-form=fix]'); if (!f) return false;
     const lines = view.text.split(/\r\n|\r|\n/); lines[+f.dataset.line - 1] = f.elements.t.value; look(lines.join('\n'), view); again(); return true;
   }
-  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, open, linkOf, builtIn: Object.keys(PLANS), reset: () => { view = null; peek = {}; from = null; } };
+  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, open, linkOf, builtIn: Object.keys(PLANS), reset: () => { view = null; noPics(); peek = {}; from = null; } };
 }
