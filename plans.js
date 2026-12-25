@@ -42,7 +42,8 @@ export function makePlanReader(B) {
         const tail = more.slice(0, k).join(''), key = (n || '') + (m[2] + tail).toLowerCase().replace(/ /g, '');
         const len = head + tail.length; if (/^[a-z]/i.test(rest().slice(len))) continue;
         if (!k && !n && DOUBT[key]) return { doubt: DOUBT[key], len };
-        const b = B.find(key); if (b >= 0) return { b, len, short: key.length < 3, name: rest().slice(0, len) };
+        if (!k && i && /^[123] +(?:p\b|P\.)/.test(rest())) return { doubt: `${n} Peter, or a page number`, len };
+        const b = B.find(key); if (b >= 0) return { b, len, short: key.length < 3, name: rest().slice(0, len), no: /^\d$/.test(m[1] || '') ? n : 0 };
       }
       return null;
     }
@@ -63,7 +64,8 @@ export function makePlanReader(B) {
     const whyV = (b, c, v) => whyC(b, c) || (v < 1 || v > B.verses(b, c) ? `${nm(b, c)} has ${B.verses(b, c)} verses here` : '');
 
     // the numbers after a book's name; adds one reading. prev: carrying on in the same book after ";"
-    function refs(b, from) {
+    // cont: the chapter the reading before it ended in, when only a number follows, as in "Genesis 1-3; 5"
+    function refs(b, from, cont) {
       const single = B.chapters(b) === 1, parts = []; let c = 0, v = 0, why = '', b2 = b;
       const start = i;
       for (let k = 0; !why; k++) {
@@ -78,6 +80,7 @@ export function makePlanReader(B) {
           if (x.n === c + 1 && v1 <= B.verses(b, c) && !single) { why = `I can’t tell whether ${x.n} is chapter ${x.n} or verse ${x.n}`; break; }
         } else if (single && (x.n > 1 || /^ *(?:-|to\b|through\b|thru\b) *\d/i.test(rest()))) { c1 = 1; v1 = x.n; }
         else { c1 = x.n; v1 = 0; }
+        if (x.n != null && !v1 && (k || cont != null) && (/^ *:(?!\d)/.test(rest()) || (/^ *\) *[a-z]/i.test(rest()) && !boxed()) || (cont != null && /^\. +[a-z]/i.test(rest())))) { why = `I can’t tell whether ${x.n} is a chapter or a number in the list`; break; }
         why = v1 ? whyV(b, c1, v1) : whyC(b, c1); if (why) break;
         const a = v1 ? B.start(b, c1) + v1 - 1 : B.start(b, c1); let z = v1 ? a : last(b, c1); c = c1; v = v1; b2 = b;
         const dash = rest().match(/^ *(?:-+|(?:to|through|thru)\b) */i);
@@ -85,13 +88,15 @@ export function makePlanReader(B) {
           const back = i; i += dash[0].length; let nb = null;
           if (eat(/^end\b(?: of (?:the )?chapter)?/i)) { z = last(b, c1); v = B.verses(b, c1); }
           else if ((nb = bookAt()) && nb.b != null) {            // Genesis 50 - Exodus 2
+            if (nb.no && nb.no >= (v1 || c1) && nb.b - b > 1 && !(v1 && /^ .* $/.test(dash[0]))) { eat(/^[^;,|\t)\]]*/); why = `I can’t tell whether ${nb.no} is where it ends, or part of ${B.names[nb.b]}`; break; }
+            if (cont != null && !k && (c1 <= cont || nb.b - b > 1)) { why = `I can’t tell whether ${c1} is a chapter or a number in the list`; break; }
             i += nb.len; const y = num(nb.b); b2 = nb.b;
             if (nb.b === b && !y) { why = 'the reading has no end'; break; }
             if (y && /^f/.test(y.half)) { why = '“ff” doesn’t say where the reading ends'; break; }
             const c2 = !y ? B.chapters(nb.b) : y.c ?? (B.chapters(nb.b) === 1 && y.n > 1 ? 1 : y.n), v2 = !y ? 0 : y.v ?? (B.chapters(nb.b) === 1 && y.n > 1 ? y.n : 0);
             why = v2 ? whyV(nb.b, c2, v2) : whyC(nb.b, c2); if (why) break;
             z = v2 ? B.start(nb.b, c2) + v2 - 1 : last(nb.b, c2); c = c2; v = v2;
-          } else if (nb?.doubt) { i += nb.len; why = `could be ${nb.doubt}`; break; }
+          } else if (nb?.doubt && !/page/.test(nb.doubt)) { i += nb.len; why = `could be ${nb.doubt}`; break; }
           else {
             const y = num(b);
             if (!y) { i = back; }
@@ -117,15 +122,29 @@ export function makePlanReader(B) {
       if (!why && /^ +\d/.test(rest()) && !bookAt2()) { eat(/^ +[\d:.,-]+/); why = 'I can’t tell how the numbers belong together'; }
       if (why) { eat(/^[\d:.,a-z-]*/i); flag(from, why); return; }
       if (i === start) return false;
-      readings.push(parts); cur = { b: b2 }; return true;
+      readings.push(parts); cur = { b: b2, c }; return true;
     }
+    const boxed = () => /[(\[][^)\]]*$/.test(s.slice(0, i));   // inside brackets
     const bookAt2 = () => { const k = i; eat(/^ +/); const r = bookAt(); i = k; return r; };
 
+    let had = 0, out = 0, box = false;                                    // box: a passage stood in brackets after a reading
     while (i < s.length) {
+      if (readings.length > had) { if (out && boxed()) box = true; had = readings.length; }
+      if (!boxed()) out = had;
       if (eat(/^[ .]+/)) continue;
       const semi = eat(/^(?:[;,/|+&\t()[\]:•·*-]|and\b)+/i);
       if (semi) { fresh = true; if (/[/|+\t()[\]:•·*-]/.test(semi[0])) cur = null; continue; }
-      const from = i, bk = bookAt();
+      const from = i;
+      // "(cf. John 10)" points to a passage; it doesn't set a reading, so it is kept as a note beside the day
+      const see = rest().match(/^(?:cf|cp|compare|see(?: +also)?|also)\b[.:]? */i);
+      if (see && /\d/.test(rest()) && (/^c/i.test(see[0]) || boxed() || (readings.length && /^see/i.test(see[0])))) {
+        const inBox = boxed(), sure = inBox || (/^c/i.test(see[0]) && !/[,&+]|\band\b/i.test(rest().split(';')[0]));
+        eat(inBox ? /^[^)\]]*/ : /^[^;]*/); cur = null; fresh = false;
+        if (sure) words.push(s.slice(from, i).trim()); else bad.push({ t: s.slice(from, i).trim(), why: `“${see[0].trim()}” may only point to a passage, not set a reading` });
+        continue;
+      }
+      if (i && /^[123]\. +[a-z]/i.test(rest()) && bookAt()?.b != null) { eat(/^[^;,|\t)\]]*/); flag(from, `I can’t tell whether “${s[from]}.” is a number in the list or part of the book’s name`); fresh = false; continue; }
+      const bk = bookAt();
       if (bk?.doubt && /^\.? *\d/.test(rest().slice(bk.len))) { i += bk.len; eat(/^\.? *[\d:.,-]+/); flag(from, `could be ${bk.doubt}`); continue; }
       if (bk && bk.b != null) {
         const after = rest().slice(bk.len);
@@ -145,7 +164,7 @@ export function makePlanReader(B) {
       }
       const amt = eat(AMOUNT); if (amt) { words.push(amt[0]); cur = null; fresh = false; continue; }
       if (/^\d/.test(rest())) {
-        if (cur && fresh) { const b = cur.b, r = refs(b, from); fresh = false; if (r === false) { eat(/^\S+/); flag(from, 'I can’t read this'); } continue; }
+        if (cur && fresh) { const b = cur.b, r = refs(b, from, cur.c ?? 0); fresh = false; if (r === false) { eat(/^\S+/); flag(from, 'I can’t read this'); } continue; }
         eat(/^[^\s;,]+/); const w = words.at(-1); if (w && s.slice(0, from).trimEnd().endsWith(w)) { words.pop(); bad.push({ t: `${w} ${s.slice(from, i)}`, why: `I don’t know “${w}”`, none: /^(?:19|20)\d\d\b/.test(s.slice(from, i)) }); } else { flag(from, 'there is no book’s name before the number'); bad.at(-1).none = true; } cur = null; fresh = false; continue;
       }
       const w = eat(/^[^\s;,/|+&\t()[\]:]+/); if (!w) { i++; continue; }
@@ -153,7 +172,7 @@ export function makePlanReader(B) {
       else if (/\d/.test(w[0])) bad.push({ t: w[0], why: 'I can’t read this' }); else words.push(w[0]);
       cur = null; fresh = false;
     }
-    return { readings, words: words.join(' '), bad };
+    return { readings, words: words.join(' '), bad, box };
   }
 
   // ---------- the label at the start of a line: a week, a day, a weekday, a date ----------
@@ -176,7 +195,18 @@ export function makePlanReader(B) {
     }
     h.rest = s; return h;
   }
-  const MEMO = /^(?:(?:scripture|bible) +)?memor(?:y|ize|ise|ization|isation)\b(?: +(?:verse|passage|scripture|text)s?)?(?: +(?:of|for) +the +(?:week|month))?\s*[:\-]?\s*/i;
+const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(?: +(?:verse|passage|scripture|text)s?)?|mem\\b\\.?(?: +verses?)?|mv\\b\\.?)(?: +(?:of|for) +the +(?:week|month))?\\s*[:\\-]?\\s*';
+  const MEMO = new RegExp('^' + MEM, 'i'), MEMIN = new RegExp('(?:[\\s;,|/([:-])(' + MEM + ')', 'i');
+  const MEMLETTER = 'could be a memory verse, or the letter Mem in Psalm 119', letterMem = (word, r) => /^mem\b/i.test(word) && r.length && at(r[0]).b === 18 && at(r[0]).c === 119;
+  // a line's readings, with a memory verse on the same line kept apart: "Psalm 23; memory: John 3:16"
+  function lineOf(t) {
+    const m = t.match(MEMIN); if (!m) return passages(t);
+    const k = m.index + m[0].length, p = passages(t.slice(0, m.index)), q = passages(t.slice(k)), word = m[1].trim(), odd = why => { const a = passages(t); a.bad.push({ t: word, why }); return a; };
+    if (!q.readings.length && !q.bad.length) return q.words || !p.readings.length || /\bps(?:a|alms?)?\.? *119\b/i.test(t) ? passages(t) : odd('I can’t tell which passage is the memory verse');
+    if (q.readings.length && letterMem(word, q.readings[0])) return odd(MEMLETTER);
+    if (q.readings.length === 1 && !q.bad.length) return { ...p, m: q.readings[0], words: [p.words, q.words].filter(Boolean).join(' ') };
+    p.bad.push({ t: t.slice(m.index).replace(/^[\s;,|/([:-]+/, ''), why: 'I can’t tell where the memory verse ends' }); return p;
+  }
   const REST = /^(?:rest|catch[- ]?up|break|review|reflect(?:ion)?|day off|grace|no reading|off)\b/i;
 
   // a table with a column for every day: "Week, Monday, Tuesday, …"
@@ -196,7 +226,7 @@ export function makePlanReader(B) {
       cs.forEach((t, j) => {
         const c = cols[j] || '';
         if (new RegExp(`^(?:${rxWd}|day *\\d+)$`, 'i').test(c)) { if (t) out.push({ ...r, raw: `${c}: ${t}`, cell: true }); }
-        else if (/memor/i.test(c)) { if (t) out.push({ ...r, raw: `Memory verse: ${t}`, cell: true }); }
+        else if (/memor|^(?:mem|mv)\b/i.test(c)) { if (t) out.push({ ...r, raw: `Memory verse: ${t}`, cell: true }); }
         else if (t) lead.push(/^\d+$/.test(t) && /week|wk/i.test(c) ? `Week ${t}` : t);
       });
       if (lead.length) { let at = out.length; while (at > 0 && out[at - 1].cell && out[at - 1].line === r.line) at--; out.splice(at, 0, { ...r, raw: lead.join(' ') }); }
@@ -222,18 +252,25 @@ export function makePlanReader(B) {
     const heads = new Map(full.map(r => [r, head(r.raw, numbered)]));
     const isDay = h => h.n != null || h.no != null || h.wd != null || (h.dt && !h.range);
     for (const h of heads.values()) if (isDay(h) || (h.week != null && h.rest)) styled++;
-    const labelled = styled >= 2 || (styled && full.length <= 2);
+    let labelled = styled >= 2 || (styled && full.length <= 2);
+    if (styled === 1 && !labelled) {                            // "Day 1", with everything it holds on the lines below it
+      const k = full.findIndex(r => isDay(heads.get(r))), h = k >= 0 && heads.get(full[k]), above = full.slice(0, Math.max(k, 0)).some(r => passages(r.raw).readings.length);
+      if (h && !h.rest.trim() && !above) { labelled = true; warns.push('Only one day is marked, so every line under it belongs to that day.'); }
+      else if (h && passages(h.rest).readings.length) warns.push('Only one line has a day on it, so I gave each of the other lines a day of its own.');
+    }
     const put = d => { days.push(d); cur = d; return d; };
-    const fill = (d, p, r) => { d.r.push(...p.readings); if (p.words) d.words = (d.words ? d.words + ' ' : '') + p.words; for (const b of p.bad) d.bad.push({ ...b, line: r.line }); if (!d.lines.includes(r.line)) d.lines.push(r.line); };
+    const fill = (d, p, r) => { d.r.push(...p.readings); if (p.m) d.m = p.m; if (p.words) d.words = (d.words ? d.words + ' ' : '') + p.words; for (const b of p.bad) d.bad.push({ ...b, line: r.line }); if (!d.lines.includes(r.line)) d.lines.push(r.line); };
     const fresh = (h, r) => ({ n: h.n ?? h.no ?? null, week: h.week ?? week, wd: h.wd ?? null, dt: h.dt && !h.range ? h.dt : null, r: [], m: memo, words: '', bad: [], lines: [r.line], was: r.was });
-    let gap = true;
+    let gap = true, boxes = 0;
     for (const r of rows) {
       if (blank(r)) { gap = true; if (groups && !labelled) cur = null; continue; }
       if (r.aside) { out.push(r); continue; }
       const h = heads.get(r); let m;
       if ((m = r.raw.trim().match(MEMO)) || (m = h.rest.match(MEMO))) {
-        const p = passages((m.input).slice(m[0].length)); if (h.week != null && h.week !== week) { week = h.week; cur = null; }
-        if (p.readings.length === 1 && !p.bad.length) {
+        const p = passages((m.input).slice(m[0].length)), letter = p.readings.length && letterMem(m[0], p.readings[0]); if (h.week != null && h.week !== week) { week = h.week; cur = null; }
+        if (isDay(h) && (letter || p.readings.length !== 1 || p.bad.length)) { const d = put(fresh(h, r)); d.r.push(...(letter ? p.readings : [])); d.bad.push({ t: letter ? m[0].trim() : m.input, line: r.line, why: letter ? MEMLETTER : 'I can’t tell where the memory verse ends' }); continue; }
+        if (isDay(h)) cur = null;
+        if (p.readings.length === 1 && !p.bad.length && !letter) {
           memo = p.readings[0]; const wk = week;
           if (wk != null) for (const d of days) if (d.week === wk) d.m = memo;       // the verse belongs to its week, above or below the days
           out.push({ ...r, kind: 'memory', m: memo });
@@ -245,7 +282,8 @@ export function makePlanReader(B) {
       if (h.week != null && h.week !== week) { week = h.week; memo = null; }
       if (h.dt && h.range && !first) first = { ...h.dt, k: days.length };
       if (h.week != null && !isDay(h) && !h.rest) { out.push({ ...r, kind: 'heading' }); cur = null; continue; }
-      const p = passages(h.rest);
+      const p = lineOf(h.rest); if (p.box) boxes++;
+      if (p.m && !p.readings.length && !p.bad.length && !isDay(h)) { memo = p.m; if (week != null) for (const d of days) if (d.week === week) d.m = memo; out.push({ ...r, kind: 'memory', m: memo }); continue; }
       if (h.no != null && h.no <= 3 && /^\d\s+[a-z]/i.test(r.raw.trim()) && B.find(h.no + (h.rest.match(/^[a-z]+/i) || [''])[0].toLowerCase()) >= 0) {
         const d = put(fresh(h, r)); d.bad.push({ t: r.was, line: r.line, why: `I can’t tell whether this is day ${h.no}, or the book ${h.no} ${h.rest.match(/^[a-z]+/i)[0]}` }); continue;
       }
@@ -265,11 +303,12 @@ export function makePlanReader(B) {
       else out.push(r);
       gap = false;
     }
+    if (boxes) warns.push('Passages in brackets are counted as readings. If yours are only notes, take them out and paste the list again.');
     // a line with a label but nothing on it, and nothing below it, is a day without a reading; say so
     for (const d of days) if (!d.r.length && !d.bad.length && d.words && !REST.test(d.words)) d.bad.push({ t: d.was, line: d.lines[0], why: 'I found no reading here' });
 
     // ---------- the calendar ----------
-    const unit = days.length && days.every(d => d.unit === 'week') ? 'week' : 'day'; let kind = 'run', wk = 127;
+    const unit = days.length && days.every(d => d.unit === 'week') ? 'week' : 'day'; let kind = 'run', wk = 127, from = null;
     const nums = days.map(d => d.dt).filter(d => d && d.a != null);
     const dmy = nums.some(d => d.a > 12) && !nums.some(d => d.b > 12);
     for (const d of nums) { d.m = (dmy ? d.b : d.a) - 1; d.d = dmy ? d.a : d.b; }
@@ -278,12 +317,15 @@ export function makePlanReader(B) {
     if (dated.length && dated.length === days.length) {
       for (const d of dated) if (!(d.dt.m >= 0 && d.dt.m < 12 && realDate(d.dt.y ?? 2028, d.dt.m, d.dt.d))) d.bad.push({ t: d.was, line: d.lines[0], why: 'that date doesn’t exist' });
       const place = y0 => { let y = y0, prev = null; return days.map(d => { if (d.dt.y) y = d.dt.y; else if (prev && d.dt.m < prev.m - 6) y++; prev = d.dt; return dayNo(y, d.dt.m, d.dt.d); }); };
+      const lost = at => days.findIndex((d, k) => { const t = new Date(at[k] * 864e5); return t.getUTCMonth() !== d.dt.m || t.getUTCDate() !== d.dt.d; });
       const Y = new Date(today * 864e5).getUTCFullYear(); let best = null;
       for (const y of days[0].dt.y ? [days[0].dt.y] : [Y - 1, Y, Y + 1]) {
         const at = place(y), off = days.filter((d, k) => d.wd != null && new Date(at[k] * 864e5).getUTCDay() !== d.wd).length;
         const score = off * 1e6 + (at.at(-1) < today ? 1e5 : 0) + Math.abs(at[0] - today); if (!best || score < best.score) best = { at, off, score };
       }
-      if (best.at.every((x, k) => !k || x > best.at[k - 1])) { kind = 'dates'; days.forEach((d, k) => { d.at = best.at[k]; }); if (best.off) warns.push(`${best.off} date${best.off > 1 ? 's don’t' : ' doesn’t'} fall on the weekday written beside ${best.off > 1 ? 'them' : 'it'}.`); }
+      const no = lost(best.at);
+      if (no >= 0) { const f = days[no].dt.m === 1 && days[no].dt.d === 29; warns.push(`${f ? `${new Date(best.at[no] * 864e5).getUTCFullYear()} has no February 29` : 'One of the dates doesn’t exist'}, so I left the dates out and the days follow one another. Pick a first day below.`); if (no) from = best.at[0]; }
+      else if (best.at.every((x, k) => !k || x > best.at[k - 1])) { kind = 'dates'; days.forEach((d, k) => { d.at = best.at[k]; }); if (best.off) warns.push(`${best.off} date${best.off > 1 ? 's don’t' : ' doesn’t'} fall on the weekday written beside ${best.off > 1 ? 'them' : 'it'}.`); }
       else warns.push('The dates aren’t in order, so I left them out. Pick a first day below.');
     } else if (dated.length) warns.push('Only some days have dates, so I left the dates out. Pick a first day below.');
     if (kind === 'run' && unit === 'day' && days.length > 1 && days.every(d => d.wd != null)) {
@@ -298,7 +340,7 @@ export function makePlanReader(B) {
       wk = 0; for (let k = 1; k <= each[0]; k++) wk |= 1 << (k % 7);
       warns.push(`There are ${each[0]} readings a week, so I set them from Monday to ${WD[each[0] % 7].replace(/^./, c => c.toUpperCase())}. Change the days below if that’s wrong.`);
     }
-    let from = null;                                            // the first day, if a week's heading gave it: "Week 1, Jan 4-8"
+    // the first day, if a week's heading gave it: "Week 1, Jan 4-8"
     if (kind === 'run' && first && first.k === 0) {
       if (first.a != null) { first.m = first.a - 1; first.d = first.b; }
       const Y = new Date(today * 864e5).getUTCFullYear(), at = (first.y ? [first.y] : [Y - 1, Y, Y + 1]).map(y => dayNo(y, first.m, first.d)).sort((a, b) => Math.abs(a - today) - Math.abs(b - today)); from = at[0];
@@ -379,7 +421,9 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
 
   // ---------- ticking off ----------
   const lit = ci => { readSet.add(ci); S.rc ||= {}; S.rc[ci] = (S.rc[ci] || 0) + 1; };
-  const dim = ci => { S.rc ||= {}; if ((S.rc[ci] = (S.rc[ci] || 1) - 1) <= 0) { delete S.rc[ci]; readSet.delete(ci); } };
+  // a chapter stays read as long as any plan still has it ticked
+  const held = ci => S.plans.some(p => covered(p, ci) || (work(p).byCh.get(ci) || []).some(x => x.full.includes(ci) && p.part?.[x.key]?.includes(ci)));
+  const dim = ci => { S.rc ||= {}; if ((S.rc[ci] = Math.max((S.rc[ci] || 1) - 1, held(ci) ? 1 : 0)) <= 0) { delete S.rc[ci]; readSet.delete(ci); } };
   const dayRead = () => { const d = today(); if (!S.days.includes(d)) S.days.push(d); };
   // is every verse of a chapter inside the readings ticked so far?
   function covered(p, ci) {
@@ -388,9 +432,9 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     let to = C.s; for (const [a, z] of spans.sort((a, b) => a[0] - b[0])) if (a <= to) to = Math.max(to, z + 1); return to >= C.s + C.n;
   }
   function tick(p, x, on) {
-    const was = x.ch.map(ci => covered(p, ci)), set = new Set(p.done); if (set.has(x.key) === on) return;
+    const was = x.ch.map(ci => covered(p, ci)), had = p.part?.[x.key] || [], set = new Set(p.done); if (set.has(x.key) === on) return;
     if (on) set.add(x.key); else set.delete(x.key); p.done = [...set]; if (p.part) delete p.part[x.key];
-    x.ch.forEach((ci, k) => { const whole = x.full.includes(ci), is = covered(p, ci); if (on ? whole || (is && !was[k]) : whole || (was[k] && !is)) (on ? lit : dim)(ci); });
+    x.ch.forEach((ci, k) => { const whole = x.full.includes(ci), is = covered(p, ci); if (on ? (whole && !had.includes(ci)) || (is && !was[k] && !whole) : whole || (was[k] && !is)) (on ? lit : dim)(ci); });
     if (on) dayRead();
   }
   let from = null;                                              // the reading that was opened from a plan, while its chapters are on the page
