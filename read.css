@@ -187,6 +187,9 @@ body:not([data-look=dark]).covered.psearch #results .ri:is(:hover,.on){backgroun
 #rSearch{display:none!important}
 body.covered #rSearch{display:inline-flex!important}
 @media (max-width:1099px){#rFocus{display:none!important}}
+#rBeside{display:none!important}
+@media (min-width:1100px){body.canbeside #rBeside{display:inline-flex!important}}
+#reader #rBeside[aria-pressed=true]{background:var(--press)}
 body.no3d #rFocus,body.no3d #rClose,body.no3d [data-act=lexall]{display:none!important}
 #rMenu{display:none!important}
 body.no3d #rMenu{display:inline-flex!important}

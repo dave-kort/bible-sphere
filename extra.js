@@ -390,7 +390,7 @@ async function startListen(from, opt = {}) {
 }
 // the human readers
 const V = App.voices = initVoices(App, { S, aud, on: {
-  chapter(ci, was) { if (!L) return; L.i = CH[ci].s; $('#plRef').textContent = chRef(ci); $('#plSub').textContent = V.READERS[V.now.k].n; shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, open: document.body.classList.contains('reading') }); },
+  chapter(ci, was) { if (!L) return; App.emit('hearing', ci); L.i = CH[ci].s; $('#plRef').textContent = chRef(ci); $('#plSub').textContent = V.READERS[V.now.k].n; shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, open: document.body.classList.contains('reading') }); },
   verse(i) { if (!L) return; L.i = i; $('#plRef').textContent = ref(i); App.page.speak(i); if (App.sel >= 0) App.select(i, { quiet: true, open: document.body.classList.contains('reading') }); },
   done(ci) { markRead(ci, true); },
   pause(p) { if (L) { L.paused = p; shown(); } },
@@ -564,6 +564,7 @@ App.SIDES.settings = {
       <div class="sec"><span><b>The sphere</b></span></div>
       ${sw('arcs', p.arcs !== false, 'Cross-reference arcs')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
 ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Haptics', 'A soft tap when you land on a verse or pass into a new book')}
+      ${App.beside ? `<button class="li" data-act="beside" aria-pressed="${App.beside.open}"><span>${App.beside.open ? 'Close the sphere’s own window' : 'Sphere on a second screen'}<span class="sub">In its own window, turning to the verse you’re reading</span></span><small>${App.beside.open ? '✓' : '›'}</small></button>` : ''}
       <div class="sec"><span><b>Sound</b></span></div>
       ${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
       <div class="sec"><span><b>Listening</b></span></div>
@@ -583,6 +584,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
     if (a) App.resetView();
     if (e.target.closest('[data-act=backup]')) backup.open();
     if (e.target.closest('[data-act=home]')) kept.open();
+    if (e.target.closest('[data-act=beside]')) App.beside.start();
   },
   change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
 };
@@ -594,7 +596,7 @@ App.on('land', () => buzz());
 App.on('crossBook', () => { if (S.prefs.haptics === false) return; try { if (navigator.vibrate) navigator.vibrate(6); else hapEl.click(); } catch (e) {} });
 App.on('userSelect', () => buzz());
 const backup = App.backup = initBackup(App, { S, readSet, save, today, uid, plans, redo: () => { conView = null; conConfirm = false; plans.reset(); applyPrefs(); refreshRead(); App.page.redraw(); } });
-const kept = App.keep = initKeep(App, { S, save }); setTimeout(kept.start, 4000);
+const kept = App.keep = initKeep(App, { S, save }); if (!App.solo) setTimeout(kept.start, 4000);
 // verse of the day: the same verse all day, a new one tomorrow
 const VOTD = ['Genesis 1:1', 'Genesis 28:15', 'Exodus 14:14', 'Numbers 6:24', 'Deuteronomy 31:6', 'Joshua 1:9', 'Ruth 1:16', '1 Samuel 16:7', '2 Samuel 22:31', '1 Kings 8:56', '1 Chronicles 16:34', '2 Chronicles 7:14', 'Nehemiah 8:10', 'Job 19:25', 'Psalms 1:3', 'Psalms 16:11', 'Psalms 23:1', 'Psalms 27:1', 'Psalms 34:8', 'Psalms 37:4', 'Psalms 46:10', 'Psalms 51:10', 'Psalms 90:12', 'Psalms 103:12', 'Psalms 118:24', 'Psalms 119:105', 'Psalms 121:1', 'Psalms 139:14', 'Proverbs 3:5', 'Proverbs 16:3', 'Proverbs 18:10', 'Ecclesiastes 3:1', 'Isaiah 9:6', 'Isaiah 26:3', 'Isaiah 40:31', 'Isaiah 41:10', 'Isaiah 53:5', 'Jeremiah 29:11', 'Lamentations 3:22', 'Micah 6:8', 'Habakkuk 3:19', 'Zephaniah 3:17', 'Matthew 5:14', 'Matthew 6:33', 'Matthew 11:28', 'Matthew 28:20', 'Mark 10:27', 'Luke 1:37', 'Luke 6:31', 'John 1:5', 'John 3:16', 'John 8:12', 'John 11:25', 'John 14:6', 'John 14:27', 'John 15:5', 'John 16:33', 'Acts 1:8', 'Romans 5:8', 'Romans 8:28', 'Romans 8:38', 'Romans 12:2', 'Romans 15:13', '1 Corinthians 13:4', '1 Corinthians 16:14', '2 Corinthians 5:17', '2 Corinthians 12:9', 'Galatians 2:20', 'Galatians 5:22', 'Ephesians 2:8', 'Ephesians 3:20', 'Philippians 4:6', 'Philippians 4:13', 'Colossians 3:23', '1 Thessalonians 5:16', '2 Timothy 1:7', 'Hebrews 11:1', 'Hebrews 12:1', 'Hebrews 13:8', 'James 1:5', '1 Peter 5:7', '1 John 1:9', '1 John 4:19', 'Revelation 3:20', 'Revelation 21:4', 'Revelation 22:21'];
 function verseOfDay() {
@@ -602,11 +604,11 @@ function verseOfDay() {
   return list.length ? list[dayNum(today()) % list.length] : -1;
 }
 App.verseOfDay = verseOfDay;
-if (S.prefs.votd !== false && !location.hash) setTimeout(() => {
+if (S.prefs.votd !== false && !location.hash && !App.solo) setTimeout(() => {
   const i = verseOfDay(); if (i < 0 || App.sel >= 0 || App.speaking) return;
   App.select(i, { open: false, dist: 1.62, dur: 3600 });
   setTimeout(() => { if (App.sel === i) App.showCaption(`Verse of the day · ${ref(i)}`, T[i], bColor(vb[i]), 10000); }, 3500);
 }, 4600);
 refreshSaved();
-App.extra = { S, PLANS, startListen, stopListen };
+App.extra = { S, PLANS, startListen, stopListen, refresh() { applyPrefs(); refreshSaved(); refreshRead(); } };
 }

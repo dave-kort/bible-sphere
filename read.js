@@ -313,6 +313,6 @@ export function makePage(App, api) {
   let mine = {}; try { mine = JSON.parse(localStorage.getItem('bsb-sphere-v2') || '{}')?.prefs || {}; } catch (e) {}
   apply(mine); cover();
   return App.page = { show, opened, cover, covers: pageCovers, study, apply, resize, unpick, goTo, last, layoutOf,
-    speak: i => { speakAt = i; marks(); }, redraw: () => { if (shown >= 0) { const l = layouts.get(CH[shown].b); draw(shown, l && !l.then ? l : null); } },
+    speak: i => { speakAt = i; marks(); App.emit('speak', i); }, redraw: () => { if (shown >= 0) { const l = layouts.get(CH[shown].b); draw(shown, l && !l.then ? l : null); } },
     get picked() { return picked; }, get shown() { return shown; } };
 }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeRefParser } from './refs.js';
 import { makePage } from './read.js';
+import { SOLO, initBeside } from './beside.js';               // two screens: SOLO is the window that shows only the sphere
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +29,7 @@ const fmtYear = y => y <= 0 ? `${1 - y} BC` : `AD ${y}`;
 const fmtSpan = (a, z) => a === z ? fmtYear(a) : z <= 0 ? `${1 - a} to ${1 - z} BC` : `AD ${a} to ${z}`;
 
 // ---------- events ----------
-const App = window.App = { L: {}, on(e, f) { (this.L[e] ||= []).push(f); }, emit(e, a) { for (const f of this.L[e] || []) try { f(a); } catch (err) { console.error(err); } } };
+const App = window.App = { solo: SOLO, L: {}, on(e, f) { (this.L[e] ||= []).push(f); }, emit(e, a) { for (const f of this.L[e] || []) try { f(a); } catch (err) { console.error(err); } } };
 
 // ---------- loading ----------
 const SIZES = { 'bsb.json': 3952514, 'xref.json': 1874706, 'quotes.json': 8780, 'chron.json': 16924, 'titles.json': 6487 };
@@ -764,6 +765,7 @@ function select(i, opt = {}) {
   const prev = sel, chChanged = sel < 0 || chOf[sel] !== chOf[i];
   sel = i; App.sel = i; readAt = -1;
   applyHi(); buildSel(); chLine.visible = layout !== 'theme'; selMat.uniforms.uOp.value = 1;
+  if (opt.soft) tubeMat.uniforms.uOp.value = 0;              // its beams come up gently
   if (opt.fly !== false) flyVerse(i, opt.dist, opt.dur);
   if (opt.open !== false) openReader(true);
   renderReader(chChanged, opt);
@@ -869,9 +871,10 @@ rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scriptur
 let xAll = false, origOn = true, lexOpen = null;
 try { origOn = localStorage.getItem('bsb-orig') !== '0'; } catch (e) {}
 function openReader(on) {
-  if (!on && App.no3d) return;                                 // with 3D off the page is home
+  if (SOLO || (!on && App.no3d)) return;                       // with 3D off the page is home
   const was = document.body.classList.contains('reading');
   document.body.classList.toggle('reading', on); if (!on) document.body.classList.remove('focusread', 'study');
+  if (on && !was) App.beside?.fill();
   if (was !== on) page.opened(on);
 }
 App.openReader = openReader;
@@ -885,7 +888,7 @@ function jump(i, opt = {}) {
   select(i, opt); showBack();
 }
 function renderReader(chChanged, opt) {
-  if (sel < 0) return;
+  if (sel < 0 || SOLO) return;
   $('#reader').style.setProperty('--c', bColor(vb[sel]));
   page.show(sel, { fresh: chChanged, quiet: opt.quiet, pick: opt.pick ?? !(chChanged && sel === CH[chOf[sel]].s) });
 }
@@ -982,12 +985,12 @@ let readQ = 0;
 rBody.addEventListener('scroll', () => {
   if (readQ || performance.now() - userScroll > 1200 || App.speaking || ride) return;
   readQ = requestAnimationFrame(() => {
-    readQ = 0; const pr = rBody.getBoundingClientRect(), line = pr.top + pr.height * 0.3;
+    readQ = 0; const pr = rBody.getBoundingClientRect(), line = pr.top + pr.height * (App.beside?.line(rBody) ?? 0.3);
     let best = null;
     for (const p of $('#rChap').querySelectorAll('.v')) { const r = p.getBoundingClientRect(); if (r.bottom >= line) { if (r.top <= line + 60) best = p; break; } }
     const k = best ? +best.dataset.i : -1;
     if (k === readAt) return;
-    readAt = k; applyHi(); if (k < 0) return;
+    readAt = k; applyHi(); if (k < 0) return; App.emit('readAt', k);
     try { localStorage.setItem('bsb-place', k); } catch (e) {}
     if (page.covers()) return;
     clearTimeout(followT); followT = setTimeout(() => { if (readAt === k && !ride && !morph) flyVerse(k, Math.max(Math.min(cam.dist, 1.9), 1.5), 1100); }, 160);
@@ -1678,6 +1681,7 @@ if (location.hash && (history.state?.own || navigator.standalone || matchMedia('
 try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, changed: () => { vGeo.attributes.aColor.needsUpdate = true; } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
 try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
+try { initBeside(App); } catch (e) { console.error('two screens failed', e); }
 if (location.hash) fromHash();   // a shared link opens its verse at once
-if (App.no3d && sel < 0) App.readNow();
+if (App.no3d && sel < 0 && !SOLO) App.readNow();
 }
