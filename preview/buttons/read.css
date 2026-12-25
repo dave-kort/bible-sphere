@@ -33,7 +33,8 @@ body.study #study{width:var(--stw);visibility:visible;border-left:1px solid var(
 /* on is always a solid button, off never is, in every look: Listen, Read, Study, Fill the screen, the second screen */
 #reader .k:is([aria-pressed=true],.hot),#reader :is(#rStudy,#vStudy)[aria-expanded=true]{background:var(--ac);color:var(--on)}
 #reader .k[aria-expanded=true]:not(#rStudy,#vStudy){box-shadow:inset 0 0 0 1.5px var(--ac)}
-#rRead{min-width:128px!important}
+#reader #rRead{min-width:122px}
+@media (max-width:350px){#reader .bar2 .k{padding:0 5px}#reader #rRead{min-width:0}}
 #rRead[aria-pressed=false]::before{content:"";width:15px;height:15px;border-radius:50%;border:1.7px solid currentColor;flex:none}
 #rListen.hot svg{display:none}
 #rListen.hot::before{content:"";width:12px;height:12px;margin:0 4px;border-radius:2px;background:currentColor;flex:none}   /* a square: press to stop */
