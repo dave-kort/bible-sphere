@@ -1,5 +1,5 @@
 {
-"v": "ab9b5d10a6a95bfb",
+"v": "5343807a5e8c426a",
 "files": {
 "./": "7cd23433a7fa92f6f7c36b51f3cf127f",
 "app.js": "0093db1dbc586d3bf6a2020a06276218",
@@ -96,6 +96,7 @@
 "layout/b64.json": "62b223654245cfab209b674a9fd93b23",
 "layout/b65.json": "09fbca4405e6462da7c61f9e59377e3b",
 "manifest.webmanifest": "7e7bda9cfda40c6d9dd185f109d23b10",
+"many.html": "ca58a306efcbc87e7266e88f3b1133d1",
 "opening.json": "b847a0903a80aa0de05c8ff4d2857793",
 "people.json": "db17f62f89b62a82c3d3a64313792c0d",
 "places.json": "3c2452a1501bc9ebd735088d35a6da68",
@@ -128,7 +129,7 @@
 "try/sample.jpg": "3a631ded33b8facf04945d3b431f9cc2",
 "try/sample.pdf": "a75e7e968d8410058dad9c36248d4ffd",
 "try/sample.xlsx": "9b3038b23c0c9976a355977334e663c6",
-"upload.html": "cc34aa10d2b5c82b73e8bfa4847efef7",
+"upload.html": "bc8f5b5581c7207005ddd50394c18dc7",
 "voices.js": "9cc0e99b584520b3f3ff49e913e17c0f",
 "words.js": "55b30e0e23e8f3295c00dfdf9060dbf3",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
