@@ -1,5 +1,5 @@
 {
-"v": "e37ee537e028df2d",
+"v": "f48528c0e33b1c8f",
 "files": {
 "./": "c6e6327bd71aeeccd570a1cf65ad1177",
 "app.js": "d1fa06495c464c0705bbdc966945f43a",
@@ -8,7 +8,7 @@
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "3284fe01dcc02af0143928c0f8326ee4",
 "events.json": "3c9c03bdf0bc98485d700db5d5682ee6",
-"extra.js": "8d6dde39b99ac651e4f11a22a0ddc773",
+"extra.js": "35ac47adb12106c68d492807dd1c64f3",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
 "fonts/cormorant-500.woff2": "8197bf53615ddc8c423f444c7f0eec63",
 "fonts/cormorant-600.woff2": "ae062b6d5ae308e7edf61b28b07b9984",
@@ -100,10 +100,11 @@
 "places.json": "3c2452a1501bc9ebd735088d35a6da68",
 "planfile.js": "e89616de4dc8ad1ebdb6f523addcb6aa",
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
-"plans.js": "74e0a6a30843a997cf06a5920fe7c883",
+"plans.js": "9375df7b077ac3255dac67894a63781b",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
 "read.css": "c099b716a195513f5efb3452fe9a1cc6",
 "read.js": "c3171b78571d5fbe86a13df5fd5008a0",
+"readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "fe579ab3efe91d2ee0b5fe0935e355f6",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
 "themes.js": "e23f04afa3625ae16d028ed74a9be494",
