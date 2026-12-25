@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { makeRefParser } from './refs.js';
 import { makePage } from './read.js';
 import { SOLO, initBeside } from './beside.js';               // two screens: SOLO is the window that shows only the sphere
+import { makeWords } from './words.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -867,9 +868,8 @@ showSpread();
 
 // ---------- reader ----------
 const rBody = $('#rBody');
-rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew and Greek: STEPBible.org TAHOT/TAGNT (CC BY). Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording. Topics: The New Topical Text Book, 1897; headings after William Evans, sorted by us.</p>`;
-let xAll = false, origOn = true, lexOpen = null;
-try { origOn = localStorage.getItem('bsb-orig') !== '0'; } catch (e) {}
+rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew, Greek and grammar: Berean Bible translation tables, public domain. Word meanings and dictionary: STEPBible.org (CC BY). Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording. Topics: The New Topical Text Book, 1897; headings after William Evans, sorted by us.</p>`;
+let xAll = false;
 function openReader(on) {
   if (SOLO || (!on && App.no3d)) return;                       // with 3D off the page is home
   const was = document.body.classList.contains('reading');
@@ -900,67 +900,25 @@ function renderTop() {
   let qb = '';
   if (quoteOf.has(i)) qb += `<div class="qbox"><div class="k">Quotes the Old Testament</div>${quoteOf.get(i).map(([ot, sp]) => `<button data-i="${ot}"><b>${esc(refR(ot, sp))}</b>${esc(clip(T[ot], 170))}</button>`).join('')}</div>`;
   if (quotedBy.has(i)) qb += `<div class="qbox"><div class="k">Quoted in the New Testament</div>${quotedBy.get(i).map(nt => `<button data-i="${nt}"><b>${esc(ref(nt))}</b>${esc(clip(T[nt], 170))}</button>`).join('')}</div>`;
-  const lang = vb[i] < 39 ? 'Hebrew' : 'Greek';
-  $('#rTop').innerHTML = `<div class="card" style="--c:${gcol}"><q>${T[i] ? esc(T[i]) : '<span class="omit">This verse is not part of the BSB text; it is absent from the earliest manuscripts.</span>'}</q>
+  $('#rTop').innerHTML = `<div class="card" style="--c:${gcol}">${words.verse(i)}
     <div class="meta"><span>${esc(ref(i))} · BSB</span><span class="acts">${App.cardActions ? App.cardActions(i) : ''}<button class="chip" data-act="copy">Copy</button></span></div>
     <div id="rCardX">${App.cardExtra ? App.cardExtra(i) : ''}</div></div>
+    ${words.section()}
     ${App.tagsHtml ? App.tagsHtml(i) : ''}${App.topicsHtml ? App.topicsHtml(i) : ''}
     ${qb}
-    <div class="sec"><span><b>${lang}</b> · the words behind the English${lang === 'Hebrew' ? ', read right to left' : ''}</span><button class="xmore" data-act="orig">${origOn ? 'Hide' : 'Show'}</button></div>
-    <div id="rOrig">${origOn ? '<div class="empty">Loading the ' + lang + '…</div>' : ''}</div><div id="rLex"></div>
     ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>${page.covers() ? 'tap one to open it' : 'tap one to ride its beam'}</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
-  lexOpen = null;
-  if (origOn) renderOrig(i);
+  words.fill(i); words.moved();
 }
-// original languages
-const origCache = new Map();
-let LEX = null, CONC = null, lexLoading = null;
-async function bookOrig(b) {
-  if (!origCache.has(b)) origCache.set(b, load(`orig/b${String(b).padStart(2, '0')}.json`).catch(e => { origCache.delete(b); throw e; }));
-  return origCache.get(b);
-}
-async function renderOrig(i) {
-  const box = () => $('#rOrig');
-  try {
-    const arr = await bookOrig(vb[i]);
-    if (sel !== i || !box()) return;
-    const ws = arr[i - bookFirst[vb[i]]] || [];
-    if (!ws.length) { box().innerHTML = '<div class="empty">No original-language words are recorded for this verse.</div>'; return; }
-    box().innerHTML = `<div class="orig${vb[i] < 39 ? ' rtl' : ''}">${ws.map(([s, x, gl, li], k) => `<button class="ow" data-w="${k}" data-lx="${li}" title="Tap for meaning and every verse that uses it"><span class="s" lang="${vb[i] < 39 ? 'he' : 'grc'}">${esc(s)}</span><span class="x">${esc(x.replace(/[᾽᾿]/g, '’'))}</span><span class="g">${esc(gl)}</span></button>`).join('')}</div>`;
-  } catch (e) { if (box()) box().innerHTML = '<div class="empty">The original-language text could not be loaded.</div>'; }
-}
-async function loadLex() {
-  if (LEX) return;
-  if (!lexLoading) lexLoading = Promise.all([load('orig/lex.json'), load('orig/conc.json')]).then(([l, c]) => { LEX = l; CONC = c.map(d => { let p = 0; return d.map(x => (p += x)); }); });
-  return lexLoading;
-}
-async function openLex(li, btn) {
-  const lx = $('#rLex');
-  document.querySelectorAll('.ow.on').forEach(b => b.classList.remove('on'));
-  if (lexOpen === li) { lexOpen = null; lx.innerHTML = ''; return; }
-  lexOpen = li; btn && btn.classList.add('on');
-  if (!LEX) { lx.innerHTML = '<div class="lex"><p>Opening the lexicon…</p></div>'; try { await loadLex(); } catch (e) { lx.innerHTML = '<div class="lex"><p>The lexicon could not be loaded.</p></div>'; return; } }
-  if (lexOpen !== li) return;
-  const [id, lemma, tr, gl, pos, def, n] = LEX[li];
-  const heb = id[0] === 'H';
-  lx.innerHTML = `<div class="lex"><h4 lang="${heb ? 'he' : 'grc'}">${esc(lemma)}</h4><div class="lm">${esc(tr)} · ${esc(gl)} · ${esc(pos.replace(/^[GH]:/, ''))} · Strong’s ${esc(id)}</div>${def ? `<p>${esc(def.replace(/_{2,}/g, ' '))}</p>` : ''}<button class="chip gold" data-act="lexall" data-lx="${li}">Light up all ${CONC[li].length.toLocaleString()} verses</button></div>`;
-}
-function lexFocus(li) {
-  const [id, lemma, tr, gl] = LEX[li];
-  setFocus({ key: 'word', set: CONC[li], label: `<b>${esc(lemma)}</b> ${esc(tr)} “${esc(gl)}” · ${CONC[li].length.toLocaleString()} verses` });
-  if (page.covers()) openReader(false);
-}
+// the Hebrew and Greek behind the words
+const words = App.words = makeWords(App, { setFocus, openReader, page });
 $('#reader').addEventListener('click', async e => {
   const act = e.target.closest('[data-act]');
   if (act) {
     const a = act.dataset.act;
     if (a === 'xall') { xAll = true; renderTop(); return; }
-    if (a === 'orig') { origOn = !origOn; try { localStorage.setItem('bsb-orig', origOn ? '1' : '0'); } catch (err) {} renderTop(); return; }
-    if (a === 'lexall') { lexFocus(+act.dataset.lx); return; }
     if (a === 'copy') { try { await navigator.clipboard.writeText(`“${T[sel]}” — ${ref(sel)} (BSB)`); toast('Copied ' + ref(sel)); } catch (err) { toast('Copy is blocked here'); } return; }
     App.emit('action', { a, el: act, i: sel, e }); return;
   }
-  const w = e.target.closest('.ow'); if (w) { const li = +w.dataset.lx; if (li >= 0) openLex(li, w); return; }
   const tg = e.target.closest('[data-person],[data-place]');
   if (tg) { App.emit(tg.dataset.person ? 'openPerson' : 'openPlace', +(tg.dataset.person ?? tg.dataset.place)); return; }
   if (e.target.closest('textarea,input,form')) return;
