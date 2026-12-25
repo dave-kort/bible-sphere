@@ -75,7 +75,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
     $('#wOwn').innerHTML = `<div class="orig${vb[v] < 39 ? ' rtl' : ''}">${ws.map(([w, k]) => `<button class="ow" data-k="${k}"><span class="s" lang="${lang(v)}">${esc(w[0])}</span><span class="x">${say(w[1])}</span><span class="g">${w[8] >= 0 && st[w[8]] ? esc(st[w[8]][2]) : '<i>not matched</i>'}</span></button>`).join('')}</div><p class="wn">${vb[v] < 39 ? 'Read from right to left. ' : ''}Under each word: how it sounds, then a word for word sense from STEPBible.</p>`;
     mark();
   }
-  function mark() { document.querySelectorAll('#rTop .w,#wOwn .ow').forEach(b => { const on = +b.dataset.k === at; b.classList.toggle('on', on); if (b.classList.contains('w')) b.setAttribute('aria-pressed', on); }); }
+  function mark() { document.querySelectorAll('#rTop .w,#wOwn .ow').forEach(b => { const on = +b.dataset.k === at; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 
   // ----- one word: meaning first, then how the BSB puts it, then the rest for whoever wants it
   async function open(k) {

@@ -74,7 +74,7 @@ export function makePage(App, api) {
     const on = pageCovers(); body.classList.toggle('covered', on);
     for (const s of ['#stage', '#dock', '#labels', '#cosmos', '#top .brand']) { const el = $(s); if (el) el.inert = on; }
     const top = $('#top'); if (top) top.inert = on && !body.classList.contains('psearch');
-    rd.inert = !body.classList.contains('reading');
+    rd.inert = !body.classList.contains('reading'); $('#rSearch').setAttribute('aria-expanded', body.classList.contains('psearch'));
     setBar();
   }
   function setBar() {                                             // the phone's status bar takes the page's color
@@ -150,13 +150,15 @@ export function makePage(App, api) {
 
   // ----- opening and closing
   function opened(on) {
-    cover();
+    cover(); $('#bRead').classList.toggle('hot', on); $('#bRead').setAttribute('aria-pressed', on);
     if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study) study(true); }
     else { closeSheet(); unpick(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
   }
   App.readNow = () => { api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
-  $('#bRead').onclick = App.readNow;
+  $('#bRead').onclick = () => body.classList.contains('reading') ? $('#rClose').click() : App.readNow();       // like Books beside it: press again to close
   const turn = d => { const ci = App.nextCh(shown, d); if (ci < 0) return; App.emit('userSelect'); api.select(CH[ci].s); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+  // Listen lights up while something is being read aloud (extra.js); a screen reader hears it too
+  for (const b of [$('#bListen'), $('#rListen')]) { const say = () => b.setAttribute('aria-pressed', b.classList.contains('hot')); say(); new window.MutationObserver(say).observe(b, { attributes: true, attributeFilter: ['class'] }); }
   $('#rPrev').onclick = () => turn(-1); $('#rNext').onclick = () => turn(1);
 
   // ----- study panel
@@ -176,7 +178,7 @@ export function makePage(App, api) {
     if (wide()) App.setPref?.('study', on);
   }
   $('#rStudy').onclick = () => study(!body.classList.contains('study'));
-  $('#vStudy').onclick = () => study(true);
+  $('#vStudy').onclick = () => study(!body.classList.contains('study'));
   $('#stX').onclick = () => { study(false); (verseEl(App.sel)?.querySelector('.n') || $('#rStudy')).focus({ preventScroll: true }); };
   $('#study').inert = true;
 

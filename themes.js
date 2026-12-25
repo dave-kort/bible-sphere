@@ -10,7 +10,7 @@ const CSS = `
 .tops .tag{height:auto;min-height:38px;padding:5px 12px;text-align:left}
 .own{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mute);white-space:nowrap}
 .tv{display:block;width:calc(100% + 20px);margin:0 -10px;padding:9px 10px;border-radius:10px;text-align:left;font:500 17px/1.45 var(--serif);color:#e6dfcf}
-.tv:hover{background:rgba(255,255,255,.06)}
+@media (hover:hover) and (pointer:fine){.tv:hover{background:rgba(255,255,255,.06)}}
 .tv .rf{display:block;margin-bottom:2px;font:600 13px/1.3 var(--sans)}`;
 const BOOK = 'The New Topical Text Book (1897)';
 
@@ -105,7 +105,7 @@ export function init(App, { load, labels }) {
       const t = M.topics[topic], v = V[topic], some = all ? v : v.slice(0, 40), on = App.focus?.key === 'topic';
       return { grp: esc(M.names[t.h]), title: t.t, tabs: TABS, back: () => { topic = -1; App.clearFocus('topic'); App.renderSide(); },
         html: `<div class="prof"><div class="lm">${num(v.length, 'verse')}${own(t.h)}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"><button class="chip${on ? '' : ' gold'}" data-act="tlight">${on ? 'Put the lights out' : 'Light them on the sphere'}</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"><button class="chip${on ? ' on' : ''}" data-act="tlight">${on ? 'Put the lights out' : 'Light them on the sphere'}</button></div>
           ${some.map(i => `<button class="tv" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</button>`).join('')}
           ${some.length < v.length ? `<button class="xmore" data-act="tall">Show all ${v.length.toLocaleString()}</button>` : ''}${credit()}</div>` };
     }
@@ -118,7 +118,7 @@ export function init(App, { load, labels }) {
     return { grp: 'Explore', title: 'Topics', tabs: TABS, after,
       html: `${find}<div class="sec"><span><b>Bible doctrine</b> · William Evans’s ten headings</span></div>${heads(false)}
         <div class="sec"><span><b>Everything else</b> · four shelves of our own</span></div>${heads(true)}
-        <div class="sec"><span><b>Not in the topic book</b></span></div><p class="empty" style="margin-top:0">${num(unlisted.length, 'verse')} appear under no topic. On the sphere they keep a region of their own, dimmed.</p><button class="chip" data-act="tnone">${App.focus?.key === 'untopic' ? 'Put the lights out' : 'Light them on the sphere'}</button>${credit()}` };
+        <div class="sec"><span><b>Not in the topic book</b></span></div><p class="empty" style="margin-top:0">${num(unlisted.length, 'verse')} appear under no topic. On the sphere they keep a region of their own, dimmed.</p><button class="chip${App.focus?.key === 'untopic' ? ' on' : ''}" data-act="tnone">${App.focus?.key === 'untopic' ? 'Put the lights out' : 'Light them on the sphere'}</button>${credit()}` };
   }
   function wrap() {                                                       // Explore belongs to extra.js; this adds one tab to it
     const X = App.SIDES.explore, was = { ...X };
@@ -134,7 +134,7 @@ export function init(App, { load, labels }) {
       else if (i) { App.emit('userSelect'); App.select(+i.dataset.i); }
     };
     X.input = e => { if (e.target.id === 'tf') { filter = e.target.value.trim().toLowerCase(); App.renderSide({ focusInput: true }); } else was.input(e); };
-    App.on('focusCleared', k => { if (tab === 'topics' && App.sideName === 'explore' && (k === 'topic' || k === 'untopic')) App.renderSide({ keepScroll: true }); });
+    App.on('focusChanged', ({ key: k, was }) => { if (tab === 'topics' && App.sideName === 'explore' && [k, was].some(x => x === 'topic' || x === 'untopic') && document.activeElement?.id !== 'tf') App.renderSide({ keepScroll: true }); });
   }
   return { ready, wrap };
 }

@@ -56,7 +56,7 @@ async function flush() {
 function refreshRead() {
   App.setReadChapters(readSet, ci => Math.min(1, 0.2 + 0.2 * (((S.rc || {})[ci] || 1) - 1)));
   const b = $('#rRead');
-  if (App.sel >= 0) { const on = isRead(chOf[App.sel]); b.classList.toggle('gold', on); b.textContent = on ? '✓ Read' : '✓ Mark read'; b.setAttribute('aria-pressed', on); }
+  if (App.sel >= 0) { const on = isRead(chOf[App.sel]); b.textContent = on ? '✓ Read' : 'Mark read'; b.title = on ? 'Read. Press to take the mark off' : 'Mark this chapter as read'; b.setAttribute('aria-pressed', on); }
   App.plans?.foot();
 }
 // A plan counts what you read since you started it; plans.js keeps the check marks.
@@ -67,7 +67,7 @@ function markRead(ci, on = true) {
   if (App.sideName === 'mine' || App.sideName === 'books') App.renderSide({ keepScroll: true });
   return name;
 }
-$('#rRead').onclick = () => { if (App.sel < 0) return; const ci = chOf[App.sel], on = !isRead(ci), name = markRead(ci, on); if (on) { chime(76, 0.06); toast(`${name} marked as read`); } };
+$('#rRead').onclick = () => { if (App.sel < 0) return; const ci = chOf[App.sel], on = !isRead(ci), name = markRead(ci, on); if (on) chime(76, 0.06); toast(on ? `${name} marked as read` : `${name} is no longer marked as read`); };
 App.on('select', () => refreshRead());
 const streak = () => { const set = new Set(S.days); let n = 0, d = dayNum(today()); if (!set.has(today())) d--; while (set.has(dayKey(d))) { n++; d--; } return n; };
 
@@ -101,7 +101,7 @@ let saveOpen = false, noteOpen = false;
 App.cardActions = i => { const n = S.cons.filter(c => c.v.includes(i)).length; return `<button class="chip${n ? ' on' : ''}" data-act="save" aria-expanded="${saveOpen}">${n ? '★ Saved' : '☆ Save'}</button><button class="chip${S.notes[i] ? ' on' : ''}" data-act="note">✎ Note</button>`; };
 App.cardExtra = i => {
   let h = '';
-  if (saveOpen) h += `<div class="savebox"><div style="font-size:13px;color:var(--mute)">Add ${esc(ref(i))} to a constellation</div><div class="lst">${S.cons.map(c => `<button class="chip${c.v.includes(i) ? ' on' : ''}" data-act="tog" data-c="${c.id}">${c.v.includes(i) ? '★' : '☆'} ${esc(c.name)}</button>`).join('') || '<span style="font-size:13px;color:var(--faint)">No constellations yet.</span>'}</div><form data-form="newcon"><input name="n" placeholder="New constellation, e.g. Verses for hard days" maxlength="60" aria-label="New constellation name"><button class="chip gold">Create</button></form></div>`;
+  if (saveOpen) h += `<div class="savebox"><div style="font-size:13px;color:var(--mute)">Add ${esc(ref(i))} to a constellation</div><div class="lst">${S.cons.map(c => `<button class="chip${c.v.includes(i) ? ' on' : ''}" data-act="tog" data-c="${c.id}" aria-pressed="${c.v.includes(i)}">${c.v.includes(i) ? '★' : '☆'} ${esc(c.name)}</button>`).join('') || '<span style="font-size:13px;color:var(--faint)">No constellations yet.</span>'}</div><form data-form="newcon"><input name="n" placeholder="New constellation, e.g. Verses for hard days" maxlength="60" aria-label="New constellation name"><button class="chip gold">Create</button></form></div>`;
   if (noteOpen || S.notes[i]) h += `<textarea class="note" data-note="${i}" placeholder="Write a note on this verse…" aria-label="Note on ${esc(ref(i))}">${esc(S.notes[i] || '')}</textarea>`;
   return h;
 };
@@ -220,7 +220,7 @@ App.SIDES.explore = {
         return { grp: 'Person', title: p.n, tabs, back: () => { person = -1; App.clearFocus('person'); App.renderSide(); },
           html: `<div class="prof"><div class="lm">${[p.g, `${p.v.length.toLocaleString()} verses`].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
             ${p.d ? `<p>${esc(p.d)}</p>` : ''}
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"><button class="chip gold" data-act="story">Fly through their story</button><button class="chip" data-act="light">Light their verses</button></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"><button class="chip gold" data-act="story">Fly through their story</button><button class="chip${App.focus?.key === 'person' ? ' on' : ''}" data-act="light">${App.focus?.key === 'person' ? 'Put the lights out' : 'Light their verses'}</button></div>
             ${relChips('Father', p.fa)}${relChips('Mother', p.mo)}${relChips('Married to', p.pa)}${relChips('Brothers and sisters', p.sib)}${relChips('Children', p.ch)}
             ${evs.length ? `<div class="sec"><span><b>Timeline</b> · ${evs.length} events</span></div><ul class="tl">${evs.slice(0, 40).map(e => `<li><button data-i="${e.v}">${esc(e.t)}</button></li>`).join('')}</ul>` : ''}
             ${hasMap ? `<div class="sec"><span><b>Places in their story</b> · in order of first mention</span></div><div class="map"><canvas id="pmap"></canvas><span>Each faint dot is a place named in the Bible</span></div>` : ''}
@@ -257,7 +257,7 @@ App.SIDES.explore = {
     const groups = new Map(); for (const q of QUOTES) { const b = vb[q[0]]; (groups.get(b) || groups.set(b, []).get(b)).push(q); }
     return { grp: 'Explore', title: 'The Old in the New', tabs,
       html: `<p class="empty" style="margin-top:6px">${QUOTES.length} New Testament verses share their wording with an Old Testament passage they cross-reference: direct quotations and close echoes, found by matching the BSB’s own words.</p>
-        <button class="chip ${on ? '' : 'gold'}" data-act="quotes">${on ? 'Hide the golden arcs' : 'Show them all as golden arcs'}</button>
+        <button class="chip${on ? ' on' : ''}" data-act="quotes">${on ? 'Hide the golden arcs' : 'Show them all as golden arcs'}</button>
         <div class="sec"><span><b>Most quoted books</b></span></div>
         ${topB.map(([b, n]) => `<div style="display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13.5px;margin:6px 0"><span>${esc(BOOKS[b])}</span><span class="bar" style="margin:0"><i style="width:${n / mx * 100}%;background:${bColor(b)};box-shadow:none"></i></span><small style="text-align:right;color:var(--mute)">${n}</small></div>`).join('')}
         ${[...groups].map(([b, qs]) => `<div class="sec"><span><b>${esc(BOOKS[b])}</b> · ${qs.length}</span></div>${qs.slice(0, 30).map(([nt, ot, sp]) => `<button class="xr" data-i="${nt}"><span class="rf" style="color:${bColor(vb[nt])}">${esc(ref(nt))}</span><span class="rf" style="color:${bColor(vb[ot])}">← ${esc(refR(ot, sp))}</span>${esc(clip(T[nt], 90))}</button>`).join('')}`).join('')}` };
@@ -270,11 +270,11 @@ App.SIDES.explore = {
     if (act) {
       const a = act.dataset.act;
       if (a === 'story') { const p = PEOPLE[person]; App.startJourney(storyVerses(p.v), p.n); }
-      if (a === 'light') lightPerson(person);
+      if (a === 'light') { if (App.focus?.key === 'person') App.clearFocus('person'); else lightPerson(person); }
       if (a === 'quotes') {
         if (App.focus?.key === 'quotes') App.clearFocus('quotes');
         else { const set = [...new Set(QUOTES.flatMap(q => [q[0], q[1]]))]; App.setFocus({ key: 'quotes', set, arcs: QUOTES.map(q => [q[0], q[1]]), label: `<b>Old in the New</b> · ${QUOTES.length} quotations and echoes`, fly: false }); App.flyTo(App.cam.lon, App.cam.lat, Math.max(App.cam.dist, 3)); }
-        App.renderSide({ keepScroll: true }); return;
+        return;
       }
       return;
     }
@@ -286,6 +286,12 @@ App.SIDES.explore = {
   }
 };
 
+// the light buttons in an open panel follow the lights, whichever way they were changed
+App.on('focusChanged', ({ key, was }) => {
+  const own = x => App.sideName === 'explore' ? x === 'person' || x === 'quotes' : App.sideName === 'mine' && /^con:/.test(x || '');
+  if ((own(key) || own(was)) && !$('#sBody').contains(document.activeElement?.closest?.('input,textarea') || null)) App.renderSide({ keepScroll: true });
+});
+
 // =============== My path panel: plan + constellations ===============
 App.SIDES.mine = {
   render(o, tab = 'plan') {
@@ -296,7 +302,7 @@ App.SIDES.mine = {
       const h = `<div class="sec" style="margin-top:12px"><span><b>Your sphere</b></span><span>${streak() ? `${streak()}-day streak` : ''}</span></div>
         <div style="display:flex;align-items:baseline;gap:10px"><span class="big">${(tot / CH.length * 100).toFixed(tot && tot < 12 ? 1 : 0)}%</span><span style="color:var(--mute);font-size:14px">lit · ${tot.toLocaleString()} of ${CH.length.toLocaleString()} chapters read</span></div>
         <div class="bar"><i style="width:${tot / CH.length * 100}%"></i></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="chip${App.light ? ' gold' : ''}" data-act="light">${App.light ? 'Showing only what you’ve read' : 'Light up what I’ve read'}</button><button class="chip${App.heat ? ' gold' : ''}" data-act="heat">${App.heat ? 'Heat map on' : 'Reading heat map'}</button></div>`;
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="chip${App.light ? ' on' : ''}" data-act="light" aria-pressed="${!!App.light}">${App.light ? 'Showing only what you’ve read' : 'Light up what I’ve read'}</button><button class="chip${App.heat ? ' on' : ''}" data-act="heat" aria-pressed="${!!App.heat}">${App.heat ? 'Heat map on' : 'Reading heat map'}</button></div>`;
       return plans.render(h, backup.offer() + `<button class="chip" data-act="backup" style="margin-top:22px">Backup</button>` + syncNote, tabs);
     }
     // constellations
@@ -304,7 +310,7 @@ App.SIDES.mine = {
     if (c) {
       const isShared = c === shared;
       return { grp: isShared ? 'Shared with you' : 'Constellation', title: c.name, tabs, back: () => { conView = null; conConfirm = false; App.clearFocus(); App.renderSide(); },
-        html: `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">${isShared ? '<button class="chip gold" data-act="keep">Save to my constellations</button>' : ''}<button class="chip${isShared ? '' : ' gold'}" data-act="fly">Fly through</button><button class="chip" data-act="show">Show on sphere</button>${isShared ? '' : `<button class="chip" data-act="share">Share</button><button class="chip" data-act="del">${conConfirm === c.id ? 'Tap again to delete' : 'Delete'}</button>`}</div>
+        html: `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">${isShared ? '<button class="chip gold" data-act="keep">Save to my constellations</button>' : ''}<button class="chip${isShared ? '' : ' gold'}" data-act="fly">Fly through</button><button class="chip${App.focus?.key === 'con:' + c.id ? ' on' : ''}" data-act="show">${App.focus?.key === 'con:' + c.id ? 'Put the lights out' : 'Show on sphere'}</button>${isShared ? '' : `<button class="chip" data-act="share">Share</button><button class="chip" data-act="del">${conConfirm === c.id ? 'Tap again to delete' : 'Delete'}</button>`}</div>
           <div id="shareBox"></div>
           ${c.v.length ? c.v.map((i, n) => `<div style="display:flex;align-items:flex-start;gap:2px"><button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${n + 1}. ${esc(ref(i))}</span>${esc(clip(T[i], 130))}${S.notes[i] ? `<span class="nt" style="display:block;color:var(--gold);font-size:13px;font-style:italic;margin-top:2px">✎ ${esc(clip(S.notes[i], 120))}</span>` : ''}</button>${isShared ? '' : `<button class="ib" data-rm="${n}" aria-label="Remove ${esc(ref(i))}">×</button>`}</div>`).join('') : '<div class="empty">This constellation is empty. Open a verse and press Save to add it.</div>'}
           <p class="credit">Stars are joined in the order you saved them.</p>` };
@@ -330,7 +336,7 @@ App.SIDES.mine = {
       if (a === 'heat') { setPref('heat', !App.heat); App.renderSide({ keepScroll: true }); }
       if (!c) return;
       if (a === 'fly') App.startJourney(c.v, c.name);
-      if (a === 'show') showCon(c);
+      if (a === 'show') { if (App.focus?.key === 'con:' + c.id) App.clearFocus(); else showCon(c); }
       if (a === 'keep') { const k = { ...c, id: uid(), v: c.v.slice(), t: Date.now() }; S.cons.push(k); save(); shared = null; conView = k.id; App.renderSide(); toast(`Saved “${k.name}”`); }
       if (a === 'del') { if (conConfirm === c.id) { S.cons = S.cons.filter(x => x !== c); conView = null; conConfirm = false; save(); App.clearFocus(); } else conConfirm = c.id; App.renderSide({ keepScroll: true }); }
       if (a === 'share') {

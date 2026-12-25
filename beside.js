@@ -18,7 +18,7 @@ body.solo #dock{max-width:900px}
 body.solo #reticle b{font-size:16px}
 #soloBar{position:fixed;left:max(20px,env(safe-area-inset-left));top:calc(16px + var(--sat));z-index:6}
 #soloBar button{display:flex;align-items:center;gap:9px;height:44px;padding:0 16px 0 13px;border-radius:14px;font-size:14.5px;color:var(--ink)}
-#soloBar button:hover{background:rgba(44,30,16,.92)}
+@media (hover:hover) and (pointer:fine){#soloBar button:hover{background:rgba(44,30,16,.92)}}
 #soloBar svg{width:18px;height:18px;color:var(--gold)}
 #soloMsg{position:fixed;left:50%;bottom:calc(150px + var(--sab));transform:translateX(-50%);z-index:5;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:12px 20px;border-radius:16px;text-align:center;text-wrap:balance;font-size:15px;color:var(--ink);background:rgba(26,19,13,.88);border:1px solid var(--line);pointer-events:none;opacity:0;transition:opacity .6s}
 #soloMsg.on{opacity:1}

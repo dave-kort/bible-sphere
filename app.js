@@ -787,6 +787,7 @@ function clearSel() {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }
 function setFocus(f) {
+  const was = focus?.key;
   focus = f && f.set && f.set.length ? f : null; App.focus = focus;
   VU.uFocus.value = focus ? 1 : 0; applyHi(); buildLens(); drawRibbon();
   const el = $('#focus');
@@ -797,6 +798,7 @@ function setFocus(f) {
     // look at the densest part of the highlighted set
     flyCentroid(focus.set, Math.max(cam.dist, 2.4));
   }
+  if (was !== focus?.key) App.emit('focusChanged', { key: focus?.key, was });
 }
 function clearFocus(key) { if (!key || (focus && focus.key === key)) { const k = focus?.key; setFocus(null); App.emit('focusCleared', k); } }
 $('#focusX').onclick = () => { if (focus?.key === 'search') { qIn.value = ''; runSearch(); } else clearFocus(); };
@@ -810,14 +812,16 @@ App.setLight = on => { App.light = on; wake(); };
 Object.assign(App, { select, clearSel, setFocus, clearFocus, applyHi, sel: -1 });
 
 // ---------- layout morph ----------
-let morph = null;
+let morph = null, want = 'canon';                              // want: the arrangement last asked for; its button lights at once
+const showLay = name => { want = name; document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name)); };
 async function setLayout(name) {
-  if (morph || name === layout) return;
+  showLay(name);
+  if (morph) return;                                           // endMorph goes on to what was asked for meanwhile
+  if (name === layout) { SP.pending = null; return; }
   if (SP.v > 0.001 || SP.to > 0) { SP.pending = name; setSpread(0); return; }
-  if (name === 'theme') { try { await loadThemes(); } catch (e) { toast('Could not load the themes'); return; } }
+  if (name === 'theme') { try { await loadThemes(); } catch (e) { toast('Could not load the themes'); if (want === name) showLay(morph ? morph.name : layout); return; } if (morph || want !== name) return; }
   TO.set(LAY[name]); toAttr.needsUpdate = true;
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
-  document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name));
   stopJourney();
   const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: most scholars today, except where the text gives its own count. Order: International Standard Bible Encyclopedia, 1915.', theme: 'Verses gathered by topic. Topics: The New Topical Text Book, 1897. Headings: William Evans. The sorting is our own.' };
   if (tags[name]) toast(tags[name], 7000);
@@ -831,6 +835,7 @@ function endMorph() {
   if (sel >= 0) flyVerse(sel, Math.max(1.7, Math.min(cam.dist, 2.4)));
   else flyTo(cam.lon, cam.lat, Math.max(cam.dist, homeDist()), undefined, O3, 1);
   App.emit('layout', layout);
+  if (want !== layout) setLayout(want);
 }
 document.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => setLayout(b.dataset.lay));
 App.setLayout = setLayout; App.layout = layout;
@@ -841,10 +846,10 @@ function showSpread() {
   spreadIn.value = SP.to; const k = Math.round(SP.to);
   spreadTicks.forEach((t, j) => t.classList.toggle('on', j === k));
   spreadIn.setAttribute('aria-valuetext', ['One sphere', 'A planet per section', 'A planet per book'][k]);
-  $('#gather').classList.toggle('hot', SP.to === 0);
+  $('#gather').setAttribute('aria-disabled', SP.to === 0);      // nothing to gather: the button steps back
 }
 function setSpread(to, fromSlider) {
-  if (morph) return;
+  if (morph) { showSpread(); return; }
   to = Math.max(0, Math.min(2, to));
   const was = SP.to; SP.to = to; SP.moving = true; stopJourney();
   if (ride) ride.t0 = -1e9;
@@ -976,12 +981,13 @@ const SIDES = App.SIDES = {};
 function openSide(name, opts) {
   if (name === sideName && !opts) { closeSide(); return; }
   sideName = name; document.body.classList.add('side');
-  document.querySelectorAll('[data-side]').forEach(b => b.classList.toggle('hot', b.dataset.side === name));
+  sideLit();
   if (opts?.tab) sideTab[name] = opts.tab;
   renderSide(opts);
   if (page.covers()) openReader(false);
 }
-function closeSide() { sideName = null; document.body.classList.remove('side'); document.querySelectorAll('[data-side]').forEach(b => b.classList.remove('hot')); VU.uPrev.value = -1; App.emit('sideClosed'); }
+const sideLit = () => { document.querySelectorAll('[data-side]').forEach(b => { const on = b.dataset.side === sideName; b.classList.toggle('hot', on); b.setAttribute('aria-expanded', on); }); $('#rMenu').setAttribute('aria-expanded', !!sideName); };
+function closeSide() { sideName = null; document.body.classList.remove('side'); sideLit(); VU.uPrev.value = -1; App.emit('sideClosed'); }
 function renderSide(opts) {
   const S = SIDES[sideName]; if (!S) return;
   const r = S.render(opts || {}, sideTab[sideName]);
@@ -1026,12 +1032,12 @@ $('#sGrp').className = 'grp';
 
 // ---------- legend ----------
 const legend = $('#legend');
-legend.innerHTML = GROUPS.map((gr, k) => `<button class="lg" data-g="${k}" style="--c:${gr.c}" title="Show only ${esc(gr.n)}"><i></i>${esc(gr.n)}</button>`).join('');
+legend.innerHTML = GROUPS.map((gr, k) => `<button class="lg" data-g="${k}" aria-pressed="false" style="--c:${gr.c}" title="Show only ${esc(gr.n)}"><i></i>${esc(gr.n)}</button>`).join('');
 legend.addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const k = +b.dataset.g, solo = mask.every((m, j) => (j === k) === !!m);
   for (let j = 0; j < 10; j++) mask[j] = solo ? 1 : (j === k ? 1 : 0);
-  legend.querySelectorAll('.lg').forEach((el, j) => el.classList.toggle('off', !mask[j]));
+  legend.querySelectorAll('.lg').forEach((el, j) => { const on = !solo && j === k; el.classList.toggle('off', !mask[j]); el.setAttribute('aria-pressed', on); el.title = on ? 'Show every part again' : `Show only ${GROUPS[j].n}`; });
   drawRibbon();
   if (!solo) flyCentroid(range(gFirst[k], gN[k]), Math.max(2.2, cam.dist));
 });
@@ -1153,10 +1159,11 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('.sbox')) 
 // ---------- journeys ----------
 const capEl = $('#caption'), capR = capEl.querySelector('.cr'), capT = capEl.querySelector('.ct'), capBar = capEl.querySelector('.cbar i');
 const JI = JOURNEY.map(([b, c, v]) => verseIdx(BOOKS.indexOf(b), c, v));
+const journeyLit = on => { const b = $('#bJourney'); b.classList.toggle('hot', on); b.setAttribute('aria-pressed', on); };
 function startJourney(list = JI, title) {
   if (!list.length) return;
   closeBox(); closeSide();
-  journey = { list, k: -1, t: 0, title }; $('#bJourney').classList.add('hot'); $('#hint').classList.remove('on');
+  journey = { list, k: -1, t: 0, title }; journeyLit(true); $('#hint').classList.remove('on');
   App.emit('journey', true);
   nextStop();
 }
@@ -1168,7 +1175,7 @@ function nextStop() {
   journey.t = performance.now();
   setTimeout(() => { if (!journey) return; capR.textContent = (journey.title ? journey.title + ' · ' : '') + ref(i); capR.style.color = bColor(vb[i]); capT.textContent = T[i]; capEl.classList.add('on'); }, RM ? 0 : 2200);
 }
-function stopJourney() { if (path && !ride) stopPath(); if (!journey) return; journey = null; capEl.classList.remove('on'); $('#bJourney').classList.remove('hot'); App.emit('journey', false); }
+function stopJourney() { if (path && !ride) stopPath(); if (!journey) return; journey = null; capEl.classList.remove('on'); journeyLit(false); App.emit('journey', false); }
 $('#bJourney').onclick = () => journey ? stopJourney() : startJourney();
 Object.assign(App, { startJourney, stopJourney });
 
@@ -1608,6 +1615,7 @@ function frame(now) {
   App.emit('frame', dt);
 }
 
+document.addEventListener('touchstart', () => {}, { passive: true });     // an iPhone shows a button being pressed only when the page listens for touches
 addEventListener('resize', resize);
 resize();
 requestAnimationFrame(frame);
