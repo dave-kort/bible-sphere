@@ -421,7 +421,7 @@ const MEM = '(?:(?:scripture|bible) +)?(?:memor(?:y|ize|ise|ization|isation)\\b(
   function likely(line) {
     const s = tidy(line), was = lineOf(s.replace(MEMO, '')).bad.length, out = [], add = t => { if (t !== s && !out.includes(t) && lineOf(head(t, false).rest.replace(MEMO, '')).bad.length < Math.max(1, was)) out.push(t); };
     for (const b of lineOf(head(s, false).rest.replace(MEMO, '')).bad) {
-      const v = b.why.match(/has (\d+) verses here$/), m = b.t.match(/^([123] *)?([a-z][a-z ]*?)\.? +\d/i);
+      const v = b.why.match(/has (\d+) (?:verses here|chapters)$/), m = b.t.match(/^([123] *)?([a-z][a-z ]*?)\.? +\d/i);
       if (v) { const t = b.t.replace(/(-\s*)(\d+)$/, (_, d, n) => +n > +v[1] ? d + v[1] : d + n); if (t !== b.t) add(s.replace(b.t, t)); }
       else if (m) { const k = m[2].toLowerCase().replace(/[^a-z]/g, ''), no = m[1] ? +m[1] : 0, max = k.length > 5 ? 2 : k.length > 3 ? 1 : 0;
         LIKE.map(x => ({ x, d: far(k, x.k) })).filter(({ x, d }) => d <= max && (no ? x.no === no : d || x.no)).sort((a, b) => a.d - b.d).filter((q, _, a) => q.d === a[0].d).slice(0, 3)
