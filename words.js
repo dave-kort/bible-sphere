@@ -1,6 +1,8 @@
 // Deep study: the Hebrew, Aramaic or Greek behind each word of a verse, a simple meaning, and every place the word is used.
 // The files in orig/words and orig/uses are made by script from the Berean Bible's own translation tables. They hold no English:
 // they say where in bsb.json (or a psalm's title) a word's English stands. Meanings are STEPBible's, and only where the match is certain.
+// A lexicon place of 100000 or more is another sense of the same entry (place % 100000), cut from the entry itself where its short meaning misleads.
+// A tenth value below zero is the number in Berean's tables where that number belongs to another word; the word then carries STEPBible's number.
 
 const SMALL = new Set('a an the and or but so of to in on at by for from with into upon out up as that which who whom is are was were be been being am will would shall should may might can could do does did has have had having according let i me my mine you your yours he him his she her hers it its we us our ours they them their theirs this these those o'.split(' '));
 const PART = 30;
@@ -23,12 +25,13 @@ export function makeWords(App, { setFocus, openReader, page }) {
   const english = (v, a, n) => n ? (a < 0 ? titleOf(chOf[v]).substr(-a - 1, n) : T[v].substr(a, n)) : '';
   const say = s => esc(s.replace(/[.](?=\S)/g, '·').replace(/-$/, ''));
   const head = e => e[4].split(':')[0].trim(), sense = e => { const s = e[4].split(':').slice(1).join(':').trim(); return s && s !== head(e) ? s : ''; };
+  const strongs = (l, n) => n <= (l === 'H' ? 8674 : 5624);                     // higher numbers are STEPBible's own
   const grammar = g => esc(g.replace(/^~/, '').replace(/ \| /g, ' + ').replace(/ - /g, ', '));
   const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n.toLocaleString()} times`, verses = n => `${n.toLocaleString()} verse${n === 1 ? '' : 's'}`;
 
   // ----- the uses of one word: [verse, start, length, which entry], in Bible order
   function usesOf(d) { if (!d.list) { d.list = []; let v = 0; for (let k = 0; k < d.u.length; k += 4) d.list.push([v += d.u[k], d.u[k + 1], d.u[k + 2], d.u[k + 3]]); } return d.list; }
-  const heads = d => [...new Set(d.e.map(head))];
+  const heads = d => d.heads ??= [...new Set(d.e.filter((e, k) => usesOf(d).some(u => u[3] === k || (u[3] === -1 && !k))).map(head))];      // only the words that have a use here
   const under = (d, h) => h == null || heads(d).length < 2 ? usesOf(d) : usesOf(d).filter(u => h === '?' ? u[3] < 0 : u[3] >= 0 && head(d.e[u[3]]) === h);
   // how the BSB puts it: little words around it (the, his, of …) are left aside, so “the kindness of” counts as “kindness”
   function core(s) {
@@ -82,15 +85,19 @@ export function makeWords(App, { setFocus, openReader, page }) {
     const box = $('#wCard'); if (!box || !W) return;
     if (at === k) { at = -1; mark(); box.innerHTML = ''; return; }
     at = k; mark(); const v = i, w = W.ws[k], [form, sound, num, p, a, n, , li] = w, g = W.p[p], tongue = g.startsWith('~') ? 'Aramaic' : vb[v] < 39 ? 'Hebrew' : 'Greek';
-    const here = n ? `Here the BSB has “${esc(english(v, a, n))}”.` : a === 0 ? 'The BSB leaves this word without an English word of its own here.' : a === 3 ? 'Its English could not be matched with certainty here.' : 'Here the BSB puts this word and the one beside it into English together.';
+    const here = n ? `Here the BSB has “${esc(english(v, a, n))}”.` : a === 0 ? 'The BSB leaves this word without an English word of its own here.' : a === 3 ? 'Its English could not be matched with certainty here.' : a === 4 ? 'The BSB has no English word of its own for it here. The translators supplied the wording at this place.' : 'Here the BSB puts this word and the one beside it into English together.';
     const formLine = `<dt>In this verse</dt><dd><span lang="${lang(v)}">${esc(form)}</span> ${say(sound)}</dd><dt>Grammar</dt><dd>${grammar(g)}</dd>`;
     const from = (m = true) => `<p class="wn">${tongue}, grammar and English: Berean Bible translation tables.${m ? ' Meaning and dictionary: STEPBible.' : ''}</p>`;
+    if (!num && li >= 0) {                                                       // a pronoun joined to a small word: a meaning, but no list of uses
+      const x = await dict().then(x => x[li], () => null); if (i !== v || at !== k || !$('#wCard')) return;
+      box.innerHTML = x ? `<div class="lex wc"><div class="wm">${esc(x[3])}</div><div class="lm"><span class="wl" lang="${lang(v)}">${esc(form)}</span> ${say(sound)} · ${tongue}</div><p>${here}</p><p>Berean’s tables mark it ${L(v)}${-w[9]}, like its neighbor, so it has no list of uses of its own.</p><dl>${formLine}</dl>${from()}</div>` : '<div class="lex wc"><p>This needs a connection. Try again when you have one.</p></div>'; return;
+    }
     if (!num) { box.innerHTML = `<div class="lex wc"><h4 lang="${lang(v)}">${esc(form)}</h4><div class="lm">${say(sound)} · ${tongue}</div><p>${here}</p><p>This word has no Strong’s number in Berean’s tables, so it has no meaning or list of uses of its own here.</p><dl>${formLine}</dl>${from(false)}</div>`; return; }
     box.innerHTML = '<div class="lex wc"><p>Opening the word…</p></div>';
     let d; try { d = await wordOf(L(v), num); } catch (e) { if (i === v && at === k && $('#wCard')) $('#wCard').innerHTML = '<div class="lex wc"><p>This needs a connection. Try again when you have one.</p></div>'; return; }
     if (i !== v || at !== k || !$('#wCard')) return;
     const e = li >= 0 ? d.e.find(x => x[0] === li) : li === -1 ? d.e[0] : null, h = e ? head(e) : null, us = under(d, e ? h : null), vs = new Set(us.map(u => u[0])).size, P = puts(us), marker = e && /^\[.*\]$/.test(e[4]);
-    const other = w[9] != null ? await dict().then(x => x[w[9]], () => null) : null; if (i !== v || at !== k || !$('#wCard')) return;
+    const other = w[9] >= 0 ? await dict().then(x => x[w[9]], () => null) : null; if (i !== v || at !== k || !$('#wCard')) return;
     const num1 = `${L(v)}${num}`, top = P.rows.slice(0, 6), rest = P.rows.length - top.length;
     $('#wCard').innerHTML = `<div class="lex wc">
       ${e ? `<div class="wm">${marker ? grammar(g) : esc(h)}${li >= 0 && sense(e) && !marker ? ` <small>here: ${esc(sense(e))}</small>` : ''}</div>
@@ -100,14 +107,14 @@ export function makeWords(App, { setFocus, openReader, page }) {
       <p>${here}</p>
       ${top.length ? `<div class="wk1">How the BSB puts it across the Bible</div><div class="wr">${top.map(r => `<button class="chip" data-w="uses" data-r="${esc(r.k)}">${esc(r.s)} <small>${r.n.toLocaleString()}</small></button>`).join('')}${rest > 0 ? `<button class="chip" data-w="uses">${rest.toLocaleString()} more</button>` : ''}</div>` : ''}
       <div class="wb"><button class="chip gold" data-w="uses">Every use · ${us.length.toLocaleString()}</button><button class="chip" data-w="light">Light up ${verses(vs)}</button></div>
-      <details><summary>More for study</summary><dl>${formLine}<dt>Strong’s number</dt><dd>${num1}${other && e ? ` <small>(STEPBible files this form under ${esc(other[0])}, “${esc(other[3])}”)</small>` : ''}</dd></dl>
+      <details><summary>More for study</summary><dl>${formLine}<dt>${strongs(L(v), num) ? 'Strong’s' : 'STEPBible’s'} number</dt><dd>${num1}${w[9] < 0 ? ` <small>(Berean’s tables have ${L(v)}${-w[9]} here, which is another word)</small>` : ''}${other && e ? ` <small>(STEPBible files this form under ${esc(other[0])}, “${esc(other[3])}”)</small>` : ''}</dd></dl>
       ${e ? `<div id="wDict"><button class="xmore" data-w="dict">Open the full dictionary entry</button></div>` : ''}</details>${from()}</div>`;
     W.d = d; W.h = e ? h : null; W.e = e;
   }
   const dict = () => lex || (lex = App.load('orig/lex.json').catch(e => { lex = null; throw e; }));
   async function fullEntry() {
     const box = $('#wDict'), e = W.e; if (!box || !e) return; box.innerHTML = '<p>Opening the dictionary…</p>';
-    try { const x = (await dict())[e[0]]; if (box.isConnected) box.innerHTML = `<p class="wd">${esc(x[5].replace(/_{2,}/g, ' '))}</p><p class="wn">STEPBible, entry ${esc(x[0])}.${x[5].endsWith('…') ? ' Longer entries are cut short here.' : ''}</p>`; }
+    try { const x = (await dict())[e[0] % 100000]; if (box.isConnected) box.innerHTML = `<p class="wd">${esc(x[5].replace(/_{2,}/g, ' '))}</p><p class="wn">STEPBible, entry ${esc(x[0])}.${x[5].endsWith('…') ? ' Longer entries are cut short here.' : ''}</p>`; }
     catch (err) { if (box.isConnected) box.innerHTML = '<p>The dictionary needs a connection.</p>'; }
   }
   function light(us, label) { setFocus({ key: 'word', set: [...new Set(us.map(u => u[0]))], label }); if (page.covers()) openReader(false); }
@@ -132,8 +139,8 @@ export function makeWords(App, { setFocus, openReader, page }) {
       return `<button class="xr${v === App.sel ? ' cur' : ''}" data-i="${v}"><span class="rf">${esc(ref(v))}</span>${x.some(u => u[2] && u[1] < 0) ? `<i>${cut(titleOf(chOf[v]), true)}</i> ` : ''}${cut(T[v], false)}${dumb ? ` <small>${dumb === x.length ? 'no English word of its own here' : 'and once more with no English word of its own'}</small>` : ''}</button>`;
     };
     $('#wUses').innerHTML = `<button class="xmore" data-w="close">‹ Back to ${esc(ref(App.sel))}</button>
-      <h3><span lang="${list.lang}">${esc(list.title)}</span>${h != null && h !== '?' ? ` “${esc(h)}”` : ''}</h3><div class="lm">Strong’s ${l}${num} · ${times(all.length)} in ${verses(new Set(all.map(u => u[0])).size)}</div>
-      ${hs.length > 1 ? `<div class="wk1">One number, more than one word</div><div class="wr">${hs.map(x => chip(x === h, `data-w="head" data-h="${esc(x)}"`, esc(x), under(d, x).length)).join('')}${under(d, '?').length ? chip(h === '?', 'data-w="head" data-h="?"', 'Not matched', under(d, '?').length) : ''}${chip(h == null, 'data-w="head"', 'All', usesOf(d).length)}</div>` : ''}
+      <h3><span lang="${list.lang}">${esc(list.title)}</span>${h != null && h !== '?' ? ` “${esc(h)}”` : ''}</h3><div class="lm">${strongs(l, num) ? 'Strong’s' : 'STEPBible’s number'} ${l}${num} · ${times(all.length)} in ${verses(new Set(all.map(u => u[0])).size)}</div>
+      ${hs.length > 1 ? `<div class="wk1">One number, more than one word or meaning</div><div class="wr">${hs.map(x => chip(x === h, `data-w="head" data-h="${esc(x)}"`, esc(x), under(d, x).length)).join('')}${under(d, '?').length ? chip(h === '?', 'data-w="head" data-h="?"', 'Not matched', under(d, '?').length) : ''}${chip(h == null, 'data-w="head"', 'All', usesOf(d).length)}</div>` : ''}
       <div class="wk1">How the BSB puts it</div><div class="wr">${chip(r == null, 'data-w="put"', 'All', all.length)}${P.rows.filter((x, k) => k < many || x.k === r).map(x => chip(x.k === r, `data-w="put" data-r="${esc(x.k)}"`, esc(x.s), x.n)).join('')}${silent ? chip(r === '-', 'data-w="put" data-r="-"', 'No English word of its own', silent) : ''}${P.rows.length > many ? `<button class="xmore" data-w="many">${(P.rows.length - many).toLocaleString()} more</button>` : ''}</div>
       <label class="wbk">Book <select data-w="book"><option value="-1">All books (${said.length.toLocaleString()})</option>${[...by].map(([x, n]) => `<option value="${x}"${x === list.b ? ' selected' : ''}>${esc(BOOKS[x])} (${n.toLocaleString()})</option>`).join('')}</select></label>
       <div class="wb"><button class="chip" data-w="lightlist">Light up ${rows.size === 1 ? 'this verse' : `these ${verses(rows.size)}`}</button></div>
