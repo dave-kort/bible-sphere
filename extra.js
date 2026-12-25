@@ -400,7 +400,7 @@ const V = App.voices = initVoices(App, { S, aud, on: {
   fail(why) {
     if (!L) return; const n = V.READERS[V.now.k].n, i = L.i;
     if (why === 'tap') { toast('Tap Listen again to start'); stopListen(); return; }
-    if (why === 'lost') { toast('The signal dropped. Your place is saved.'); stopListen(); return; }
+    if (why === 'wait') { toast('The signal dropped. It goes on by itself when it’s back.'); return; }
     toast(`${n}’s recording can’t be reached right now. Your device’s own voice reads instead.`); startListen(i, { device: true });
   }
 } });
@@ -485,9 +485,9 @@ App.SIDES.listen = {
       ${r ? '' : `<div class="opt"><span>Which one<small>${bvs.length ? `${bvs.length} voice${bvs.length === 1 ? '' : 's'} on this device` : 'They load when you first listen'}</small></span><select data-pref="bvoice" style="max-width:52%"><option value="">Automatic</option>${bvs.map(v => `<option value="${esc(v.voiceURI)}"${S.prefs.bvoice === v.voiceURI || S.prefs.bvoice === v.name ? ' selected' : ''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select></div><button class="chip" data-act="tryvoice" style="margin:8px 0 2px">▶ Try this voice</button>`}
       ${r ? `<div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
       <div class="opt"><span>Speed</span><select id="vRate">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
-      ${sw('cont', S.prefs.cont !== false, 'Keep going', 'Carry on into the next chapter')}
-      ${r ? `<div class="sec"><span><b>All night, screen off</b></span></div>
-      <p class="credit" style="margin:2px 0 10px">A podcast app is made for this. This gives yours the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
+      ${sw('cont', S.prefs.cont !== false, 'Keep going', 'On through every chapter until you stop it, all night if you like')}
+      ${r ? `<div class="sec"><span><b>In a podcast app</b></span></div>
+      <p class="credit" style="margin:2px 0 10px">Another way to listen with the screen off. This gives your podcast app the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
       ${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? `<a class="chip gold" href="${feedAt(r).replace(/^https?:/, 'podcast:')}">Open in Podcasts</a> ` : ''}<button class="chip" data-v="feed">Copy its address</button>
       <p class="credit">To add it by hand, copy the address. In Podcasts, open Library, tap the three dots, then Follow a Show by URL, and paste. It isn’t listed in any podcast directory.</p>` : ''}
       <p class="credit">Bob Souer, Barry Hays and Jordan Gilbert read the Berean Standard Bible. The publisher gave their recordings to the public domain, and they play from its site, openbible.com. They were made before the newest edition, so a few words may differ from the page.</p>` };
