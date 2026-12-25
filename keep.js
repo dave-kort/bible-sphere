@@ -26,7 +26,7 @@ export function initKeep(App, { S, save }) {
         : ask ? '<div class="plc"><button class="chip gold" data-h="add">Add it to this device</button></div>' : '<p class="px">Look in your browser’s menu for “Install” or “Add to Home screen”.</p>';
       return { grp: 'Settings', title: 'Home Screen and no signal', back: () => App.openSide('settings'), html: `
         <div class="sec"><span><b>With no signal</b></span></div><p class="px" data-kept="${st}">${words()}</p>
-        <p class="px">Human voices, Hebrew and Greek, and maps still need a signal.</p>
+        <p class="px">Listening, Hebrew and Greek, and maps still need a signal.</p>
         <div class="sec"><span><b>On your Home Screen</b></span></div>${steps}` };
     },
     click(e) {

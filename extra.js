@@ -360,40 +360,16 @@ App.SIDES.mine = {
 };
 
 // =============== listening ===============
-let tts = null, ttsTried = false;
-const voiceName = () => { const v = 'speechSynthesis' in window ? speechSynthesis.getVoices().find(v => v.voiceURI === S.prefs.bvoice || v.name === S.prefs.bvoice) : null; return v ? v.name : 'Your phone’s voice'; };
-// every voice the phone has: English first, then the rest by language
-const allVoices = () => 'speechSynthesis' in window ? speechSynthesis.getVoices().slice().sort((a, b) => (/^en/i.test(b.lang) - /^en/i.test(a.lang)) || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name)) : [];
-function tryVoice() { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(`${T[verseIdx(18, 23, 1)]} ${'Psalm 23, verse 1.'}`); const v = speechSynthesis.getVoices().find(v => v.voiceURI === S.prefs.bvoice || v.name === S.prefs.bvoice); if (v) u.voice = v; speechSynthesis.speak(u); }
 const player = $('#player');
 const aud = new Audio(); aud.preload = 'auto';
-let L = null; // { i, end, paused, token }
+let L = null; // { i, paused }
 App.speaking = false;
-async function getTTS() {
-  ttsTried = true; tts = null; return null;
-  try { if (window.claude?.use) tts = await Promise.race([window.claude.use('tts'), new Promise(r => setTimeout(() => r(null), 4000))]); } catch (e) { tts = null; }
-  if (tts) { tts.onLine(({ id }) => { if (L && id && id[0] === 'v') highlightSpeak(+id.slice(1)); }); tts.onState(({ state, reason }) => { if (state === 'idle' && reason === 'viewer_stopped') stopListen(); if (state === 'idle' && reason === 'not_granted') { tts = null; } }); }
-  return tts;
-}
-function highlightSpeak(i) {
-  if (!L) return;
-  L.i = i;
-  const same = App.sel >= 0 && chOf[App.sel] === chOf[i];
-  App.select(i, { open: true, quiet: same, dist: Math.min(Math.max(App.cam.dist, 1.4), 1.7), dur: 1400 });
-  App.page.speak(i);
-  $('#plRef').textContent = ref(i); $('#plSub').textContent = `${voiceName()} · reading aloud`;
-}
-async function startListen(from, opt = {}) {
+function startListen(from, opt = {}) {
   stopListen(true);
   App.stopJourney();
-  const k = opt.device ? '' : opt.k || V.reader();
-  L = { token: Math.random(), paused: false, i: from, mode: k ? 'reader' : 'voice' };
+  L = { paused: false, i: from };
   player.classList.add('on'); $('#bListen').classList.add('hot'); $('#rListen').classList.add('hot'); shown();
-  if (k) { V.start(from, { rate: +$('#plRate').value, t: opt.t, k }); return; }
-  App.speaking = true;
-  await getTTS();
-  try { ac && ac.resume(); } catch (e) {}
-  speakChapter(from, L.token);
+  V.start(from, { rate: +$('#plRate').value, t: opt.t, k: opt.k || V.reader() });
 }
 // the human readers
 const V = App.voices = initVoices(App, { S, aud, on: {
@@ -404,107 +380,57 @@ const V = App.voices = initVoices(App, { S, aud, on: {
   slept() { toast('Sleep timer: your place is saved'); },
   stop() { stopListen(); },
   fail(why) {
-    if (!L) return; const n = V.READERS[V.now.k].n, i = L.i;
+    if (!L) return;
     if (why === 'tap') { toast('Tap Listen again to start'); stopListen(); return; }
     if (why === 'wait') { toast('The signal dropped. It goes on by itself when it’s back.'); return; }
-    toast(`${n}’s recording can’t be reached right now. Your device’s own voice reads instead.`); startListen(i, { device: true });
+    toast(navigator.onLine === false ? 'Listening needs a signal. The page still reads without one.' : `${V.READERS[V.now.k].n}’s recording can’t be reached right now. Please try again soon.`, 5000); stopListen();
   }
 } });
 function shown() {
   if (!L) return; const p = $('#plPause');
   p.innerHTML = L.paused ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-  p.setAttribute('aria-label', L.paused ? 'Resume' : 'Pause'); player.classList.toggle('human', L.mode === 'reader');
-}
-async function speakChapter(from, token) {
-  const ci = chOf[from], C = CH[ci], verses = [];
-  for (let k = from; k < C.s + C.n; k++) if (T[k]) verses.push(k);
-  highlightSpeak(from);
-  const rate = +$('#plRate').value;
-  try {
-    if (tts) {
-      const lines = (from === C.s ? [{ text: `${BOOKS[C.b]}, chapter ${C.c}.`, id: 'h' }] : []).concat(verses.map(k => ({ text: T[k], id: 'v' + k })));
-      await tts.speak(lines, { voice: S.prefs.voice || 'buttery', rate });
-    } else {
-      if (!('speechSynthesis' in window)) { toast('This browser cannot read aloud'); stopListen(); return; }
-      const vs = speechSynthesis.getVoices(), pick = vs.find(v => v.voiceURI === S.prefs.bvoice || v.name === S.prefs.bvoice) || vs.find(v => /en[-_]/i.test(v.lang) && /natural|premium|enhanced|google/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang));
-      // guard: a device with no working voice ends each line at once; stop rather than race ahead
-      await new Promise((res, rej) => {
-        let n = 0, fast = 0;
-        const say = () => {
-          if (!L || L.token !== token) return rej(new Error('stopped'));
-          if (n >= verses.length) return res();
-          const k = verses[n++], u = new SpeechSynthesisUtterance(T[k]); let t0 = 0;
-          if (pick) u.voice = pick; u.rate = +$('#plRate').value;
-          u.onstart = () => { t0 = performance.now(); highlightSpeak(k); };
-          u.onend = () => { if (!t0 || performance.now() - t0 < Math.max(300, T[k].length * 15)) { if (++fast >= 3) return rej({ code: 'novoice' }); } else fast = 0; say(); };
-          u.onerror = e => e.error === 'interrupted' || e.error === 'canceled' ? rej(e) : (++fast >= 3 ? rej({ code: 'novoice' }) : say());
-          speechSynthesis.speak(u);
-        };
-        say();
-      });
-    }
-  } catch (e) {
-    if (L && L.token === token && e) {
-      if (e.code === 'rate_limited') toast('The voice needs a moment; try again shortly');
-      else if (e.code === 'novoice') toast('This device did not read aloud. Try another voice in Settings.');
-      else if (e.code === 'not_granted') { tts = null; toast('The Claude voice is off here; using your device’s voice next time'); }
-    }
-    if (!L || L.token !== token) return; stopListen(); return;
-  }
-  if (!L || L.token !== token) return;
-  markRead(ci, true);
-  const nx = App.nextCh(ci, 1); if (S.prefs.cont !== false && nx >= 0) speakChapter(CH[nx].s, token); else stopListen();
+  p.setAttribute('aria-label', L.paused ? 'Resume' : 'Pause');
 }
 function stopListen(silent) {
-  if (L) L.token = -1; if (V.on) V.close(); L = null; App.speaking = false;
-  try { tts && tts.stop(); } catch (e) {}
-  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+  if (V.on) V.close(); L = null; App.speaking = false;
   player.classList.remove('on'); $('#bListen').classList.remove('hot'); $('#rListen').classList.remove('hot');
   if (!silent && App.sideName === 'listen') App.renderSide({ keepScroll: true });
   App.page.speak(-1);
 }
 App.on('stopListen', () => stopListen());
-App.on('userSelect', () => { if (L && L.mode !== 'reader') stopListen(); });
-let tapped = false; App.on('userSelect', () => { tapped = true; }); App.on('select', () => { if (tapped && L?.mode === 'reader') V.to(App.sel); else if (App.sel >= 0) V.near(App.sel); tapped = false; });
+let tapped = false; App.on('userSelect', () => { tapped = true; }); App.on('select', () => { if (tapped && L) V.to(App.sel); else if (App.sel >= 0) V.near(App.sel); tapped = false; });
 App.on('journey', on => { if (on && L) stopListen(); });
 $('#plStop').onclick = () => stopListen();
-$('#plPause').onclick = () => {
-  if (!L) return; if (L.mode === 'reader') { L.paused ? V.resume() : V.pause(); return; } L.paused = !L.paused;
-  try { if (tts) L.paused ? tts.pause() : tts.resume(); else L.paused ? speechSynthesis.pause() : speechSynthesis.resume(); } catch (e) {}
-  shown();
-};
-$('#plRate').onchange = () => { try { V.rate(+$('#plRate').value); tts && tts.setRate(+$('#plRate').value); } catch (e) {} };
+$('#plPause').onclick = () => { if (L) L.paused ? V.resume() : V.pause(); };
+$('#plRate').onchange = () => { V.rate(+$('#plRate').value); };
 // Listen: the chapter that's open, or where you left off
 const carryOn = () => { const p = V.place(); if (p) startListen(CH[p.ci].s, { k: p.k, t: p.t }); };
-const listenToggle = () => { if (L) { stopListen(); return; } if (App.sel < 0 && V.reader() && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? App.sel : verseIdx(0, 1, 1)); };
+const listenToggle = () => { if (L) { stopListen(); return; } if (App.sel < 0 && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? App.sel : verseIdx(0, 1, 1)); };
 $('#plBack').onclick = () => V.step(-1); $('#plNext').onclick = () => V.step(1); $('#plWho').onclick = () => App.openSide('listen');
 // a private podcast for each reader, listen/<reader>.xml, for whole nights: an app made for it keeps going with the screen off
 const feedAt = k => new URL(`listen/${k}.xml`, document.baseURI).href;
 App.SIDES.listen = {
   render() {
-    const bvs = allVoices(), r = V.reader(), p = V.place(), min = p ? `${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}` : '';
+    const r = V.reader(), p = V.place(), min = p ? `${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}` : '';
     return { grp: 'Listening', title: 'Voice and sleep timer', html: `
       ${p && !L ? `<button class="chip gold" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
       <div class="sec"><span><b>Who reads</b></span></div>
       ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on the verse you choose' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
-      <button class="li${r ? '' : ' on'}" data-v="who" data-k="device" aria-pressed="${!r}"><span>This device’s own voice<span class="sub">Starts on any verse, and works with no signal</span></span><small>${r ? '' : '✓'}</small></button>
-      ${r ? '' : `<div class="opt"><span>Which one<small>${bvs.length ? `${bvs.length} voice${bvs.length === 1 ? '' : 's'} on this device` : 'They load when you first listen'}</small></span><select data-pref="bvoice" style="max-width:52%"><option value="">Automatic</option>${bvs.map(v => `<option value="${esc(v.voiceURI)}"${S.prefs.bvoice === v.voiceURI || S.prefs.bvoice === v.name ? ' selected' : ''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select></div><button class="chip" data-act="tryvoice" style="margin:8px 0 2px">▶ Try this voice</button>`}
-      ${r ? `<div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
+      <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="opt"><span>Speed</span><select id="vRate">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
       ${sw('cont', S.prefs.cont !== false, 'Keep going', 'On through every chapter until you stop it, all night if you like')}
-      ${r ? `<div class="sec"><span><b>In a podcast app</b></span></div>
+      <div class="sec"><span><b>In a podcast app</b></span></div>
       <p class="credit" style="margin:2px 0 10px">Another way to listen with the screen off. This gives your podcast app the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
       ${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? `<a class="chip gold" href="${feedAt(r).replace(/^https?:/, 'podcast:')}">Open in Podcasts</a> ` : ''}<button class="chip" data-v="feed">Copy its address</button>
-      <p class="credit">To add it by hand, copy the address. In Podcasts, open Library, tap the three dots, then Follow a Show by URL, and paste. It isn’t listed in any podcast directory.</p>` : ''}
+      <p class="credit">To add it by hand, copy the address. In Podcasts, open Library, tap the three dots, then Follow a Show by URL, and paste. It isn’t listed in any podcast directory.</p>
       <p class="credit">Bob Souer, Barry Hays and Jordan Gilbert read the Berean Standard Bible. The publisher gave their recordings to the public domain, and they play from its site, openbible.com. They were made before the newest edition, so a few words may differ from the page.</p>` };
   },
   click(e) {
     const b = e.target.closest('[data-v]'), s = e.target.closest('.sw');
     if (b?.dataset.v === 'feed') { const a = feedAt(V.reader()); navigator.clipboard?.writeText ? navigator.clipboard.writeText(a).then(() => toast('Copied. Paste it in your podcast app'), () => prompt('Copy this address', a)) : prompt('Copy this address', a); }
     if (b?.dataset.v === 'carry') { carryOn(); App.closeSide(); }
-    if (b?.dataset.v === 'who') { const was = L && { i: L.i, mode: L.mode }; setPref('reader', b.dataset.k); if (was) startListen(was.i); App.renderSide({ keepScroll: true }); }
+    if (b?.dataset.v === 'who') { const was = L && { i: L.i }; setPref('reader', b.dataset.k); if (was) startListen(was.i); App.renderSide({ keepScroll: true }); }
     if (s) { const on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(s.dataset.pref, on); }
-    if (e.target.closest('[data-act=tryvoice]')) tryVoice();
   },
   change(e) { if (e.target.id === 'vRate') { $('#plRate').value = e.target.value; $('#plRate').onchange(); } if (e.target.id === 'vNap') { V.nap(e.target.value); toast(e.target.value ? `Sleep timer: ${V.SLEEP.find(x => x[0] === e.target.value)[1].toLowerCase()}` : 'Sleep timer off'); } const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
 };
@@ -575,7 +501,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
       <div class="sec"><span><b>Sound</b></span></div>
       ${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
       <div class="sec"><span><b>Listening</b></span></div>
-      <button class="li" data-act="listen"><span>${V.reader() ? V.READERS[V.reader()].n : 'This device’s own voice'}<span class="sub">Choose a voice, or set a sleep timer</span></span><small>›</small></button>
+      <button class="li" data-act="listen"><span>${V.READERS[V.reader()].n}<span class="sub">Choose a reader, or set a sleep timer</span></span><small>›</small></button>
       <div class="sec"><span><b>Reading</b></span></div>
       <div class="opt"><span>Text size</span><span style="display:flex;gap:4px;align-items:center"><button class="chip" data-fs="-1" aria-label="Smaller text">A−</button><span style="min-width:44px;text-align:center;font-size:14px">${Math.round((p.fs || 1) * 100)}%</span><button class="chip" data-fs="1" aria-label="Larger text">A+</button></span></div>
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
@@ -595,7 +521,6 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the
   },
   change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
 };
-if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); };
 // a soft tap when you land: vibration where the phone allows it, and the switch trick Safari on iPhone answers with a tick
 const hapEl = (() => { const l = document.createElement('label'); l.className = 'sr'; l.setAttribute('aria-hidden', 'true'); const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); l.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(l); return l; })();
 function buzz() { if (S.prefs.haptics === false) return; try { if (navigator.vibrate) navigator.vibrate(14); else hapEl.click(); } catch (e) {} }

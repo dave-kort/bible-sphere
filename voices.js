@@ -19,7 +19,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   let P = null, tries = 0, sleep = null, told = false, want = false, held = 0, retry = 0, quiet = 0, open = false; const times = new Map();
   let cur = aud, nxt = make(), next = '', nextBad = 0; const hum = make();
   const file = (ci, k) => `${AT}${k}/BSB_${String(CH[ci].b + 1).padStart(2, '0')}_${AB[CH[ci].b]}_${String(CH[ci].c).padStart(3, '0')}${READERS[k].end}.mp3`;
-  const reader = () => READERS[S.prefs.reader] ? S.prefs.reader : S.prefs.reader === 'device' ? '' : 'souer';
+  const reader = () => READERS[S.prefs.reader] ? S.prefs.reader : 'souer';       // anyone who had the device's voice hears Bob Souer
   // after the last chapter comes the first one again
   const following = ci => { let n = App.nextCh(ci, 1); if (n >= 0) return n; for (n = ci; App.nextCh(n, -1) >= 0;) n = App.nextCh(n, -1); return n; };
   const halts = () => S.prefs.cont === false || sleep?.at === 'chapter' || (sleep?.at === 'book' && CH[following(P.ci)].b !== CH[P.ci].b);
@@ -163,7 +163,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     // a verse tapped while its chapter is playing: jumps there when its moment is known
     to(i) { if (!P?.st || chOf[i] !== P.ci) return false; const v = i - CH[P.ci].s + 1; const k = sure(P.st, v); if (k === 1 && v > 1) return false; P.asked = v; note(k); seek(k === 1 ? 0 : P.st[k]); return true; },
     // the times of a book are fetched when one of its verses is chosen, so Listen can start on the verse at once
-    near(i) { const k = reader(); if (k && timed.includes(k)) startsOf(chOf[i], k); },
+    near(i) { const k = reader(); if (timed.includes(k)) startsOf(chOf[i], k); },
     rate(r) { if (P) P.rate = r; cur.playbackRate = nxt.playbackRate = r; clock(); },
     nap(at) { try { cur.volume = 1; } catch (e) {} sleep = !at ? null : /^\d+$/.test(at) ? { at, until: Date.now() + at * 60000 } : { at }; }
   };
