@@ -1,5 +1,5 @@
 {
-"v": "a9239dac2ec0a1c1",
+"v": "3ea1bcf7dfe807b2",
 "files": {
 "./": "38d7a67d91bbc276337954ad6dab99cc",
 "app.js": "d1fa06495c464c0705bbdc966945f43a",
@@ -101,8 +101,8 @@
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
 "plans.js": "724426bf381f01cdf1d433483c63138f",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
-"read.css": "4904fdd7d3e848b1a9a1a087d2a0a523",
-"read.js": "346743df1bea2810951f59989e1c2498",
+"read.css": "c099b716a195513f5efb3452fe9a1cc6",
+"read.js": "c3171b78571d5fbe86a13df5fd5008a0",
 "refs.js": "fe579ab3efe91d2ee0b5fe0935e355f6",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
 "themes.js": "e23f04afa3625ae16d028ed74a9be494",
@@ -120,7 +120,7 @@
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
 "voices.js": "9cc0e99b584520b3f3ff49e913e17c0f",
-"words.js": "9bf35b6704bf39df20b63263cf3c641a",
+"words.js": "55b30e0e23e8f3295c00dfdf9060dbf3",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"
 }

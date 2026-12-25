@@ -121,8 +121,8 @@ export function makePage(App, api) {
   const verseEl = i => chap.querySelector(`.v[data-i="${i}"]`);
   function toVerse(i, how) {
     const el = verseEl(i); if (!el) return;
-    const r = el.getBoundingClientRect(), p = rBody.getBoundingClientRect(), top = p.top + 70, end = p.bottom - 90;
-    if (how === 'new' || r.top < top || r.top > end) { still = performance.now() + 900; bare(false); rBody.scrollTo({ top: rBody.scrollTop + r.top - p.top - p.height * 0.28, behavior: how === 'new' || RM ? 'auto' : 'smooth' }); }
+    const r = el.getBoundingClientRect(), p = rBody.getBoundingClientRect(), up = body.classList.contains('study') && !wide(), top = p.top + (up ? 50 : 70), end = up ? rd.getBoundingClientRect().bottom - $('#study').offsetHeight - 50 : p.bottom - 90;   // up: Study covers the lower part of the page
+    if (how === 'new' || r.top < top || r.top > end) { still = performance.now() + 900; bare(false); rBody.scrollTo({ top: rBody.scrollTop + r.top - p.top - (up ? 62 : p.height * 0.28), behavior: how === 'new' || RM ? 'auto' : 'smooth' }); }
   }
   // show verse i's chapter; pick: the person chose this verse, so mark it
   function show(i, { fresh, quiet, pick }) {

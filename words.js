@@ -1,13 +1,14 @@
-// Deep study: the Hebrew, Aramaic or Greek behind each word of a verse, and a simple meaning.
+// Deep study: the Hebrew, Aramaic or Greek behind each word of a verse, a simple meaning, and every place the word is used.
 // The files in orig/words and orig/uses are made by script from the Berean Bible's own translation tables. They hold no English:
 // they say where in bsb.json (or a psalm's title) a word's English stands. Meanings are STEPBible's, and only where the match is certain.
 
 const SMALL = new Set('a an the and or but so of to in on at by for from with into upon out up as that which who whom is are was were be been being am will would shall should may might can could do does did has have had having according let i me my mine you your yours he him his she her hers it its we us our ours they them their theirs this these those o'.split(' '));
+const PART = 30;
 
 export function makeWords(App, { setFocus, openReader, page }) {
   const $ = s => document.querySelector(s), { T, vb, chOf, BOOKS, bookFirst, bookN, ref, esc, titleOf } = App;
   const books = new Map(), shards = new Map(), plain = new Map();
-  let lex = null, i = -1, W = null, at = -1, own = false;
+  let lex = null, i = -1, W = null, at = -1, list = null, follow = 0, own = false;
   try { own = localStorage.getItem('bsb-orig') === '1'; } catch (e) {}
   const get = (map, k, url) => { if (!map.has(k)) map.set(k, App.load(url).catch(e => { map.delete(k); throw e; })); return map.get(k); };
   const two = n => String(n).padStart(2, '0');
@@ -60,6 +61,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
       const q = $('#rTop .card q'), t = $('#rTop .wt'); q.innerHTML = spans(T[v], ws, false); if (t) t.innerHTML = spans(titleOf(chOf[v]), ws, true);
       q.closest('.card').classList.add('tap'); $('#rTop .card .w')?.setAttribute('tabindex', '0');
       $('#wHint').textContent = `Tap a word to see the ${name()} behind it.`; $('#wLang').textContent = name();
+      if (follow) { const k = ws.findIndex(w => w[2] === follow); if (k >= 0) open(k); }
       if (own) drawOwn();
     } catch (e) { if (App.sel === v && $('#wHint')) $('#wHint').textContent = 'The Hebrew and Greek need a connection. Try again when you have one.'; }
   }
@@ -96,8 +98,8 @@ export function makeWords(App, { setFocus, openReader, page }) {
       : `<div class="wm none">Meaning not matched</div><div class="lm"><span class="wl" lang="${lang(v)}">${esc(form)}</span> ${say(sound)} · ${tongue}</div>
       <p>${other ? `Berean and STEPBible number this word differently here (${num1} and ${esc(other[0])}), so no meaning is shown as certain.` : `The dictionary has no single entry that is certain for ${num1} here.`}</p>`}
       <p>${here}</p>
-      ${top.length ? `<div class="wk1">How the BSB puts it across the Bible</div><div class="wr">${top.map(r => `<span class="chip">${esc(r.s)} <small>${r.n.toLocaleString()}</small></span>`).join('')}${rest > 0 ? `<span class="chip">${rest.toLocaleString()} more</span>` : ''}</div>` : ''}
-      <div class="wb"><button class="chip gold" data-w="light">Light up ${verses(vs)}</button></div>
+      ${top.length ? `<div class="wk1">How the BSB puts it across the Bible</div><div class="wr">${top.map(r => `<button class="chip" data-w="uses" data-r="${esc(r.k)}">${esc(r.s)} <small>${r.n.toLocaleString()}</small></button>`).join('')}${rest > 0 ? `<button class="chip" data-w="uses">${rest.toLocaleString()} more</button>` : ''}</div>` : ''}
+      <div class="wb"><button class="chip gold" data-w="uses">Every use · ${us.length.toLocaleString()}</button><button class="chip" data-w="light">Light up ${verses(vs)}</button></div>
       <details><summary>More for study</summary><dl>${formLine}<dt>Strong’s number</dt><dd>${num1}${other && e ? ` <small>(STEPBible files this form under ${esc(other[0])}, “${esc(other[3])}”)</small>` : ''}</dd></dl>
       ${e ? `<div id="wDict"><button class="xmore" data-w="dict">Open the full dictionary entry</button></div>` : ''}</details>${from()}</div>`;
     W.d = d; W.h = e ? h : null; W.e = e;
@@ -111,15 +113,48 @@ export function makeWords(App, { setFocus, openReader, page }) {
   function light(us, label) { setFocus({ key: 'word', set: [...new Set(us.map(u => u[0]))], label }); if (page.covers()) openReader(false); }
   const labelOf = (e, l, n, us) => `${e ? `<b>${esc(e[2])}</b> “${esc(head(e))}”` : `<b>${l}${n}</b>`} · ${verses(new Set(us.map(u => u[0])).size)}`;
 
+  // ----- every use of a word, with the verse and its English marked. The list stays open while you look verses up.
+  function openList(r) {
+    const w = W.ws[at], l = L(i), title = W.e ? W.e[2] : `${l}${w[2]}`;
+    list = { d: W.d, e: W.e, l, num: w[2], h: W.h, r: r ?? null, b: -1, shown: PART, home: i, title, lang: lang(i) };
+    let box = $('#wUses'); if (!box) { box = document.createElement('div'); box.id = 'wUses'; $('#stBody').appendChild(box); }
+    $('#rTop').hidden = true; drawList(); $('#stBody').scrollTop = 0; setTimeout(() => $('#wUses [data-w=close]')?.focus({ preventScroll: true }), 30);
+  }
+  function drawList() {
+    const { d, l, num, h, r, b } = list, all = under(d, h), P = puts(all), hs = heads(d), said = r == null ? all : r === '-' ? all.filter(u => !u[2]) : all.filter(u => u[2] && core(english(...u))[0] === r);
+    const by = new Map(); for (const u of said) by.set(vb[u[0]], (by.get(vb[u[0]]) || 0) + 1); if (b >= 0 && !by.has(b)) list.b = -1;
+    const us = list.b < 0 ? said : said.filter(u => vb[u[0]] === list.b), rows = new Map(); for (const u of us) (rows.get(u[0]) || rows.set(u[0], []).get(u[0])).push(u);
+    const chip = (on, attr, s, n) => `<button class="chip${on ? ' on' : ''}" aria-pressed="${on}" ${attr}>${s} <small>${n.toLocaleString()}</small></button>`;
+    const many = list.many ? P.rows.length : 8, silent = P.none + P.near; list.us = us;
+    const line = ([v, x]) => {
+      const cut = (text, title) => { let s = '', p = 0; for (const [, a, n] of x.filter(u => u[2] && (u[1] < 0) === title).sort((m, o) => title ? o[1] - m[1] : m[1] - o[1])) { const q = title ? -a - 1 : a; s += esc(text.slice(p, q)) + `<mark>${esc(text.substr(q, n))}</mark>`; p = q + n; } return s + esc(text.slice(p)); };
+      const dumb = x.filter(u => !u[2]).length;
+      return `<button class="xr${v === App.sel ? ' cur' : ''}" data-i="${v}"><span class="rf">${esc(ref(v))}</span>${x.some(u => u[2] && u[1] < 0) ? `<i>${cut(titleOf(chOf[v]), true)}</i> ` : ''}${cut(T[v], false)}${dumb ? ` <small>${dumb === x.length ? 'no English word of its own here' : 'and once more with no English word of its own'}</small>` : ''}</button>`;
+    };
+    $('#wUses').innerHTML = `<button class="xmore" data-w="close">‹ Back to ${esc(ref(App.sel))}</button>
+      <h3><span lang="${list.lang}">${esc(list.title)}</span>${h != null && h !== '?' ? ` “${esc(h)}”` : ''}</h3><div class="lm">Strong’s ${l}${num} · ${times(all.length)} in ${verses(new Set(all.map(u => u[0])).size)}</div>
+      ${hs.length > 1 ? `<div class="wk1">One number, more than one word</div><div class="wr">${hs.map(x => chip(x === h, `data-w="head" data-h="${esc(x)}"`, esc(x), under(d, x).length)).join('')}${under(d, '?').length ? chip(h === '?', 'data-w="head" data-h="?"', 'Not matched', under(d, '?').length) : ''}${chip(h == null, 'data-w="head"', 'All', usesOf(d).length)}</div>` : ''}
+      <div class="wk1">How the BSB puts it</div><div class="wr">${chip(r == null, 'data-w="put"', 'All', all.length)}${P.rows.filter((x, k) => k < many || x.k === r).map(x => chip(x.k === r, `data-w="put" data-r="${esc(x.k)}"`, esc(x.s), x.n)).join('')}${silent ? chip(r === '-', 'data-w="put" data-r="-"', 'No English word of its own', silent) : ''}${P.rows.length > many ? `<button class="xmore" data-w="many">${(P.rows.length - many).toLocaleString()} more</button>` : ''}</div>
+      <label class="wbk">Book <select data-w="book"><option value="-1">All books (${said.length.toLocaleString()})</option>${[...by].map(([x, n]) => `<option value="${x}"${x === list.b ? ' selected' : ''}>${esc(BOOKS[x])} (${n.toLocaleString()})</option>`).join('')}</select></label>
+      <div class="wb"><button class="chip" data-w="lightlist">Light up ${rows.size === 1 ? 'this verse' : `these ${verses(rows.size)}`}</button></div>
+      <div id="wRows">${[...rows].slice(0, list.shown).map(line).join('')}</div>${rows.size > list.shown ? `<button class="chip" data-w="next">Show ${Math.min(PART, rows.size - list.shown)} more of ${(rows.size - list.shown).toLocaleString()}</button>` : ''}
+      <p class="wn">Counted from the Berean Bible’s translation tables. When the wordings are grouped, little words around them, such as “the” and “his”, are left aside.</p>`;
+  }
+  function closeList(quiet) { if (!list) return; const n = list.num; list = null; $('#wUses')?.remove(); $('#rTop').hidden = false; if (quiet) return; follow = n; at = -1; if (App.sel >= 0) fill(App.sel).then(() => { follow = 0; $('#rTop .w.on')?.focus({ preventScroll: true }); }); $('#stBody').scrollTop = 0; }
+
   const study = $('#stBody');
   study.addEventListener('click', e => {
     const b = e.target.closest('[data-w]'), k = e.target.closest('.w,.ow');
     if (k && k.dataset.k) { e.stopPropagation(); open(+k.dataset.k); return; }
-    if (!b || b.tagName === 'SELECT') return; e.stopPropagation(); const w = b.dataset.w;
+    if (!b || b.tagName === 'SELECT') return; e.stopPropagation(); const w = b.dataset.w, again = f => { f(); list.shown = PART; const y = study.scrollTop; drawList(); study.scrollTop = y; };
     if (w === 'own') { own = !own; try { localStorage.setItem('bsb-orig', own ? '1' : '0'); } catch (err) {} b.textContent = own ? 'Hide' : 'Show'; b.setAttribute('aria-expanded', own); drawOwn(); }
-    else if (w === 'dict') fullEntry();
+    else if (w === 'dict') fullEntry(); else if (w === 'uses') openList(b.dataset.r); else if (w === 'close') closeList();
     else if (w === 'light') { const us = under(W.d, W.h); light(us, labelOf(W.e, L(i), W.ws[at][2], us)); }
+    else if (w === 'lightlist') light(list.us, labelOf(list.e, list.l, list.num, list.us));
+    else if (w === 'head') again(() => { list.h = b.dataset.h ?? null; list.r = null; list.b = -1; }); else if (w === 'put') again(() => { list.r = b.dataset.r ?? null; });
+    else if (w === 'many') again(() => { list.many = true; }); else if (w === 'next') { list.shown += PART; const y = study.scrollTop; drawList(); study.scrollTop = y; }
   });
+  study.addEventListener('change', e => { if (e.target.dataset.w === 'book') { list.b = +e.target.value; list.shown = PART; drawList(); $('#wUses select')?.focus({ preventScroll: true }); } });
   // one stop for the Tab key in the verse; the arrows go from word to word
   study.addEventListener('keydown', e => {
     const w = e.target.closest?.('.w'); if (!w) return;
@@ -127,5 +162,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation();
     const all = [...study.querySelectorAll('#rTop .w')], n = all[all.indexOf(w) + d]; if (n) { w.tabIndex = -1; n.tabIndex = 0; n.focus(); }
   });
-  return { verse, section, fill, open, get at() { return at; }, moved() {} };
+  $('#stX').addEventListener('click', () => closeList(true), true);
+  return { verse, section, fill, open, get at() { return at; }, get list() { return list; },
+    moved() { if (list && $('#wUses')) { document.querySelectorAll('#wUses .xr').forEach(x => x.classList.toggle('cur', +x.dataset.i === App.sel)); $('#wUses [data-w=close]').textContent = `‹ Back to ${ref(App.sel)}`; } } };
 }
