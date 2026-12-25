@@ -2,7 +2,7 @@
 // Everything happens in this browser: a file is never sent anywhere. The words are copied, never changed.
 // Reads text, CSV, PDF (with Mozilla's pdf.js, fetched only when a PDF is opened), Excel, Word and OpenDocument files.
 
-const MAX = 25e6, BIG = 40e6;
+const MAX = 25e6, BIG = 40e6, WIDE = 1000, ROOM = 5e6;
 const stop = m => { throw Object.assign(new Error(m), { say: m }); };
 const LOCKED = 'That file is locked with a password. Save a copy without one, then open it here.';
 const OLD = { doc: 'an older Word file. Save it as .docx', xls: 'an older Excel file. Save it as .xlsx or CSV', numbers: 'an Apple Numbers file. Export it as Excel or CSV', pages: 'an Apple Pages file. Export it as Word or PDF', rtf: 'a rich text file. Save it as .docx or plain text', ppt: 'a slide show. Save it as a PDF', pptx: 'a slide show. Save it as a PDF' };
@@ -14,7 +14,7 @@ export async function readPlanFile(file, score = t => t.length) {
   if (file.size > MAX) stop('That file is too big for a reading plan.');
   if (!file.size) stop('That file is empty.');
   const ext = (file.name.match(/\.([a-z\d]+)$/i)?.[1] || '').toLowerCase(), u8 = new Uint8Array(await file.arrayBuffer()), is = (...b) => b.every((x, k) => u8[k] === x);
-  if (OLD[ext]) stop(`That’s ${OLD[ext]}, then open that here. You can also copy the list and paste it.`);
+  if (Object.hasOwn(OLD, ext)) stop(`That’s ${OLD[ext]}, then open that here. You can also copy the list and paste it.`);
   if (/%PDF-/.test(String.fromCharCode(...u8.slice(0, 1024)))) return pdf(u8);
   if (is(0xd0, 0xcf, 0x11, 0xe0)) stop(/^(?:docx|xlsx)$/.test(ext) ? LOCKED : 'That’s an older Office file. Save it in the newer format, or copy the list and paste it.');
   if (is(0x50, 0x4b, 3, 4)) {
@@ -24,10 +24,16 @@ export async function readPlanFile(file, score = t => t.length) {
     if (z.has('content.xml')) return open(z, score);
     stop('I can’t read that kind of file. Copy the list and paste it here instead.');
   }
-  let t; try { t = new TextDecoder(is(0xff, 0xfe) ? 'utf-16le' : is(0xfe, 0xff) ? 'utf-16be' : 'utf-8', { fatal: true }).decode(u8); } catch (e) { t = new TextDecoder('windows-1252').decode(u8); }
+  let t; try { t = new TextDecoder(is(0xff, 0xfe) ? 'utf-16le' : is(0xfe, 0xff) ? 'utf-16be' : 'utf-8', { fatal: true }).decode(u8); } catch (e) { t = plain(u8, is); }
   if (/[\0-\x08\x0e-\x1f]/.test(t.slice(0, 20000))) stop('I can’t read that kind of file. Copy the list and paste it here instead.');
   if (/^\s*(?:<!doctype html|<html)/i.test(t)) stop('That’s a web page. Open it, copy the list and paste it here.');
   return t;
+}
+
+// a text file with bytes that don't fit: a file that is nearly all sound keeps its accents, and only the broken byte shows as �
+function plain(u8, is) {
+  const t = new TextDecoder(is(0xff, 0xfe) ? 'utf-16le' : is(0xfe, 0xff) ? 'utf-16be' : 'utf-8').decode(u8), n = x => t.match(x)?.length || 0;
+  return u8[0] >= 0xfe || n(/[\x80-\ufffc]/g) >= n(/\ufffd/g) ? t : new TextDecoder('windows-1252').decode(u8);
 }
 
 // ---------- weeks printed side by side: put each week's own readings under it ----------
@@ -127,10 +133,12 @@ const walk = (n, tell) => { let s = ''; for (const c of n.childNodes) if (c.node
 // ---------- Word ----------
 async function word(z) {
   const body = all(await z.xml('word/document.xml'), 'body')[0], out = [];
+  const boxed = b => { for (let q = b.parentNode; q && q !== body; q = q.parentNode) if (/^(?:Fallback|del)$/.test(q.localName)) return true; return false; };       // a second copy kept for older programs
+  const inner = (n, tag) => [...n.children].flatMap(c => c.localName === tag ? [c] : /^(?:sdt|sdtContent|ins|customXml)$/.test(c.localName) ? inner(c, tag) : []);
   const text = p => walk(p, c => c.localName === 't' ? c.textContent : c.localName === 'tab' ? '\t' : /^(?:br|cr)$/.test(c.localName) ? '\n' : c.localName === 'noBreakHyphen' ? '-' : /^(?:del|instrText|pPr|rPr|Fallback|txbxContent)$/.test(c.localName) ? '' : null);
   const blocks = n => { for (const c of n.children) {
-    if (c.localName === 'p') out.push(...text(c).split('\n'));
-    else if (c.localName === 'tbl') { out.push('', ...table(kids(c, 'tr').map(r => kids(r, 'tc').map(d => all(d, 'p').map(text).join('\n')))), ''); }
+    if (c.localName === 'p') { out.push(...text(c).split('\n')); for (const b of all(c, 'txbxContent')) if (!boxed(b) && !all(c, 'txbxContent').some(o => o !== b && o.contains(b))) blocks(b); }
+    else if (c.localName === 'tbl') { out.push('', ...table(inner(c, 'tr').map(r => inner(r, 'tc').map(d => all(d, 'p').filter(p => !boxed(p)).map(text).join('\n')))), ''); }
     else if (/^(?:sdt|sdtContent|ins|customXml)$/.test(c.localName)) blocks(c);
   } };
   blocks(body); return out.join('\n');
@@ -144,17 +152,19 @@ async function excel(z, score) {
   const words = n => all(n, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''), S = sst ? all(sst, 'si').map(words) : [];
   const fmt = new Map(sty ? all(sty, 'numFmt').map(f => [val(f, 'numFmtId'), val(f, 'formatCode')]) : []), xf = sty && all(sty, 'cellXfs')[0] ? kids(all(sty, 'cellXfs')[0], 'xf').map(x => val(x, 'numFmtId')) : [];
   const dated = s => { const id = xf[+s || 0], f = fmt.get(id); return f ? /[dy]|mmm/i.test(f.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')) : /^(?:1[4-7]|22|2[7-9]|3[016]|5[0-8])$/.test(id || ''); };
-  const zero = all(book, 'workbookPr').some(p => /^(?:1|true)$/.test(val(p, 'date1904') || '')) ? 24107 : 25569, day = n => new Date((Math.floor(n) - zero) * 864e5).toISOString().slice(0, 10);
-  const target = new Map(all(rels, 'Relationship').map(r => [val(r, 'Id'), val(r, 'Target')])), sheets = [];
+  const zero = all(book, 'workbookPr').some(p => /^(?:1|true)$/.test(val(p, 'date1904') || '')) ? 24107 : 25569, day = v => +v >= 0 && +v < 2958466 ? new Date((Math.floor(+v) - zero) * 864e5).toISOString().slice(0, 10) : v;       // a date that can't be is left as it stands
+  const target = new Map(all(rels, 'Relationship').map(r => [val(r, 'Id'), val(r, 'Target')])), sheets = [], hidden = [];
   for (const s of all(book, 'sheet')) {
     const id = [...s.attributes].find(a => a.localName === 'id')?.value, t = target.get(id), d = t && await z.xml(t.startsWith('/') ? t.slice(1) : 'xl/' + t); if (!d) continue;
-    sheets.push(all(d, 'row').map(r => { let x = -1; return kids(r, 'c').map(c => {
-      const ref = (val(c, 'r') || '').match(/^[A-Z]+/)?.[0]; x = ref ? [...ref].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1 : x + 1;
-      const kind = val(c, 't'), v = kids(c, 'v')[0]?.textContent ?? ''; return { x, t: kind === 's' ? S[+v] ?? '' : kind === 'inlineStr' ? words(c) : kind === 'e' || kind === 'b' ? '' : v && kind !== 'str' && kind !== 'd' && dated(val(c, 's')) ? day(+v) : kind === 'd' ? v.slice(0, 10) : v };
+    (/hidden/i.test(val(s, 'state') || '') ? hidden : sheets).push(all(d, 'row').map(r => { let x = -1; return kids(r, 'c').map(c => {
+      const ref = (val(c, 'r') || '').match(/^[A-Z]+/)?.[0]; x = ref ? near([...ref].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1, x + 1) : x + 1;
+      const kind = val(c, 't'), v = kids(c, 'v')[0]?.textContent ?? ''; return { x, t: kind === 's' ? S[+v] ?? '' : kind === 'inlineStr' ? words(c) : kind === 'e' || kind === 'b' ? '' : v && kind !== 'str' && kind !== 'd' && dated(val(c, 's')) ? day(v) : kind === 'd' ? v.slice(0, 10) : v };
     }); }));
   }
-  return best(sheets, score);
+  return best(seen(sheets, hidden), score);
 }
+const near = (x, next) => x < WIDE ? x : Math.max(next, 0);                              // a cell said to stand past the last column goes beside the one before it
+const seen = (shown, hidden) => shown.some(s => s.some(r => r.some(c => c.t.trim()))) ? shown : hidden;       // hidden sheets count only when nothing else has words
 const full = row => { const r = []; for (const c of row) if (c.t) { while (r.length < c.x) r.push({ x: r.length, t: '' }); r[c.x] = { x: c.x, t: c.t.replace(/\s*[\r\n]+\s*/g, '; ').replace(/\t/g, ' ').trim() }; } return r; };
 function best(sheets, score) { let top = ['', -1]; for (const s of sheets) { const t = unfold(s.map(full)), n = score(t); if (n > top[1]) top = [t, n]; } if (!top[0].trim()) stop('That file has no words in it.'); return top[0]; }
 
@@ -162,9 +172,11 @@ function best(sheets, score) { let top = ['', -1]; for (const s of sheets) { con
 async function open(z, score) {
   const d = await z.xml('content.xml'), sheet = all(d, 'spreadsheet')[0], body = all(d, 'text').find(n => n.parentNode.localName === 'body');
   const text = p => walk({ childNodes: [...p.childNodes].map(c => c.nodeType === 3 ? { nodeType: 1, str: c.data } : c) }, c => c.str ?? (c.localName === 'tab' ? '\t' : c.localName === 's' ? ' '.repeat(Math.min(+val(c, 'c') || 1, 20)) : c.localName === 'line-break' ? '\n' : /^(?:annotation|note|tracked-changes)$/.test(c.localName) ? '' : text(c)));
-  const cells = r => { let x = 0; const out = []; for (const c of r.children) { if (!/^(?:covered-)?table-cell$/.test(c.localName)) continue; const n = Math.min(+val(c, 'number-columns-repeated') || 1, 200), date = val(c, 'date-value'), t = date ? date.slice(0, 10) : kids(c, 'p').map(text).join('\n'); if (t) for (let k = 0; k < Math.min(n, 40); k++) out.push({ x: x + k, t }); x += n; } return out; };
-  const rows = t => all(t, 'table-row').flatMap(r => { const c = cells(r); return Array(c.length ? Math.min(+val(r, 'number-rows-repeated') || 1, 400) : 1).fill(c); });
-  if (sheet) return best(kids(sheet, 'table').map(rows), score);
+  const cells = r => { let x = 0; const out = []; for (const c of r.children) { if (!/^(?:covered-)?table-cell$/.test(c.localName)) continue; const n = Math.min(+val(c, 'number-columns-repeated') || 1, 200), date = val(c, 'date-value'), t = date ? date.slice(0, 10) : kids(c, 'p').map(text).join('\n'); if (t) for (let k = 0; k < Math.min(n, 40); k++) out.push({ x: near(x + k, (out.at(-1)?.x ?? -1) + 1), t }); x += n; } return out; };
+  let room = ROOM;                                                                       // a few repeated rows and cells can stand for millions of words
+  const rows = t => all(t, 'table-row').flatMap(r => { const c = cells(r), n = c.length ? Math.min(+val(r, 'number-rows-repeated') || 1, 400) : 1; if ((room -= n * c.reduce((a, k) => a + k.t.length, c.at(-1)?.x || 0)) < 0) stop('That file is too big for a reading plan.'); return Array(n).fill(c); });
+  const off = new Set(all(d, 'style').filter(s => all(s, 'table-properties').some(p => val(p, 'display') === 'false')).map(s => val(s, 'name'))), away = t => off.has(val(t, 'style-name'));
+  if (sheet) { const ts = kids(sheet, 'table'); return best(seen(ts.filter(t => !away(t)).map(rows), ts.filter(away).map(rows)), score); }
   if (!body) stop('I can’t read that kind of file. Copy the list and paste it here instead.');
   const out = [], blocks = n => { for (const c of n.children) { if (/^(?:p|h)$/.test(c.localName)) out.push(...text(c).split('\n')); else if (c.localName === 'table') out.push('', ...unfold(rows(c).map(full)).split('\n'), ''); else if (/^(?:list|list-item|section|index-body)$/.test(c.localName)) blocks(c); } };
   blocks(body); return out.join('\n');
