@@ -79,7 +79,8 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   // this chapter is over, and the next one takes over
   function turn(unheard) {
     const was = P.ci, n = following(was);
-    if (next === P.k + n && nxt.readyState >= 3) {
+    if (next === P.k + n && nxt.readyState >= 1) {
+      if (nxt.readyState < 3) fill(true);
       const old = cur; cur = nxt; nxt = old; next = ''; calm(); try { cur.volume = 1; } catch (e) {} cur.playbackRate = P.rate; cur.loop = true; old.muted = true;
       P = { ...P, ci: n, t: 0, verse: 0, st: null, last: -1, prev: 0, own: false, going: true }; const mine = P, off = () => { if (cur !== old) { old.pause(); old.loop = false; } old.muted = false; };
       const p = cur.play(); if (p?.then) p.then(off, () => { off(); if (P === mine && want) again(); }); else off(); setTimeout(off, 1500); opened(was);
@@ -87,7 +88,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     if (unheard !== true) on.done(was);
   }
   const ready = f => { if (cur.readyState >= 1) f(); else cur.addEventListener('loadedmetadata', f, { once: true }); };
-  const jump = t => { P.prev = t; P.own = true; cur.currentTime = t; };
+  const jump = t => { P.t = P.prev = t; P.own = true; cur.currentTime = t; };
   function go(v) { const st = P?.st; let k = v; while (k > 1 && st?.[k] == null) k--; const t = k > 1 ? st[k] : 0, mine = P; if (t) ready(() => { if (P === mine) jump(t); }); }
   function seek(t) { if (P) { jump(Math.max(0, Math.min(t, (cur.duration || 1e9) - 0.2))); clock(); keep(true); } }
   const state = () => { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = want ? 'playing' : 'paused'; } catch (e) {} };
@@ -129,6 +130,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     at('waiting', () => { if (want) fill(true); });
     at('seeking', () => { if (over()) turn(); });
     at('timeupdate', () => {
+      if (!el.readyState) return;                                  // a file that broke or is being opened again says 0:00
       if (over()) { turn(); return; } if (el.currentTime !== P.prev) held = Date.now(); P.prev = el.currentTime; if (dozing()) return;
       el.loop = !halts(); keep(); prepare(); if (P.st) { const v = lineAt(P.st, el.currentTime); if (v && v !== P.last) { P.last = v; on.verse(CH[P.ci].s + v - 1); } }
     });

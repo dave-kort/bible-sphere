@@ -1,5 +1,5 @@
 {
-"v": "cbb7761693739678",
+"v": "ceff3ca65b451431",
 "files": {
 "./": "4aefbc12f803681030f9415cce58a555",
 "app.js": "8c9eec03f2a751522f729c3dfde6d28a",
@@ -97,7 +97,7 @@
 "layout/b65.json": "09fbca4405e6462da7c61f9e59377e3b",
 "manifest.webmanifest": "7e7bda9cfda40c6d9dd185f109d23b10",
 "many.html": "ca58a306efcbc87e7266e88f3b1133d1",
-"night.html": "6524a6611edc8bc38f338f312368ff43",
+"night.html": "6d19ad1db73a0aae2361b3ba1a955f18",
 "opening.json": "b847a0903a80aa0de05c8ff4d2857793",
 "people.json": "db17f62f89b62a82c3d3a64313792c0d",
 "places.json": "3c2452a1501bc9ebd735088d35a6da68",
@@ -131,7 +131,7 @@
 "try/sample.pdf": "a75e7e968d8410058dad9c36248d4ffd",
 "try/sample.xlsx": "9b3038b23c0c9976a355977334e663c6",
 "upload.html": "bc8f5b5581c7207005ddd50394c18dc7",
-"voices.js": "9e5adfa12983ab71d2666d807f03bed4",
+"voices.js": "c4292dcb3d0f688b53ffc75d75c6fbfc",
 "words.js": "55b30e0e23e8f3295c00dfdf9060dbf3",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"
