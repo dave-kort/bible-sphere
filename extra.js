@@ -398,7 +398,7 @@ async function startListen(from, opt = {}) {
 // the human readers
 const V = App.voices = initVoices(App, { S, aud, on: {
   chapter(ci, was) { if (!L) return; App.emit('hearing', ci); L.i = CH[ci].s; $('#plRef').textContent = chRef(ci); $('#plSub').textContent = V.READERS[V.now.k].n; shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, open: document.body.classList.contains('reading') }); },
-  verse(i) { if (!L) return; L.i = i; $('#plRef').textContent = ref(i); App.page.speak(i); if (App.sel >= 0) App.select(i, { quiet: true, open: document.body.classList.contains('reading') }); },
+  verse(i) { if (!L) return; L.i = i; $('#plRef').textContent = ref(i); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, open: document.body.classList.contains('reading') }); },
   done(ci) { markRead(ci, true); },
   pause(p) { if (L) { L.paused = p; shown(); } },
   slept() { toast('Sleep timer: your place is saved'); },
@@ -465,7 +465,7 @@ function stopListen(silent) {
 }
 App.on('stopListen', () => stopListen());
 App.on('userSelect', () => { if (L && L.mode !== 'reader') stopListen(); });
-let tapped = false; App.on('userSelect', () => { tapped = true; }); App.on('select', () => { if (tapped && L?.mode === 'reader') V.to(App.sel); tapped = false; });
+let tapped = false; App.on('userSelect', () => { tapped = true; }); App.on('select', () => { if (tapped && L?.mode === 'reader') V.to(App.sel); else if (App.sel >= 0) V.near(App.sel); tapped = false; });
 App.on('journey', on => { if (on && L) stopListen(); });
 $('#plStop').onclick = () => stopListen();
 $('#plPause').onclick = () => {
@@ -486,7 +486,7 @@ App.SIDES.listen = {
     return { grp: 'Listening', title: 'Voice and sleep timer', html: `
       ${p && !L ? `<button class="chip gold" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
       <div class="sec"><span><b>Who reads</b></span></div>
-      ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on any verse' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
+      ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on the verse you choose' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
       <button class="li${r ? '' : ' on'}" data-v="who" data-k="device" aria-pressed="${!r}"><span>This device’s own voice<span class="sub">Starts on any verse, and works with no signal</span></span><small>${r ? '' : '✓'}</small></button>
       ${r ? '' : `<div class="opt"><span>Which one<small>${bvs.length ? `${bvs.length} voice${bvs.length === 1 ? '' : 's'} on this device` : 'They load when you first listen'}</small></span><select data-pref="bvoice" style="max-width:52%"><option value="">Automatic</option>${bvs.map(v => `<option value="${esc(v.voiceURI)}"${S.prefs.bvoice === v.voiceURI || S.prefs.bvoice === v.name ? ' selected' : ''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select></div><button class="chip" data-act="tryvoice" style="margin:8px 0 2px">▶ Try this voice</button>`}
       ${r ? `<div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}

@@ -118,6 +118,7 @@ export function makePage(App, api) {
       if (i >= 0) chap.querySelectorAll(`.v[data-i="${i}"]`).forEach(e => e.classList.add(cls));
     }
   }
+  let handAt = -1e9; for (const ev of ['touchmove', 'wheel']) rBody.addEventListener(ev, () => { handAt = performance.now(); }, { passive: true });
   const verseEl = i => chap.querySelector(`.v[data-i="${i}"]`);
   function toVerse(i, how) {
     const el = verseEl(i); if (!el) return;
@@ -132,7 +133,8 @@ export function makePage(App, api) {
     if (picked >= 0) $('#vRef').textContent = ref(picked);
     $('#rTitleT').textContent = C.b === 18 ? `Psalm ${C.c}` : chRef(ci);
     $('#rTitle').setAttribute('aria-label', `${C.b === 18 ? `Psalm ${C.c}` : chRef(ci)}. Choose another chapter`);
-    const place = () => { if (fresh && !quiet) { if (i === C.s) rBody.scrollTop = 0; else toVerse(i, 'new'); } else if (i !== C.s || !fresh) toVerse(i); };
+    const place = () => { if (quiet && !fresh && performance.now() - handAt < 8000) return;            // someone is looking around while they listen
+      if (fresh && !quiet) { if (i === C.s) rBody.scrollTop = 0; else toVerse(i, 'new'); } else if (i !== C.s || !fresh) toVerse(i); };
     if (shown !== ci) {
       shown = ci; closeSheet(); rBody.scrollTop = 0; bare(false);
       const lay = layoutOf(C.b);

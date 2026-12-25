@@ -778,7 +778,7 @@ function select(i, opt = {}) {
     if (!same || !history.state?.own) history[auto ? 'replaceState' : 'pushState']({ own: 1 }, '', '#' + slug(i));
   } catch (e) {}
   drawRibbon();
-  $('#live').textContent = `${ref(i)}. ${T[i]}`;
+  if (!(opt.quiet && App.voices?.on)) $('#live').textContent = `${ref(i)}. ${T[i]}`;       // a screen reader stays silent while a recording plays
   if (sideName === 'books' && bookView >= 0 && bookView !== vb[i]) renderSide();
   App.emit('select', { i, prev, chChanged });
 }
