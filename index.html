@@ -467,7 +467,11 @@ button:active:not(:disabled){opacity:.6}
   #legend{order:2;flex:1}
   .tools{order:3;width:100%;flex:none;justify-content:space-between}
   .tools{gap:0}
-  .tb{flex:1;padding:0;min-width:34px}
+  /* every icon carries its name; they share the height the button already had, so the bar stays as slim as before */
+  .tb{flex:1 1 auto;padding:0;min-width:34px;flex-direction:column;gap:3px;font-size:11px;line-height:12px}
+  #dock .tb span{display:block;white-space:nowrap}
+  @media (max-width:370px){.tools{width:calc(100% + 14px);margin:0 -7px}}
+  @media (max-width:350px){.tb{font-size:9.5px;letter-spacing:-.02em}}
   #side{left:0;right:0;top:auto;bottom:0;width:auto;height:min(64vh,640px);border-radius:20px 20px 0 0;transform:translateY(calc(100% + 20px))}
   #side{height:min(72vh,700px)}
   .pb{padding-bottom:calc(20px + var(--sab))}
