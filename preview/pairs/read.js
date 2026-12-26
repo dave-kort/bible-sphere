@@ -122,7 +122,8 @@ export function makePage(App, api) {
   const verseEl = i => chap.querySelector(`.v[data-i="${i}"]`);
   // draw again, or change something, with the same verse kept at the same height
   function steady(fn) {
-    const top = rBody.getBoundingClientRect().top + 80, e = rBody.scrollTop > 60 ? [...chap.querySelectorAll('.v')].find(e => e.getBoundingClientRect().bottom > top) : null, y = e?.getBoundingClientRect().top;
+    const p = rBody.getBoundingClientRect(), top = p.top + 80, all = [...chap.querySelectorAll('.v')], seen = r => r.top >= p.top + 40 && r.top < p.bottom - 90;
+    const mine = picked >= 0 && all.find(e => +e.dataset.i === picked), e = mine && seen(mine.getBoundingClientRect()) ? mine : rBody.scrollTop > 60 ? all.find(e => e.getBoundingClientRect().bottom > top) : null, y = e?.getBoundingClientRect().top;
     fn(); const n = e && verseEl(e.dataset.i); still = performance.now() + 900; if (n) rBody.scrollTop += n.getBoundingClientRect().top - y; top1();
   }
   function toVerse(i, how) {

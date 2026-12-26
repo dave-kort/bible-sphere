@@ -54,7 +54,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
   }
   const verse = v => `${T[v] && titleOf(chOf[v]) && v === App.CH[chOf[v]].s ? `<p class="wt">${esc(titleOf(chOf[v]))}</p>` : ''}<q>${T[v] ? esc(T[v]) : '<span class="omit">This verse is not part of the BSB text; it is absent from the earliest manuscripts.</span>'}</q>`;
   const name = () => W?.g.startsWith('~') ? 'Aramaic' : vb[i] < 39 ? 'Hebrew' : 'Greek';
-  const section = () => T[App.sel] ? `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div>${App.pairs?.on ? '' : '<button class="chip" data-p="on">Whole chapter, side by side</button>'}<div class="sec"><span><b id="wLang">${vb[App.sel] < 39 ? 'Hebrew' : 'Greek'}</b> · every word in its own order</span><button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button></div><div id="wOwn"></div>` : '';
+  const section = () => T[App.sel] ? `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div>${App.pairs?.door() || ''}<div class="sec"><span><b id="wLang">${vb[App.sel] < 39 ? 'Hebrew' : 'Greek'}</b> · every word in its own order</span><button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button></div><div id="wOwn"></div>` : '';
   const needs = () => globalThis.BS_FILE ? 'This copy was made without the Hebrew and Greek.' : `The Hebrew and Greek need a signal, unless you keep them on this device: Settings, then ${App.keep?.name}.`;
   async function fill(v) {
     if (want && want[0] !== v) want = null;

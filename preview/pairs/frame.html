@@ -1,0 +1,5 @@
+<!doctype html><meta name="robots" content="noindex"><title>Phone sizes</title><style>body{margin:0;background:#555;display:flex;gap:12px;padding:6px}iframe{border:0;height:880px;background:#000}</style><body><script>
+const q=new URLSearchParams(location.search),wait=ms=>new Promise(r=>setTimeout(r,ms));
+for(const w of (q.get('w')||'375,440').split(',')){const f=document.createElement('iframe');f.style.width=w+'px';f.src='./?f='+w+location.hash;document.body.append(f);
+f.onload=async()=>{const W=f.contentWindow,$=s=>f.contentDocument.querySelector(s);while(!W.App?.ready||!W.App.pairs||W.App.sel<0)await wait(200);await wait(1800);if(q.get('look'))$('[data-set="look:'+q.get('look')+'"]').click();W.App.pairs.set(true);await wait(1500);if(q.get('under')){const s=$('#pUnder');s.value=q.get('under');s.dispatchEvent(new W.Event('change',{bubbles:true}));await wait(1200)}if(q.get('tap')){const r=$('.pv[data-v="'+W.App.sel+'"]');[...r.querySelectorAll('.w')].find(e=>e.textContent.includes(q.get('tap')))?.click()}if(q.get('top'))$('#rBody').scrollTop=0;document.title='ready '+w}}
+</script>

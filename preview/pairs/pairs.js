@@ -1,4 +1,4 @@
-// Side by side: a whole chapter, verse by verse, with the BSB to the left and its Hebrew, Aramaic or Greek to the right.
+// Side by side: a whole chapter with every BSB verse next to its Hebrew, Aramaic or Greek.
 // Every English word comes from bsb.json and every Hebrew or Greek word from orig/words, as in the study panel. A word and the
 // English it became light up together. On a narrow page the two stand one above the other.
 import { letter } from './read.js';
@@ -73,10 +73,11 @@ export function initPairs(App, { page, words, select }) {
   App.on('word', ({ v, k }) => { if (on) mark(v, k); });           // a word opened or closed in the study panel
 
   function set(to) {
-    if (on === to) return; on = to; body.classList.toggle('pairs', on); if (!on) { bar(); at = null; }
-    chap.classList.toggle('pairs', on); if (on && innerWidth < 1100 && body.classList.contains('study')) page.study(false); page.steady(() => page.redraw());
-    App.toast(on ? 'Side by side' : 'Back to reading');
+    if (on === to) return; on = to; if (!on) { bar(); at = null; } if (on && innerWidth < 1100 && body.classList.contains('study')) page.study(false);
+    page.steady(() => { body.classList.toggle('pairs', on); chap.classList.toggle('pairs', on); page.redraw(); });
+    const b = $('#stBody>#rTop>[data-p]'); if (b) b.outerHTML = door(); chap.querySelector(`.v[data-i="${App.sel}"] .n`)?.focus({ preventScroll: true });
   }
+  const door = () => `<button class="chip" data-p="${on ? 'off' : 'on'}">${on ? 'Back to reading' : 'Whole chapter, side by side'}</button>`;
   // a tap on the page: true when it was for a word or for this view's own buttons
   function tap(e) {
     const p = e.target.closest('[data-p]'), w = e.target.closest('#rChap.pairs [data-k]');
@@ -95,5 +96,5 @@ export function initPairs(App, { page, words, select }) {
     if (d) n = all[all.indexOf(w) + d]; else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const g = [...chap.querySelectorAll('.po .orig')]; n = g[g.indexOf(w.parentNode) + (e.key === 'ArrowDown' ? 1 : -1)]?.querySelector('[tabindex="0"]'); } else return;
     e.preventDefault(); e.stopPropagation(); if (!n) return; if (d) { w.tabIndex = -1; n.tabIndex = 0; } n.focus();
   });
-  return { html, drawn, set, tap, close, get on() { return on; }, get holding() { return holding; }, get open() { return !strip.hidden; }, get at() { return at; } };
+  return { html, drawn, set, door, tap, close, get on() { return on; }, get holding() { return holding; }, get open() { return !strip.hidden; }, get at() { return at; } };
 }

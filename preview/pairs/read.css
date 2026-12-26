@@ -260,7 +260,6 @@ body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0
 #rChap .pbar select{height:44px;min-width:0;max-width:100%;border-radius:9px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font:500 16px var(--sans);padding:0 10px}
 #rChap .pbar .chip,#stBody>#rTop>.chip{min-height:44px;height:auto;border-color:var(--ln);color:var(--ac);font-size:14.5px}
 #stBody>#rTop>.chip{margin-top:12px;padding:6px 14px;background:none}
-body.pairs #stBody>#rTop>.chip{display:none}
 #rChap .pwait,#rChap .wn{font:400 14px/1.5 var(--sans);color:var(--mu);margin:1em 0 0}
 #rChap .pwait{margin:0 0 1em}
 #rChap .pv{display:grid;gap:10px 26px;padding:14px 0 16px;border-top:1px solid var(--ln);align-items:start}
