@@ -337,7 +337,7 @@ App.SIDES.mine = {
       html: `<p class="empty" style="margin-top:8px">Gather verses into your own constellations. Open any verse, press <b style="color:var(--gold)">☆ Save</b>, and its star joins the shape. Notes you write stay with the verse.</p>
         ${S.cons.map(c => `<button class="li" data-con="${c.id}"><span>★ ${esc(c.name)}</span><small>${c.v.length} verse${c.v.length === 1 ? '' : 's'}</small></button>`).join('')}
         <form data-form="mk" style="display:flex;gap:6px;margin-top:12px"><input class="fin" name="n" style="margin:0" placeholder="New constellation name" maxlength="60" aria-label="New constellation name"><button class="chip gold" style="height:44px">Create</button></form>
-        ${Object.keys(S.notes).length ? `<div class="sec"><span><b>Your notes</b> · ${Object.keys(S.notes).length}</span></div>${Object.keys(S.notes).map(Number).sort((a, b) => a - b).slice(0, 60).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(S.notes[i], 120))}</button>`).join('')}` : ''}${syncNote}` };
+        ${Object.keys(S.notes).length ? `<div class="sec"><span><b>Your notes</b> · ${Object.keys(S.notes).length}</span></div>${Object.keys(S.notes).map(Number).sort((a, b) => a - b).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(S.notes[i], 120))}</button>`).join('')}` : ''}${syncNote}` };
   },
   click(e) {
     const t = e.target, act = t.closest('[data-act]');
