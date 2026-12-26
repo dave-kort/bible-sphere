@@ -66,7 +66,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
       $('#wHint').textContent = `Tap a word to see the ${name()} behind it.`; $('#wLang').textContent = name();
       if (follow) { const k = ws.findIndex(w => w[2] === follow); if (k >= 0) open(k); }
       if (own) drawOwn();
-    } catch (e) { if (App.sel === v && $('#wHint')) $('#wHint').textContent = 'The Hebrew and Greek need a signal, unless you keep them on this device: Settings, then Home Screen and no signal.'; }
+    } catch (e) { if (App.sel === v && $('#wHint')) $('#wHint').textContent = globalThis.BS_FILE ? 'This copy was made without the Hebrew and Greek.' : `The Hebrew and Greek need a signal, unless you keep them on this device: Settings, then ${App.keep?.name}.`; }
   }
 
   // ----- every word of the verse in the order it was written

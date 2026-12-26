@@ -18,7 +18,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   const { CH, BOOKS, chOf, chRef, toast } = App;
   let P = null, tries = 0, sleep = null, told = false, want = false, held = 0, retry = 0, quiet = 0, look = 0, open = false; const times = new Map();
   let cur = aud, nxt = make(), next = '', nextBad = 0; const hum = make();
-  const file = (ci, k) => `${AT}${k}/BSB_${String(CH[ci].b + 1).padStart(2, '0')}_${AB[CH[ci].b]}_${String(CH[ci].c).padStart(3, '0')}${READERS[k].end}.mp3`;
+  const file = (ci, k) => { const n = `BSB_${String(CH[ci].b + 1).padStart(2, '0')}_${AB[CH[ci].b]}_${String(CH[ci].c).padStart(3, '0')}${READERS[k].end}.mp3`; return globalThis.BS_FILE?.sound(k, n) || `${AT}${k}/${n}`; };      // the copy for a computer looks beside itself first
   const reader = () => READERS[S.prefs.reader] ? S.prefs.reader : 'souer';       // anyone who had the device's voice hears Bob Souer
   // after the last chapter comes the first one again
   const following = ci => { let n = App.nextCh(ci, 1); if (n >= 0) return n; for (n = ci; App.nextCh(n, -1) >= 0;) n = App.nextCh(n, -1); return n; };

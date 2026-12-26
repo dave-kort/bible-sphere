@@ -701,7 +701,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
   async function linkOf(p) {
     const tag = linkTag(p), had = links.get(p.id); if (had?.tag === tag) return had.url;
     const off = p.off || 0, code = await toCode({ src: p.src, name: nameOf(p), unit: p.unit, wk: p.wk, day0: dayNum(p.start), days: p.days?.map(d => d.at != null ? { ...d, at: d.at + off } : d) }, App);
-    const url = location.href.split('#')[0].split('?')[0] + '#' + code; links.set(p.id, { tag, url }); return url;
+    const url = (window.BS_FILE?.home || location.href).split('#')[0].split('?')[0] + '#' + code; links.set(p.id, { tag, url }); return url;
   }
   async function send(p) {
     const box = document.querySelector('#pLink'), url = links.get(p.id)?.url || await linkOf(p); if (!url) return;

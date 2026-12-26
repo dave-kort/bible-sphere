@@ -384,7 +384,7 @@ const V = App.voices = initVoices(App, { S, aud, on: {
     if (!L) return;
     if (why === 'tap') { toast('Tap Listen again to start'); stopListen(); return; }
     if (why === 'wait') { toast('The signal dropped. It goes on by itself when it’s back.'); return; }
-    toast(navigator.onLine === false ? 'Listening needs a signal. The page still reads without one.' : `${V.READERS[V.now.k].n}’s recording can’t be reached right now. Please try again soon.`, 5000); stopListen();
+    toast(navigator.onLine === false ? window.BS_FILE ? 'Listening needs the internet, or the recordings beside this copy. See Settings.' : 'Listening needs a signal. The page still reads without one.' : `${V.READERS[V.now.k].n}’s recording can’t be reached right now. Please try again soon.`, 5000); stopListen();
   }
 } });
 function shown() {
@@ -415,7 +415,7 @@ const carryOn = () => { const p = V.place(); if (p) startListen(CH[p.ci].s, { k:
 const listenToggle = () => { const p = App.page.picked; if (L && p >= 0 && p === App.sel && chOf[p] !== V.now?.ci) { startListen(p); return; } if (L) { stopListen(); return; } if (App.sel < 0 && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? App.sel : verseIdx(0, 1, 1)); };
 $('#plBack').onclick = () => V.step(-1); $('#plNext').onclick = () => V.step(1); $('#plWho').onclick = () => App.openSide('listen');
 // a private podcast for each reader, listen/<reader>.xml, for whole nights: an app made for it keeps going with the screen off
-const feedAt = k => new URL(`listen/${k}.xml`, document.baseURI).href;
+const feedAt = k => new URL(`listen/${k}.xml`, window.BS_FILE?.home || document.baseURI).href;
 App.SIDES.listen = {
   render() {
     const r = V.reader(), p = V.place(), min = p ? `${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}` : '';
@@ -514,7 +514,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
       <div class="opt"><span>Text size</span><span style="display:flex;gap:4px;align-items:center"><button class="chip" data-fs="-1" aria-label="Smaller text">A−</button><span style="min-width:44px;text-align:center;font-size:14px">${Math.round((p.fs || 1) * 100)}%</span><button class="chip" data-fs="1" aria-label="Larger text">A+</button></span></div>
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
       <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
-      <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">Home Screen and no signal</button></div>
+      <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">${kept.name}</button></div>
       <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
   click(e) {
