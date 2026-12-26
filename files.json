@@ -1,26 +1,8 @@
 {
-"v": "ada1c31fb52bf5e4",
-"size": {
-"files": [
-12566103,
-4360899
-],
-"orig": [
-58410390,
-17232979
-],
-"times": [
-629654,
-285913
-],
-"paper": [
-38198,
-6705
-]
-},
+"v": "760f5910bca087e5",
 "files": {
 "./": "758c0122763cf680eee69eba4bb446c7",
-"app.js": "bc2949a5382244ef616c03ba9a2b50bd",
+"app.js": "e695269a667268ad76a247f7bbf90d05",
 "backup.js": "b62148cdee4160f30be0f74d87e9389e",
 "beside.js": "0e9254ed3158a39f994c2c743fa2b74d",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
@@ -128,8 +110,8 @@
 "readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "fe579ab3efe91d2ee0b5fe0935e355f6",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
-"sphere.css": "7c8148840cf62db91b9cf113c912b6a9",
-"sphere.js": "7e430616c9c1ff2a8ba7fcc6a00b8a9d",
+"sphere.css": "57f612a3e28cd07b22b7bc30d2173c4a",
+"sphere.js": "6f39a8555be0510470fd5ece089f403d",
 "themes.js": "37d17ea861672bdad450597deea95c8b",
 "themes.json": "ad8384ca7fb78a3b680a5c6ff283c344",
 "three/jsm/postprocessing/EffectComposer.js": "d234e578618fa816955ebdc059c049c5",

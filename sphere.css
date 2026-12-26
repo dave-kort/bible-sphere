@@ -9,7 +9,6 @@
 #facing span{display:block;margin-top:7px;font-size:14px;color:var(--mute);text-shadow:0 1px 8px #000}
 @media (hover:hover) and (pointer:fine){#facing:hover b{color:#fbdb82}}
 #ftag{position:fixed;left:0;top:0;z-index:7;padding:8px 14px;border-radius:999px;font:600 19px/1.1 var(--serif);color:#221600;background:#fde39a;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
-.lb.n{font-weight:700;color:#251800;text-shadow:none;font-variant-numeric:tabular-nums}
 .lb.x.far span{color:#ebb273;background:rgba(19,13,2,.62);border-color:rgba(200,126,16,.55);font-weight:500}
 .lb.x.far i{border-color:#b8761d;box-shadow:none;animation:none}
 #card{--cw:396px;top:calc(76px + var(--sat));right:16px;bottom:calc(134px + var(--sab));width:var(--cw);opacity:0;visibility:hidden;transform:translateX(calc(100% + 40px));transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility 0s .45s}

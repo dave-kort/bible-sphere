@@ -526,6 +526,7 @@ vGeo.setAttribute('aOrd', new THREE.BufferAttribute(ORD, 1));
 const hiAttr = new THREE.BufferAttribute(HI, 1); hiAttr.setUsage(THREE.DynamicDrawUsage); vGeo.setAttribute('aHi', hiAttr);
 const rdAttr = new THREE.BufferAttribute(RD, 1); vGeo.setAttribute('aRead', rdAttr);
 const svAttr = new THREE.BufferAttribute(SV, 1); vGeo.setAttribute('aSaved', svAttr);
+vGeo.setAttribute('aNum', new THREE.BufferAttribute(Float32Array.from(vv), 1));
 const cenAttr = new THREE.BufferAttribute(CEN, 3), radAttr = new THREE.BufferAttribute(RAD, 1);
 vGeo.setAttribute('aCen', cenAttr); vGeo.setAttribute('aRad', radAttr);
 posAttr.setUsage(THREE.DynamicDrawUsage); cenAttr.setUsage(THREE.DynamicDrawUsage); radAttr.setUsage(THREE.DynamicDrawUsage);
@@ -1353,7 +1354,7 @@ const labelsEl = $('#labels'), reticle = $('#reticle');
 const pool = (n, cls) => Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'lb ' + cls; labelsEl.appendChild(d); d._t = ''; return d; });
 const xPool = Array.from({ length: 14 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
 labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
-const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(7, 't'), nPool = pool(90, 'n');
+const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(7, 't');
 const bookOrder = BOOKS.map((_, b) => b).sort((a, b) => bookN[b] - bookN[a]);
 const V3 = new THREE.Vector3();
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -1411,7 +1412,7 @@ function hitGlobe(x, y) {
 }
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
-  const bodyC = document.body.classList;
+  const bodyC = document.body.classList; LG.uNum.value = 0;
   for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
@@ -1440,7 +1441,7 @@ function updateLabels(now) {
     }
   }
   for (let k = nx; k < xPool.length; k++) { const el = xPool[k]; el._i = -1; if (el.style.opacity !== '0') { el.style.opacity = '0'; el.style.pointerEvents = 'none'; } }
-  if (!view.labels || VU.uReveal.value < 1 || morph || ride) { hideRest(bPool, 0); hideRest(thPool, 0); hideRest(cPool, 0); hideRest(vPool, 0); hideRest(tPool, 0); hideRest(nPool, 0); return; }
+  if (!view.labels || VU.uReveal.value < 1 || morph || ride) { hideRest(bPool, 0); hideRest(thPool, 0); hideRest(cPool, 0); hideRest(vPool, 0); hideRest(tPool, 0); return; }
   // bands: book names (canon) or eras (time) along a meridian beside the centre of view
   const bOp = sstep(1.22, 1.6, cd);
   let nb = 0, nl = 0;
@@ -1501,18 +1502,18 @@ function updateLabels(now) {
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, ci, x, y] of cand) {
       if (nc >= cPool.length) break;
-      const t = chRef(ci), w = t.length * 7.6 + 6;
-      if (x + 9 + w > W - 4 || !free(x + 8, y - 8, w, 18)) continue;
-      setLabel(cPool[nc++], t, x + 9 + (inBead ? beadR(CH[ci].s) * 0.7 : 0), y - 7 - (inBead ? beadR(CH[ci].s) : 0), cOp, null);
+      const t = chRef(ci), w = t.length * 7.6 + 6, r = inBead ? beadR(CH[ci].s) : 0;
+      if (x + 9 + w > W - 4 || !free(x + 8 + r * 0.7, y - 8 - r, w, 18)) continue;
+      setLabel(cPool[nc++], t, x + 9 + r * 0.7, y - 7 - r, cOp, null);
     }
   }
   hideRest(cPool, nc);
   // verses when close; in themes, full references sooner
   const vStart = layout === 'theme' ? 1.75 : 1.34;
   const vOp = sstep(vStart, vStart - 0.14, cd), tOp = sstep(1.15, 1.09, cd);
-  let nv = 0, nt = 0, nn = 0;
+  let nv = 0, nt = 0;
   if (vOp > 0) {
-    if (now - vLabT > 90) {
+    if (now - vLabT > 90 && (!inBead || tOp > 0)) {
       vLabT = now; vLabCache = [];
       ME.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = ME.elements;
       for (let i = 0; i < N; i++) {
@@ -1534,21 +1535,18 @@ function updateLabels(now) {
       if (el._t !== key) { el._t = key; el.style.setProperty('--c', bColor(vb[i])); el.innerHTML = `<em>${esc(ref(i))}</em>${esc(clip(T[i], 92))}`; }
       el.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`; el.style.opacity = (tOp * (HI[i] > 0.5 || !focus ? 1 : 0.35)).toFixed(2);
     }
-    if (inBead) for (const [, i] of vLabCache) {
-      if (nn >= nPool.length) break; const r = beadR(i); if (r < 7) continue;
-      const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (boxes.some(b => x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3])) continue;
-      const el = nPool[nn++], t = String(vv[i]), sz = Math.min(20, Math.max(8.5, r * 0.8)).toFixed(0) + 'px';
-      if (el._s !== sz) { el.style.fontSize = sz; el._s = sz; } if (el._t !== t) { el.textContent = t; el._t = t; }
-      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; el.style.opacity = (vOp * (HI[i] > 0.5 || (!focus && sel < 0) ? 1 : 0.6)).toFixed(2);
-    }
-    else for (const [, i] of vLabCache) {
+    if (!inBead) for (const [, i] of vLabCache) {
       if (nv >= vPool.length) break;
       const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); const t = layout === 'theme' ? ref(i) : `${vc[i]}:${vv[i]}`;
       if (x + 7 + t.length * 7 > W - 4 || !free(x + 7, y - 7, t.length * 7 + 4, 14)) continue;
       setLabel(vPool[nv++], t, x + 7, y - 6, vOp * (HI[i] > 0.5 || !focus ? 1 : 0.4), layout === 'theme' ? bColor(vb[i]) : null);
     }
   }
-  hideRest(vPool, nv); hideRest(tPool, nt); hideRest(nPool, nn);
+  if (inBead) {                                            // the beads draw their own numbers (sphere.js); here, only how strongly, and where words are in the way
+    LG.uNum.value = sstep(1.37, 1.3, cd); LG.uPage.value.set(W, H); LG.uDPR.value = DPR; const n = Math.min(boxes.length, LG.uBox.value.length); LG.uBoxN.value = n;
+    for (let k = 0; k < n; k++) LG.uBox.value[k].set(...boxes[k]);
+  }
+  hideRest(vPool, nv); hideRest(tPool, nt);
 }
 
 // ---------- frame loop ----------

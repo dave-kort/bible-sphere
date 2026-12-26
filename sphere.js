@@ -36,15 +36,34 @@ export function makeSky(THREE, renderer, size) {
   return { mesh, bake, texture: box.texture };
 }
 
+// The verse numbers, each painted in the exact middle of its own small tile (by the ink itself, not by the letter's box).
+// The bead draws its number as part of itself, so the two can't come apart, whatever the zoom or the turn.
+const NUM = { cols: 16, rows: 11, w: 128, h: 64, em: 56 };                       // 176 tiles, one for each verse of Psalm 119, the longest chapter
+function numbers(THREE) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = NUM.cols * NUM.w; c.height = NUM.rows * NUM.h;
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
+  const paint = () => {
+    x.clearRect(0, 0, c.width, c.height); x.font = `700 ${NUM.em}px Inter,system-ui,sans-serif`; x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    for (let n = 1; n <= NUM.cols * NUM.rows; n++) {
+      const s = String(n), m = x.measureText(s), L = m.actualBoundingBoxLeft ?? 0, R = m.actualBoundingBoxRight ?? m.width, A = m.actualBoundingBoxAscent ?? NUM.em * 0.73, B = m.actualBoundingBoxDescent ?? 0;
+      x.fillText(s, ((n - 1) % NUM.cols + 0.5) * NUM.w - (R - L) / 2, (Math.floor((n - 1) / NUM.cols) + 0.5) * NUM.h + (A - B) / 2);
+    }
+    t.needsUpdate = true;
+  };
+  paint(); document.fonts?.load?.(`700 ${NUM.em}px Inter`, '0123456789').then(paint, () => {});   // and once more in the site's own letters, when they have come
+  return t;
+}
 export function makeLook(THREE, { vGeo, VU, N, sky }) {
   const lin = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
   // uGlass: 1 on the sphere, 0 among the planets; uBack: how much of the far side shows; uSel: 1 while a verse is chosen; uOn: the book in front, or the chosen verse's
   // uRip: where a verse was touched, and how long ago; uTouch: where the pointer rests on the glass, and how strongly; uLive: 1 while the globe turns by itself
-  const G = { uGlass: { value: 1 }, uBack: { value: 1 }, uSel: { value: 0 }, uOn: { value: -1 }, uRip: { value: new THREE.Vector4(0, 1, 0, 99) }, uTouch: { value: new THREE.Vector4(0, 1, 0, 0) }, uLive: { value: 0 }, uTime: VU.uTime, uSky: { value: sky } };
+  const G = { uGlass: { value: 1 }, uBack: { value: 1 }, uSel: { value: 0 }, uOn: { value: -1 }, uRip: { value: new THREE.Vector4(0, 1, 0, 99) }, uTouch: { value: new THREE.Vector4(0, 1, 0, 0) }, uLive: { value: 0 },
+    // uNums: every verse number, painted once; uNum: how strongly they show; uBox: places on the page where a number would sit under words
+    uNums: { value: numbers(THREE) }, uNum: { value: 0 }, uDPR: { value: 1 }, uPage: { value: new THREE.Vector2(1, 1) }, uBox: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uBoxN: { value: 0 }, uTime: VU.uTime, uSky: { value: sky } };
 
   // ---------- the verses ----------
-  const VS = `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass;uniform vec3 uCam;uniform vec4 uRip,uTouch;uniform float uMask[10];
-    attribute vec3 aColor,aTo,aCen;attribute float aSize,aPhase,aHi,aGroup,aBook,aOrd,aRead,aRad,aSaved;varying vec3 vColor;varying float vA,vS,vG,vE;${RND}
+  const VS = `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass,uNum,uDPR,uBoxN;uniform vec2 uPage;uniform vec3 uCam;uniform vec4 uRip,uTouch,uBox[32];uniform float uMask[10];
+    attribute vec3 aColor,aTo,aCen;attribute float aSize,aPhase,aHi,aGroup,aBook,aOrd,aRead,aRad,aSaved,aNum;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;${RND}
     void main(){
       float m=clamp(uMorph*1.35-aPhase*0.35,0.0,1.0);m=m*m*(3.0-2.0*m);
       vec3 p=position,rn=rnd(aPhase);
@@ -56,7 +75,8 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       // a touch sends one ring of light around the globe; the pointer lifts the verses under it
       float ra=acos(clamp(dot(nn,uRip.xyz),-1.0,1.0)),ring=exp(-pow((ra-uRip.w*1.75)*9.0,2.0))*exp(-uRip.w*0.9)*step(uRip.w,4.0)*uGlass;
       float th=uTouch.w*exp(-pow(acos(clamp(dot(nn,uTouch.xyz),-1.0,1.0))*8.5,2.0))*uGlass;
-      p+=nn*(ring*0.035+th*0.022)*rr;
+      // from afar they rise off the glass; close in they rise straight toward you, so a verse never slides away from its own place on the page
+      float eye=length(uCam-p);p+=normalize(mix((uCam-p)/max(eye,0.001),nn,smoothstep(0.6,1.3,cl-rr)))*min((ring*0.035+th*0.022)*rr,eye*0.12);
       vec4 mv=modelViewMatrix*vec4(p,1.0);
       float face=(dot(nn,dc)/cl-hz)/max(1.0-hz,0.001);                 // 1 where it faces you squarely, 0 at the rim, below 0 on the far side
       bool far=face<0.0;float flare=rv*exp(-max(since,0.0)*14.0)*step(uReveal,1.9);
@@ -81,7 +101,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       float life=ring*1.7+th*1.1+sweep*0.55+flare*1.6;
       float fill=aSize<0.5?0.30:mix(0.36,0.62,clamp((aSize-0.75)/0.94,0.0,1.0));
       float w=mix(0.0201*fill,aSize*uWorld*pow(rr,0.8),uFlat);
-      w*=(1.0+0.42*min(hi,1.4))*(1.0+aSaved*0.5)*(1.0+0.35*min(life,2.0)+0.3*fl);
+      w*=(1.0+0.42*min(hi,1.4))*(1.0+aSaved*0.5);float calm=w;w*=1.0+0.35*min(life,2.0)+0.3*fl;
       if(aHi>2.0)w*=1.45+0.2*sin(uTime*3.0);
       float dist=max(-mv.z,0.001);
       if(uFar<0.5)w*=mix(1.0,0.72,smoothstep(0.15,0.9,face)*smoothstep(1.2,2.2,dist)*(1.0-uFlat));                       // from afar the front opens up, so you look in through it
@@ -101,6 +121,13 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       // a big bead needs less room for its glow; a bright one keeps it
       vS=clamp(w*uScale/dist,uFar>0.5?1.7:2.0,190.0);vE=uFar>0.5?1.0:mix(2.6,1.6,smoothstep(12.0,40.0,vS)*(1.0-smoothstep(0.35,0.6,vG)));gl_PointSize=uFar>0.5?vS:vS*vE+1.0;
       gl_Position=projectionMatrix*mv;
+      // the number: as big as fits its bead at rest, so it doesn't swell when the bead flashes; it comes once it can be read
+      vNum=vec3(0.0);
+      if(uNum>0.0&&uFar<0.5&&!far){
+        float em=min(calm*uScale/dist*0.5*(aNum>99.5?0.80:0.95),20.0*uDPR),show=uNum*smoothstep(8.0,9.5,em/uDPR)*smoothstep(0.02,0.10,face)*(hi>0.5?1.0:mix(1.0,0.6,max(uSel,step(0.01,uFocus))));
+        if(show>0.01){vec2 at=(gl_Position.xy/gl_Position.w*vec2(0.5,-0.5)+0.5)*uPage;for(int k=0;k<32;k++){if(float(k)>=uBoxN)break;vec4 b=uBox[k];if(at.x>b.x&&at.x<b.x+b.z&&at.y>b.y&&at.y<b.y+b.w)show=0.0;}}
+        vNum=vec3(aNum,em,show);
+      }
       if(far!=(uFar>0.5)||vA<0.004)gl_Position=vec4(3.0,3.0,3.0,1.0);
     }`;
   const beads = far => new THREE.ShaderMaterial({
@@ -109,14 +136,16 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     ...(far ? {} : { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
     fragmentShader: far ? `varying vec3 vColor;varying float vA,vS;void main(){float r=length(gl_PointCoord*2.0-1.0);float bk=smoothstep(7.0,18.0,vS);float a=(1.0-smoothstep(mix(0.35,0.82,bk),1.0,r))*mix(1.0,0.55+0.45*smoothstep(0.45,0.9,r),bk);if(a<0.01)discard;gl_FragColor=vec4(vColor,a*vA);
         ${OUT}
-      }` : `varying vec3 vColor;varying float vA,vS,vG,vE;
+      }` : `uniform sampler2D uNums;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;
       void main(){vec2 q=(gl_PointCoord*2.0-1.0)*(vS*vE+1.0)/vS;float r=length(q);float a=1.0-smoothstep(1.0-2.4/max(vS,2.4),1.0,r);
         float h=vG*exp(-r*r*0.85)*(1.0-smoothstep(vE*0.7,vE,r));if(a+h<0.006)discard;
         vec3 n=vec3(q.x,-q.y,sqrt(max(0.0,1.0-min(r*r,1.0))));float d=max(0.0,dot(n,${KEY})),big=smoothstep(4.0,14.0,vS);
         // a polished bead: a lamp inside it, the light above on its shoulder
         vec2 o=q-vec2(0.16,0.20);float lamp=exp(-dot(o,o)*2.6),edge=pow(1.0-n.z,2.5),win=smoothstep(0.945,0.995,d);
         vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,vec3(1.0,0.66,0.26),0.35)*lamp*0.95+vColor*vec3(1.0,0.60,0.28)*edge*0.55+vec3(1.0,0.93,0.80)*win*0.75)*big;
-        gl_FragColor=vec4(c*a+vColor*h*(1.0-a*0.6),a)*vA;
+      float ink=0.0;if(vNum.z>0.01){vec2 e=q*vS*0.5/vNum.y*${NUM.em.toFixed(1)};if(abs(e.x)<62.0&&abs(e.y)<30.0){float n=floor(vNum.x-0.5);vec2 tile=vec2(mod(n,${NUM.cols.toFixed(1)}),floor(n/${NUM.cols.toFixed(1)}))+0.5;
+        ink=vNum.z*textureLod(uNums,(tile*vec2(${NUM.w.toFixed(1)},${NUM.h.toFixed(1)})+e)/vec2(${(NUM.cols * NUM.w).toFixed(1)},${(NUM.rows * NUM.h).toFixed(1)}),max(0.0,log2(${NUM.em.toFixed(1)}/vNum.y)-0.5)).a;}}
+        gl_FragColor=vec4(mix(c*a+vColor*h*(1.0-a*0.6),${lin('#251800')},ink),a)*vA;
         ${OUT}
       }`
   });
