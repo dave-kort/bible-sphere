@@ -224,7 +224,7 @@ export function makePage(App, api) {
 
   // ----- the bar for the verse you tapped
   $('#vX').onclick = unpick;
-  $('#vCopy').onclick = async () => { const i = picked; if (i < 0 || !T[i]) return; try { await navigator.clipboard.writeText(`“${T[i]}” ${ref(i)} (BSB)`); App.toast('Copied ' + ref(i)); } catch (e) { App.toast('Copy is blocked here'); } };
+  $('#vCopy').onclick = () => { if (picked >= 0) App.copyVerse(picked); };
   $('#vListen').onclick = () => { if (picked >= 0) App.extra?.startListen(picked); };
 
   // ----- small sheets: look and size, chapter picker, footnote

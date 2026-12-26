@@ -931,7 +931,7 @@ $('#reader').addEventListener('click', async e => {
   if (act) {
     const a = act.dataset.act;
     if (a === 'xall') { xAll = true; renderTop(); return; }
-    if (a === 'copy') { try { await navigator.clipboard.writeText(`“${T[sel]}” — ${ref(sel)} (BSB)`); toast('Copied ' + ref(sel)); } catch (err) { toast('Copy is blocked here'); } return; }
+    if (a === 'copy') { App.copyVerse(sel); return; }
     App.emit('action', { a, el: act, i: sel, e }); return;
   }
   const tg = e.target.closest('[data-person],[data-place]');
@@ -948,6 +948,10 @@ $('#rMenu').onclick = () => openSide('mine');
 let toastT;
 function toast(m, ms = 2200) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 App.toast = toast;
+App.copyVerse = async i => {
+  if (!T[i]) { toast(`${ref(i)} is not in the BSB, so there are no words to copy`, 3500); return; }
+  try { await navigator.clipboard.writeText(`“${T[i]}” ${ref(i)} (BSB)`); toast('Copied ' + ref(i)); } catch (e) { toast('Copy is blocked here'); }
+};
 
 // ---------- reading on the sphere ----------
 // follow along: as you scroll a chapter, the verse at your reading line lights up on the sphere and the view drifts to it
