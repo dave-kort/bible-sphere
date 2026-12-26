@@ -19,7 +19,7 @@ export function initKeep(App, { S, save }) {
 
   // ---------- the Hebrew and Greek, only for those who ask ----------
   // Each file is saved under its fingerprint, and only once it matches it. sw.js hands them out.
-  const WANT = 'bsb-more', here = new URL('./', location.href).href, STORE = 'bs-more-' + here, slot = sum => here + '_sum/' + sum, mb = n => `${Math.max(1, Math.round(n / 1048576))} MB`;
+  const WANT = 'bsb-more', here = F ? '' : new URL('./', location.href).href, STORE = 'bs-more-' + here, slot = sum => here + '_sum/' + sum, mb = n => `${Math.max(1, Math.round(n / 1048576))} MB`;
   const more = { st: 'none', n: 0, of: 0, size: null }, wants = () => { try { return localStorage.getItem(WANT) === '1'; } catch (e) { return false; } };
   const tell = () => { const p = document.querySelector('[data-more]'); if (p) p.innerHTML = moreWords(); };
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');

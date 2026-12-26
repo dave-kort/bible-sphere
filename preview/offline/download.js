@@ -52,7 +52,7 @@ export async function makeCopy({ list, get, home, words = true, day, step = () =
     let s = await text(f); took(f);
     if (!f.startsWith('pdf/') && f !== 'three/three.module.min.js') {
       s = s.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.\.?\/[^'"]+)\2/g, (m, a, q, p) => { const to = new URL(p, 'https://x/' + f).pathname.slice(1); if (!js.includes(to)) throw new Error(f + ' asks for ' + p); return a + q + name(to) + q; });
-      s = s.replaceAll('import.meta.url', 'document.baseURI');
+      s = s.replaceAll('import.meta.url', "'https://copy.invalid/'");      // a piece inside the page has no address of its own
     }
     map[name(f)] = data('text/javascript;charset=utf-8', enc.encode(s));
   }

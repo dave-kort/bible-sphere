@@ -1,9 +1,9 @@
 {
-"v": "bc30917cdd967b3b",
+"v": "0cd2d103028c247e",
 "size": {
 "files": [
-12576799,
-4365174
+12576873,
+4365194
 ],
 "orig": [
 58410390,
@@ -25,7 +25,7 @@
 "beside.js": "0e9254ed3158a39f994c2c743fa2b74d",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "f13562c8e2cd8551a1fa5ed374007c04",
-"download.js": "110f65eb05a962dea7445cb4e12b59ec",
+"download.js": "c9f56e8ece3058020f65d5c91dc84045",
 "events.json": "3c9c03bdf0bc98485d700db5d5682ee6",
 "extra.js": "d9c72902b2eae0af9aee65c453980dda",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
@@ -46,7 +46,7 @@
 "hold.js": "8c30cbd141229edf9150f3259a81c53c",
 "icons/icon-180.png": "8b9e4117bb967935b421effb58c4fab0",
 "icons/icon-192.png": "1cc0d94594ba27913739ccfdae5b8881",
-"keep.js": "1e55492321a2fa197db977032d074a2c",
+"keep.js": "6f3bed6f03fab48933a9ab9e12e53a98",
 "layout/b00.json": "db90c405093d0ee1b35a98bcf4f5854a",
 "layout/b01.json": "27f520ca20bf76530420cfff42c0910a",
 "layout/b02.json": "ddacef448323f1c26e7c9d2a638127ea",
