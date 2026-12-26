@@ -1,0 +1,133 @@
+// The Home Screen, the site saved on this device for reading with no signal (sw.js makes and keeps it), and the copy for a computer (download.js).
+
+export function initKeep(App, { S, save }) {
+  const { esc } = App, F = window.BS_FILE, can = !F && 'serviceWorker' in navigator && 'caches' in window && window.isSecureContext && window.top === window;
+  const onHome = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+  const computer = !apple && !matchMedia('(pointer: coarse)').matches, name = F ? 'This copy and recordings' : computer ? 'Use it with no internet' : 'Home Screen and no signal';
+  let st = can ? 'wait' : 'no', bytes = 0, ask = null;
+  const again = () => { if (App.sideName === 'home') App.renderSide({ keepScroll: true }); };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; again(); });
+  // the version this page came with, asked for as it opens
+  const list = can && !App.solo ? fetch('files.json', { cache: 'no-cache' }).then(r => r.json()).then(j => j?.v ? j : null).catch(saved) : Promise.resolve(null);
+
+  // with no signal, the list that was saved with the newest copy
+  async function saved() {
+    let best = null; try { for (const n of await caches.keys()) if (n.startsWith('bs-set-' + new URL('./', location.href).href)) { const w = await (await caches.open(n)).match(new URL('_whole', location.href).href), j = await w?.json(); if (j && (!best || j.t > best.t)) best = j; } } catch (e) {}
+    return best;
+  }
+
+  // ---------- the Hebrew and Greek, only for those who ask ----------
+  // Each file is saved under its fingerprint, and only once it matches it. sw.js hands them out.
+  const WANT = 'bsb-more', here = F ? '' : new URL('./', location.href).href, STORE = 'bs-more-' + here, slot = sum => here + '_sum/' + sum, mb = n => `${Math.max(1, Math.round(n / 1048576))} MB`;
+  const more = { st: 'none', n: 0, of: 0, size: null }, wants = () => { try { return localStorage.getItem(WANT) === '1'; } catch (e) { return false; } };
+  const tell = () => { const p = document.querySelector('[data-more]'); if (p) p.innerHTML = moreWords(); };
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  let going = null; const bring = () => going ||= fill().catch(() => 'off').then(x => { more.st = x; going = null; again(); });
+  async function fill() {
+    const j = await list, all = Object.entries(j?.more?.orig || {}); if (!all.length) return 'none';
+    const c = await caches.open(STORE), had = new Set((await c.keys()).map(r => r.url)), todo = all.filter(([, sum]) => !had.has(slot(sum)));
+    more.of = all.length; more.n = all.length - todo.length; if (!todo.length) { await tidy(c, all); return 'ok'; }
+    more.st = 'busy'; again();
+    const room = await navigator.storage?.estimate?.().catch(() => null); if (room?.quota && room.quota - room.usage < j.size.orig[0] * todo.length / all.length * 1.1) return 'full';
+    let stop = null;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      while (todo.length && !stop && wants()) {
+        const [f, sum] = todo.shift();
+        try {
+          const r = await fetch(`${f}?new=${sum}`); if (!r.ok) throw new Error(f); const b = await r.arrayBuffer();
+          if (hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32) !== sum) throw new Error('Not the same: ' + f);
+          await c.put(slot(sum), new Response(b, { headers: { 'content-type': 'application/json' } })); more.n++; tell();
+        } catch (e) { stop = e?.name === 'QuotaExceededError' ? 'full' : 'off'; }
+      }
+    }));
+    if (!wants()) { await caches.delete(STORE); return 'none'; } if (stop) return stop; await tidy(c, all); return 'ok';
+  }
+  // files of an older version go, unless a copy that may still be open names them
+  async function tidy(c, all) {
+    const used = new Set(all.map(([, sum]) => slot(sum)));
+    for (const n of await caches.keys()) if (n.startsWith('bs-set-' + here)) { const w = await (await caches.open(n)).match(here + '_whole'); for (const sum of Object.values((await w?.json())?.more?.orig || {})) used.add(slot(sum)); }
+    for (const k of await c.keys()) if (!used.has(k.url)) await c.delete(k);
+  }
+  async function keepMore() { if (going) await going; try { localStorage.setItem(WANT, '1'); } catch (e) {} navigator.storage?.persist?.().catch(() => {}); more.st = 'busy'; again(); await bring(); }
+  async function dropMore() { try { localStorage.removeItem(WANT); } catch (e) {} if (going) await going; else { await caches.delete(STORE); more.st = 'none'; } again(); }
+  const moreWords = () => ({
+    none: `It takes about ${mb(more.size?.[1] || 0)} to download and ${mb(more.size?.[0] || 0)} of room on this device.`,
+    busy: `Saving: ${more.of ? Math.floor(more.n / more.of * 100) : 0}%. Leave the site open until it’s done.`,
+    ok: `<b>Kept on this device</b>, ${mb(more.size?.[0] || 0)}. Every file was checked when it was saved.`,
+    off: `Stopped at ${more.of ? Math.floor(more.n / more.of * 100) : 0}%. What came is kept, and the rest comes the next time you open the site with a signal.`,
+    full: 'There isn’t enough free room on this device for it.' })[more.st];
+  const moreBox = () => !more.size ? '' : `<div class="sec"><span><b>Hebrew and Greek with no signal</b></span></div>
+        <p class="px">For looking at the word behind a word, its meaning, and everywhere it’s used.</p><p class="px" data-more>${moreWords()}</p>
+        <div class="plc">${more.st === 'none' ? '<button class="chip gold" data-h="more">Keep it on this device</button>' : more.st === 'ok' ? '<button class="chip" data-h="less">Take it off</button>' : more.st === 'busy' ? '<button class="chip" data-h="less">Stop</button>' : '<button class="chip gold" data-h="more">Try again</button><button class="chip" data-h="less">Take it off</button>'}</div>`;
+  async function start() {
+    if (!can) return; list.then(j => { if (j?.bytes) bytes ||= j.bytes; if (j?.more?.orig && j.size) { more.size = j.size.orig; again(); } });
+    try {
+      navigator.serviceWorker.addEventListener('message', async e => {
+        if (!e.data || !('kept' in e.data)) return; const k = e.data.kept; st = k ? 'ok' : 'off'; bytes = k?.bytes || bytes; again();
+        const j = await list; if (k?.v && k.v === j?.v) e.source?.postMessage({ use: k.v });          // the page may lean on the copy at once, if it is the very same version
+        if (more.st === 'none' && wants()) bring();
+      });
+      await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready; st = 'busy'; again(); reg.active.postMessage('keep');
+      if (onHome()) navigator.storage?.persist?.().catch(() => {});       // an app on the Home Screen may ask to be left alone when space runs low
+    } catch (e) { st = 'off'; again(); }
+  }
+  // ---------- a copy for this computer ----------
+  let dl = { st: '', all: true }; const DAY = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  async function make() {
+    if (dl.st === 'busy') return; dl = { ...dl, st: 'busy', n: 0 }; again();
+    try {
+      const j = await list, D = await import('./download.js'); if (!D.canMake()) { dl.st = 'old'; again(); return; } if (!j?.more) throw new Error('no list');
+      const sums = Object.assign({}, j.files, ...Object.values(j.more)), got = new Map();
+      const sum = async b => hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32);
+      const get = f => { if (!got.has(f)) got.set(f, (async () => { for (const u of [f, `${f}?new=${sums[f]}`]) { const r = await fetch(u).catch(() => null); if (!r?.ok) continue; const b = await r.arrayBuffer(); if (await sum(b) === sums[f]) return new Uint8Array(b); } throw new Error('Not the same: ' + f); })()); return got.get(f); };
+      // a few files are fetched ahead of the one being packed
+      const todo = [...Object.keys(j.files), ...Object.keys(j.more.times), ...(dl.all ? Object.keys(j.more.orig) : [])]; let bad = null; const ahead = Promise.all(Array.from({ length: 6 }, async () => { while (todo.length && !bad) await get(todo.shift()).catch(e => { bad = e; }); }));
+      const { zip } = await D.makeZip({ list: j, get, home: new URL('./', location.href).href, words: dl.all, day: DAY(), step: n => { dl.n = n; const e = document.querySelector('[data-dl]'); if (e) e.textContent = dlWords(); } }); await ahead;
+      const a = document.createElement('a'), u = URL.createObjectURL(zip); a.href = u; a.download = 'Bible Sphere.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 300000); dl.st = 'ok';
+    } catch (e) { console.error('copy', e); dl.st = 'off'; }
+    again();
+  }
+  const dlWords = () => ({ busy: `Putting it together: ${Math.floor((dl.n || 0) * 100)}%`, ok: '“Bible Sphere.zip” is in your downloads. Unzip it, open the folder, and double-click “Bible Sphere”.', off: navigator.onLine === false ? 'It takes a signal to put it together. Try again when you have one.' : 'It couldn’t be put together just now. Reload the site and try again.', old: 'This browser is too old to make it. Update it, or use another one.' })[dl.st] || '';
+  const dlBox = () => { const z = more.size && sizes, big = z && mb((z.files[1] + z.times[1]) * 1.05 + z.orig[1] * 1.01), small = z && mb((z.files[1] + z.times[1]) * 1.05); return !can || !computer || !z ? '' : `<div class="sec"><span><b>A copy to keep on a computer</b></span></div>
+        <p class="px">All of Bible Sphere in one download. Unzip it, double-click it, and it opens in your browser with no internet at all, on Linux, Mac and Windows. It fits on a USB stick, and you’re free to share it.</p>
+        <div class="opt"><span>With the Hebrew and Greek<small>${big}, or ${small} without</small></span><button class="sw" role="switch" aria-checked="${dl.all}" data-h="words" aria-label="With the Hebrew and Greek"></button></div>
+        <div class="plc"><button class="chip gold" data-h="copy"${dl.st === 'busy' ? ' disabled' : ''}>Download the copy</button></div><p class="px" data-dl role="status">${dlWords()}</p>`; };
+  let sizes = null; list.then(j => { sizes = j?.size || null; });
+
+  // ---------- inside that copy ----------
+  const RD = { souer: 'Bob Souer', hays: 'Barry Hays', gilbert: 'Jordan Gilbert' }; 
+  const hasOf = k => { const d = F.found[k] || {}; return d.ot && d.nt ? 'The whole Bible is here' : d.nt ? 'The New Testament is here' : d.ot ? 'The Old Testament is here' : 'Not here. Plays over the internet'; };
+  const copyBox = () => `<div class="sec"><span><b>This copy</b></span></div><p class="px">Everything on these pages is inside this one file and works with no internet: the Bible, the sphere${F.words ? ', plans, and the Hebrew and Greek' : ' and plans'}. Made ${esc(F.day)}.</p>
+        <p class="px">Your notes and check marks belong to this copy, in this browser. Backup brings them over from the website, or takes them with you.</p><div class="plc"><button class="chip" data-h="backup">Backup</button></div>
+        <div class="sec"><span><b>Recordings on this computer</b></span></div>${Object.keys(RD).map(k => `<div class="opt"><span>${RD[k]}<small>${hasOf(k)}</small></span></div>`).join('')}
+        <p class="px">To listen with no internet, download the readers you want, and unzip them into the Recordings folder beside this copy. These are the Berean Bible’s own files, free from its publisher.</p>
+        <div class="plc">${F.zips.map(([a, b, c]) => `<a class="chip" href="${c}" target="_blank" rel="noopener">${a}: ${b}</a>`).join('')}<button class="chip gold" data-h="look">Look again</button></div>`;
+
+  const words = () => ({
+    ok: `<b>Ready.</b> The whole Bible, the reading page and the sphere are kept on this device${bytes ? `, ${(bytes / 1048576).toFixed(0)} MB` : ''}. They open with no signal, and every file was checked when it was saved.`,
+    busy: 'Saving a copy on this device. It carries on while you read.', wait: 'A copy is saved on this device a few seconds after the site opens.',
+    off: 'The copy couldn’t be finished just now. It tries again the next time you open the site with a signal.', no: 'This browser can’t keep a copy.' })[st];
+  App.SIDES.home = {
+    render() {
+      if (F) return { grp: 'Settings', title: name, back: () => App.openSide('settings'), html: copyBox() };
+      const steps = onHome() ? '<p class="px">You’re using it from the Home Screen now.</p>'
+        : apple ? '<ol class="steps"><li>In Safari, tap the <b>Share</b> button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="px">The Home Screen keeps its own check marks and notes. If you’ve already started here, save a backup first, then bring it back there.</p><div class="plc"><button class="chip" data-h="backup">Backup</button></div>'
+        : ask ? '<div class="plc"><button class="chip gold" data-h="add">Add it to this device</button></div>' : '<p class="px">Look in your browser’s menu for “Install” or “Add to Home screen”.</p>';
+      return { grp: 'Settings', title: name, back: () => App.openSide('settings'), html: `
+        <div class="sec"><span><b>With no signal</b></span></div><p class="px" data-kept="${st}">${words()}</p>
+        <p class="px">Listening and maps still need a signal. A podcast app can save chapters to play without one: look under Listening.</p>
+        ${moreBox()}
+        ${dlBox()}
+        <div class="sec"><span><b>${computer ? 'As an app of its own' : 'On your Home Screen'}</b></span></div>${steps}` };
+    },
+    click(e) {
+      const h = e.target.closest('[data-h]')?.dataset.h;
+      if (h === 'backup') App.backup.open();
+      if (h === 'copy') make(); if (h === 'words') { dl.all = !dl.all; again(); } if (h === 'look') F.look().then(again);
+      if (h === 'more') keepMore(); if (h === 'less') dropMore();
+      if (h === 'add' && ask) { ask.prompt(); ask.userChoice.finally(() => { ask = null; again(); }); }
+    }
+  };
+  return { start, name, offer: apple && !onHome(), open: () => App.openSide('home') };
+}

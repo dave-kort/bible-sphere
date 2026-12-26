@@ -1,0 +1,45 @@
+/* The sphere's own parts: the way back, the book in front, and the card for a verse. */
+#bHome{order:5;display:flex;align-items:center;gap:9px;height:44px;padding:0 18px 0 13px;border-radius:14px;font-size:15px;font-weight:600;color:#221600;background:linear-gradient(180deg,#fbdb82,#fba73d);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
+#bHome[hidden],#bHome .slim{display:none}
+#bHome svg{width:20px;height:20px;flex:none}
+@media (hover:hover) and (pointer:fine){#bHome:hover{background:linear-gradient(180deg,#fee5a3,#fdb460)}}
+#facing{position:fixed;left:28px;bottom:calc(138px + var(--sab));z-index:3;text-align:left;padding:8px 12px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .35s}
+#facing.on{opacity:1;pointer-events:auto}
+#facing b{display:block;font:600 clamp(34px,3.4vw,52px)/1 var(--serif);color:#fef2d1;text-shadow:0 2px 18px #0a0601}
+#facing span{display:block;margin-top:7px;font-size:14px;color:var(--mute);text-shadow:0 1px 8px #000}
+@media (hover:hover) and (pointer:fine){#facing:hover b{color:#fbdb82}}
+#ftag{position:fixed;left:0;top:0;z-index:7;padding:8px 14px;border-radius:999px;font:600 19px/1.1 var(--serif);color:#221600;background:#fde39a;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
+.lb.x.far span{color:#ebb273;background:rgba(19,13,2,.62);border-color:rgba(200,126,16,.55);font-weight:500}
+.lb.x.far i{border-color:#b8761d;box-shadow:none;animation:none}
+#card{--cw:396px;top:calc(76px + var(--sat));right:16px;bottom:calc(134px + var(--sab));width:var(--cw);opacity:0;visibility:hidden;transform:translateX(calc(100% + 40px));transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility 0s .45s}
+#card.on{opacity:1;visibility:visible;transform:none;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#card .ph{padding:16px 12px 12px 20px;align-items:center}
+#card .ph h2{font-size:32px}
+#card .pb{padding:4px 20px 22px}
+.cv{margin:14px 0 0;font:500 22px/1.42 var(--serif);color:#faf2dd}
+.cacts{display:flex;gap:8px;margin-top:16px}
+.cacts .chip{height:44px;padding:0 18px;border-radius:12px;font-size:15px}
+#card .xr{padding:10px 12px;margin:2px -12px;width:calc(100% + 24px);font:500 17px/1.42 var(--serif);color:#ded5bd}
+#card .xr .rf{display:block;font:600 13.5px/1.5 var(--sans)}
+#card .xr small{font-weight:400;color:var(--mute)}
+.way{margin:6px 0 10px}
+.way button{flex:1;min-height:38px}
+#card .xmore{min-height:44px;font-size:14.5px}
+body.card #hint{display:none}
+body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
+@media (min-width:701px) and (max-height:700px){#card{bottom:calc(16px + var(--sab))}body.card #dock{right:calc(396px + 32px)}}
+@media (max-width:700px){
+  #bHome{height:44px;order:0;font-size:14.5px;padding:0 14px 0 11px;gap:7px}#bHome .wide{display:none}#bHome .slim{display:inline}
+  #facing{left:50%;transform:translateX(-50%);bottom:calc(164px + var(--sab));text-align:center;width:max-content;max-width:92vw}
+  #facing b{font-size:36px}#facing span{font-size:13.5px;margin-top:5px}
+  #hint{bottom:calc(142px + var(--sab))}
+  #card{--cw:auto;top:auto;left:0;right:0;bottom:0;height:min(44vh,430px);border-radius:20px 20px 0 0;transform:translateY(calc(100% + 20px))}
+  #card .ph{padding:10px 8px 8px 18px}#card .ph h2{font-size:26px;margin-top:2px}
+  #card .pb{padding:0 18px calc(20px + var(--sab))}
+  .cv{margin-top:10px;font-size:20px;line-height:1.38}.cacts{margin-top:12px}
+  body.card #dock{opacity:0;pointer-events:none}
+  body.card #top .brand,body.card #cosmos,#top:has(#bHome:not([hidden])) .brand{display:none}
+  .way button{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){#card,#facing{transition:none}}
+#card .chip.gold{color:#221600;border-color:transparent;background:linear-gradient(180deg,#fbdb82,#fba73d)}
