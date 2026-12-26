@@ -143,9 +143,10 @@ const GANG = GROUPS.map((_, g) => 0.6 + g * 2.39996);
 const gFirst = GROUPS.map(gr => bookFirst[gr.a]), gN = GROUPS.map((gr, g) => bookFirst[gr.b] + bookN[gr.b] - gFirst[g]), maxG = Math.max(...gN);
 const SECC = GROUPS.map((_, g) => [RING[g] * Math.cos(GANG[g]), 0, -RING[g] * Math.sin(GANG[g])]);
 const SECR = gN.map(n => 0.12 + 0.36 * Math.sqrt(n / maxG));
+const gapOf = (r, n) => Math.min(0.0201, r * Math.sqrt(4 * Math.PI / n)), SECG = SECR.map((r, g) => gapOf(r, gN[g])), BKG = BOOKS.map((_, b) => gapOf(0.05 + 0.2 * Math.sqrt(bookN[b] / 2461), bookN[b]));
 const BKC = [], BKR = BOOKS.map((_, b) => 0.05 + 0.2 * Math.sqrt(bookN[b] / 2461));
 GROUPS.forEach((gr, g) => { const n = gr.b - gr.a + 1, d = Math.min(0.5, 2 * Math.PI * 0.85 / n); for (let k = 0; k < n; k++) { const a = GANG[g] + (k - (n - 1) / 2) * d; BKC[gr.a + k] = [RING[g] * Math.cos(a), 0.05 * Math.sin(k * 1.9 + g), -RING[g] * Math.sin(a)]; } });
-const SECP = new Float32Array(N * 3), BKP = new Float32Array(N * 3), CEN = new Float32Array(N * 3), RAD = new Float32Array(N).fill(1);
+const SECP = new Float32Array(N * 3), BKP = new Float32Array(N * 3), CEN = new Float32Array(N * 3), RAD = new Float32Array(N).fill(1), GAP = new Float32Array(N).fill(0.0201);   // GAP: the room between one verse and the next
 {
   const put = (out, i, k, n, c, r) => { const z = 1 - (2 * k + 1) / n, th = Math.acos(z), ph = Math.sqrt(n * Math.PI) * th, sn = Math.sin(th); out[i * 3] = c[0] + r * sn * Math.cos(ph); out[i * 3 + 1] = c[1] + r * z; out[i * 3 + 2] = c[2] - r * sn * Math.sin(ph); };
   GROUPS.forEach((gr, g) => { for (let k = 0; k < gN[g]; k++) put(SECP, gFirst[g] + k, k, gN[g], SECC[g], SECR[g]); });
@@ -161,11 +162,11 @@ function applySpread(v) {
     if (v <= 1) {
       const k = sm(v * 1.3 - st), c = SECC[g];
       for (let q = 0; q < 3; q++) { P[o + q] = base[o + q] + (SECP[o + q] - base[o + q]) * k; CEN[o + q] = c[q] * k; }
-      RAD[i] = 1 + (SECR[g] - 1) * k;
+      RAD[i] = 1 + (SECR[g] - 1) * k; GAP[i] = 0.0201 + (SECG[g] - 0.0201) * k;
     } else {
       const k = sm((v - 1) * 1.3 - st), c0 = SECC[g], c1 = BKC[b];
       for (let q = 0; q < 3; q++) { P[o + q] = SECP[o + q] + (BKP[o + q] - SECP[o + q]) * k; CEN[o + q] = c0[q] + (c1[q] - c0[q]) * k; }
-      RAD[i] = SECR[g] + (BKR[b] - SECR[g]) * k;
+      RAD[i] = SECR[g] + (BKR[b] - SECR[g]) * k; GAP[i] = SECG[g] + (BKG[b] - SECG[g]) * k;
     }
   }
 }
@@ -527,9 +528,9 @@ const hiAttr = new THREE.BufferAttribute(HI, 1); hiAttr.setUsage(THREE.DynamicDr
 const rdAttr = new THREE.BufferAttribute(RD, 1); vGeo.setAttribute('aRead', rdAttr);
 const svAttr = new THREE.BufferAttribute(SV, 1); vGeo.setAttribute('aSaved', svAttr);
 vGeo.setAttribute('aNum', new THREE.BufferAttribute(Float32Array.from(vv), 1));
-const cenAttr = new THREE.BufferAttribute(CEN, 3), radAttr = new THREE.BufferAttribute(RAD, 1);
-vGeo.setAttribute('aCen', cenAttr); vGeo.setAttribute('aRad', radAttr);
-posAttr.setUsage(THREE.DynamicDrawUsage); cenAttr.setUsage(THREE.DynamicDrawUsage); radAttr.setUsage(THREE.DynamicDrawUsage);
+const cenAttr = new THREE.BufferAttribute(CEN, 3), radAttr = new THREE.BufferAttribute(RAD, 1), gapAttr = new THREE.BufferAttribute(GAP, 1);
+vGeo.setAttribute('aCen', cenAttr); vGeo.setAttribute('aRad', radAttr); vGeo.setAttribute('aGap', gapAttr);
+posAttr.setUsage(THREE.DynamicDrawUsage); cenAttr.setUsage(THREE.DynamicDrawUsage); radAttr.setUsage(THREE.DynamicDrawUsage); gapAttr.setUsage(THREE.DynamicDrawUsage);
 vGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12);
 const VU = {
   uTime: U.uTime, uScale: { value: 1000 }, uWorld: { value: 0.013 }, uReveal: { value: RM ? 2 : 0 }, uFocus: { value: 0 }, uMorph: { value: 0 },
@@ -538,28 +539,21 @@ const VU = {
 const look = makeLook(THREE, { vGeo, VU, N, sky: sky ? sky.texture : null }), LG = look.G;
 for (const m of look.parts) scene.add(m);
 
-// planet bodies (one per section and one per book), the central light, and the orbits
-const bodies = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 40, 28), new THREE.ShaderMaterial({
-  vertexShader: `varying vec3 vN,vV,vC;void main(){vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.0);vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);vC=instanceColor;gl_Position=projectionMatrix*mv;}`,
-  fragmentShader: `varying vec3 vN,vV,vC;void main(){float f=clamp(1.0-dot(vN,vV),0.0,1.0);vec3 c=vC*0.03+vC*0.5*pow(f,2.6);gl_FragColor=vec4(c,1.0);
-    #include <colorspace_fragment>
-  }`
-}), 76);
-{ const c = new THREE.Color(); for (let g = 0; g < 10; g++) bodies.setColorAt(g, c.set(GROUPS[g].c)); for (let b = 0; b < 66; b++) bodies.setColorAt(10 + b, c.set(bColor(b))); }
-bodies.frustumCulled = false; bodies.visible = false; scene.add(bodies);
+// planets of glass (one per section and one per book), the central light, and the orbits
+{ const c = new THREE.Color(); for (const m of [look.rooms, look.skins]) { for (let g = 0; g < 10; g++) m.setColorAt(g, c.set(GROUPS[g].c)); for (let b = 0; b < 66; b++) m.setColorAt(10 + b, c.set(bColor(b))); } }
 const BM = new THREE.Matrix4(), BV = new THREE.Vector3(), BQ = new THREE.Quaternion(), BS = new THREE.Vector3();
 function placeBodies(v) {
-  const ws = v <= 1 ? sstep(0.55, 1, v) : 1 - sstep(1, 1.4, v), wb = sstep(1.6, 2, v);
-  for (let g = 0; g < 10; g++) bodies.setMatrixAt(g, BM.compose(BV.fromArray(SECC[g]), BQ, BS.setScalar(Math.max(1e-4, SECR[g] * 0.965 * ws))));
-  for (let b = 0; b < 66; b++) bodies.setMatrixAt(10 + b, BM.compose(BV.fromArray(BKC[b]), BQ, BS.setScalar(Math.max(1e-4, BKR[b] * 0.965 * wb))));
-  bodies.instanceMatrix.needsUpdate = true; bodies.visible = v > 0.5;
+  const ws = v <= 1 ? sstep(0.4, 0.95, v) : 1 - sstep(1, 1.5, v), wb = sstep(1.45, 1.95, v), m = look.rooms;
+  for (let g = 0; g < 10; g++) m.setMatrixAt(g, BM.compose(BV.fromArray(SECC[g]), BQ, BS.setScalar(Math.max(1e-4, SECR[g] * ws))));
+  for (let b = 0; b < 66; b++) m.setMatrixAt(10 + b, BM.compose(BV.fromArray(BKC[b]), BQ, BS.setScalar(Math.max(1e-4, BKR[b] * wb))));
+  m.instanceMatrix.needsUpdate = true; m.count = look.skins.count = wb > 0 ? 76 : 10; m.visible = look.skins.visible = v > 0.4;
 }
 const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g2 = x.createRadialGradient(64, 64, 0, 64, 64, 64); g2.addColorStop(0, 'rgba(255,248,230,1)'); g2.addColorStop(0.18, 'rgba(251,222,142,.9)'); g2.addColorStop(0.45, 'rgba(250,159,23,.28)'); g2.addColorStop(1, 'rgba(220,139,17,0)'); x.fillStyle = g2; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 sun.visible = false; scene.add(sun);
 const orbits = GROUPS.map((gr, g) => {
   const pts = []; for (let k = 0; k <= 160; k++) { const a = k / 160 * Math.PI * 2; pts.push(new THREE.Vector3(RING[g] * Math.cos(a), 0, -RING[g] * Math.sin(a))); }
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: gr.c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-  l.visible = false; scene.add(l); return l;
+  l.visible = false; l.renderOrder = -1; scene.add(l); return l;
 });
 
 let composer = null, bloom = null;
@@ -830,7 +824,7 @@ function setSpread(to, fromSlider) {
 }
 function settleSpread() {
   SP.moving = false; flat = SP.v > 0.001;
-  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = true; calcLL(); }
+  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.fill(0.0201); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = gapAttr.needsUpdate = true; calcLL(); }
   buildThread(); buildSel(); buildLens(); bandCache = null;
   if (SP.pending) { const n = SP.pending; SP.pending = null; setLayout(n); }
   App.emit('spread', SP.v);
@@ -1399,7 +1393,7 @@ function bands() {
 }
 let vLabT = 0, vLabCache = [];
 // how big a bead is on screen, from its middle to its edge
-const beadR = i => { const d = Math.max(0.02, camera.position.distanceTo(V3.fromArray(P, i * 3))); return 0.0201 * 0.34 * VU.uScale.value / DPR / d; };
+const beadR = i => { const d = Math.max(0.02, camera.position.distanceTo(V3.fromArray(P, i * 3))); return GAP[i] * 0.34 * VU.uScale.value / DPR / d; };
 // ---------- which book faces you, said in words as the globe turns ----------
 let faceB = 0; const facing = $('#facing'), fName = facing.querySelector('b'), fMore = facing.querySelector('span');
 // the verse at a point of the glass: which turn of the thread, and how far along it
@@ -1429,6 +1423,13 @@ let touchAt = null; const TA = new THREE.Vector3();          // the place on the
 function touchGlass(e) { const p = e && !RM && !flat && !SP.moving && !morph && !ride ? hitGlobe(e.clientX, e.clientY) : null; touchAt = p ? TA.copy(p) : null; }
 cv.addEventListener('pointermove', e => touchGlass(e)); cv.addEventListener('pointerdown', e => touchGlass(e));
 for (const ev of ['pointerleave', 'pointercancel']) cv.addEventListener(ev, () => touchGlass(null)); cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') touchGlass(null); });
+// with one planet in front of you, what lies behind it: names there would float over its glass
+const BH = new THREE.Vector3();
+function behind(x, y, z) {
+  if (!flat || cam.rad < 0.01) return false; BH.set(x, y, z).sub(camera.position); const l = BH.length(); BH.divideScalar(l);
+  const ox = camera.position.x - cam.T.x, oy = camera.position.y - cam.T.y, oz = camera.position.z - cam.T.z, b = ox * BH.x + oy * BH.y + oz * BH.z, q = b * b - (ox * ox + oy * oy + oz * oz) + cam.rad * cam.rad * 0.98;
+  return q > 0 && -b - Math.sqrt(q) > 0 && -b - Math.sqrt(q) < l - cam.rad * 0.02;
+}
 const HG = new THREE.Vector3();
 function hitGlobe(x, y) {
   HG.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera).sub(camera.position).normalize(); const c = camera.position, b = c.dot(HG), q = b * b - c.lengthSq() + 1;
@@ -1474,7 +1475,7 @@ function updateLabels(now) {
     const books = SP.v > 1.5, op = sstep(0.4, 0.9, SP.v) * (books ? sstep(1.5, 1.85, SP.v) : 1 - sstep(1.2, 1.5, SP.v));
     for (let k = 0; k < (books ? 66 : 10) && op > 0.02; k++) {
       const c = books ? BKC[k] : SECC[k], r = books ? BKR[k] : SECR[k], g = books ? groupOf[k] : k;
-      if (!mask[g]) continue;
+      if (!mask[g] || behind(c[0], c[1] + r * 1.18, c[2])) continue;
       V3.set(c[0], c[1] + r * 1.18, c[2]); const dd = V3.distanceTo(cp); V3.project(camera); if (V3.z > 1) continue;
       const x = (V3.x + 1) / 2 * W, y = (1 - V3.y) / 2 * H, txt = books ? BOOKS[k] : GROUPS[k].n, w = txt.length * 7.2 + 18;
       if (x - w / 2 < 6 || x + w / 2 > W - 6 || y < 20 || y > H - 20 || !free(x - w / 2, y - 9, w, 18)) continue;
@@ -1514,12 +1515,12 @@ function updateLabels(now) {
   if (layout === 'theme' && THEMES && !flat && !SP.moving) nth = App.themeLabels({ pool: thPool, set: setLabel, free, proj, cp, cd, W, H, fov: THREE.MathUtils.degToRad(camera.fov), op: sstep(1.3, 1.75, cd) });
   hideRest(thPool, nth);
   // chapters
-  const inBead = layout !== 'theme' && !flat; let nc = 0; const cOp = sstep(2.05, 1.7, cd);
+  const inBead = layout !== 'theme' && !SP.moving; let nc = 0; const cOp = sstep(2.05, 1.7, cd);
   if (cOp > 0 && layout !== 'theme') {
     const cand = [];
     for (let ci = 0; ci < CH.length; ci++) {
       const s = CH[ci].s, px = P[s * 3], py = P[s * 3 + 1], pz = P[s * 3 + 2];
-      if (!mask[groupOf[CH[ci].b]] || !faces(s, 0.03)) continue;
+      if (!mask[groupOf[CH[ci].b]] || !faces(s, 0.03) || (flat && Math.abs(CEN[s * 3] - cam.T.x) + Math.abs(CEN[s * 3 + 2] - cam.T.z) > 0.01)) continue;
       const [x, y] = proj(px, py, pz); if (x < 0 || x > W || y < 40 || y > H - 30) continue;
       cand.push([(x - W / 2) ** 2 + (y - H / 2) ** 2, ci, x, y]);
     }
@@ -1541,7 +1542,7 @@ function updateLabels(now) {
       vLabT = now; vLabCache = [];
       ME.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = ME.elements;
       // on the spiral only the turns of the thread in view are gone through, not all 31,102 verses
-      const seq = inBead ? SEQ[layout] : null, near = Math.min(Math.acos(1 / Math.max(cd, 1.0001)), (cd - 1) * 2 + 0.05), tilt = q => PA.set(Math.sin(Math.min(Math.PI, Math.max(0, q))), Math.cos(Math.min(Math.PI, Math.max(0, q))), 0), pol = Math.PI / 2 - cam.lat;
+      const seq = inBead && !flat ? SEQ[layout] : null, near = Math.min(Math.acos(1 / Math.max(cd, 1.0001)), (cd - 1) * 2 + 0.05), tilt = q => PA.set(Math.sin(Math.min(Math.PI, Math.max(0, q))), Math.cos(Math.min(Math.PI, Math.max(0, q))), 0), pol = Math.PI / 2 - cam.lat;
       const k1 = seq ? Math.min(N, verseOn(tilt(pol + near)) + 400) : N;
       for (let k = seq ? Math.max(0, verseOn(tilt(pol - near)) - 400) : 0; k < k1; k++) {
         const i = seq ? seq[k] : k, px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
@@ -1570,7 +1571,7 @@ function updateLabels(now) {
     }
   }
   if (inBead) {                                            // the beads draw their own numbers (sphere.js); here, only how strongly, and where words are in the way
-    LG.uNum.value = sstep(1.37, 1.3, cd); LG.uPage.value.set(W, H); LG.uDPR.value = DPR; const n = Math.min(boxes.length, LG.uBox.value.length); LG.uBoxN.value = n;
+    LG.uNum.value = flat ? sstep(2.4, 2.1, cd) : sstep(1.37, 1.3, cd); LG.uPage.value.set(W, H); LG.uDPR.value = DPR; const n = Math.min(boxes.length, LG.uBox.value.length); LG.uBoxN.value = n;
     for (let k = 0; k < n; k++) LG.uBox.value[k].set(...boxes[k]);
   }
   hideRest(vPool, nv); hideRest(tPool, nt);
@@ -1611,7 +1612,7 @@ function frame(now) {
   if (SP.moving) {
     const d = SP.to - SP.v, step = dt * (SP.held ? Math.max(0.9, Math.abs(d) * 6) : Math.max(0.3, Math.abs(d) * 1.5));   // close behind the finger, then an easy settle
     SP.v = Math.abs(d) <= step ? SP.to : SP.v + Math.sign(d) * step;
-    flat = SP.v > 0.001; applySpread(SP.v); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = true; placeBodies(SP.v);
+    flat = SP.v > 0.001; applySpread(SP.v); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = gapAttr.needsUpdate = true; placeBodies(SP.v);
     if (SP.v === SP.to) settleSpread();
   }
   { const w = sstep(0.15, 0.9, SP.v), gw = 1 - sstep(0, 0.5, SP.v);
@@ -1620,7 +1621,7 @@ function frame(now) {
     look.room.visible = look.skin.visible = gw > 0.01;
     look.dust.visible = gw > 0.01 && !RM; LG.uLive.value = drift; LG.uRip.value.w += dt;
     { const t = LG.uTouch.value, on = touchAt ? 1 : 0; if (on) { V3.set(t.x, t.y, t.z).lerp(touchAt, Math.min(1, dt * 14)).normalize(); t.set(V3.x, V3.y, V3.z, t.w); } t.w += (on - t.w) * Math.min(1, dt * 7); if (t.w < 0.002) t.w = 0; }
-    LG.uBack.value = gw * (0.12 + 0.88 * sstep(1.3, 2.3, cam.dist)); look.back.visible = LG.uBack.value > 0.02;
+    LG.uBack.value = 0.12 + 0.88 * sstep(1.3, 2.3, cam.dist / Math.max(cam.rad, 0.01)); if (SP.v > 0 && cam.rad < 0.01) LG.uBack.value = 1; look.back.visible = LG.uBack.value > 0.02;
     LG.uSel.value += ((sel >= 0 && !morph && !journey ? 1 : 0) - LG.uSel.value) * Math.min(1, dt * 5); LG.uOn.value = sel >= 0 ? vb[sel] : faceB; }
   { faceFrame(); const on = away(); if (homeBtn.hidden === on) homeBtn.hidden = !on;
     VU.uFlat.value = Math.min(1, SP.v); }

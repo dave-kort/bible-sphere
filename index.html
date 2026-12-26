@@ -463,6 +463,7 @@ button:active:not(:disabled){opacity:.6}
   #top,body.side #top,body.reading #top{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:calc(8px + var(--sat));gap:8px 12px}
   .brand h1{font-size:15.5px}
   /* the slider keeps its place and its size whatever stands beside it, so it never moves from under a finger */
+  @media (max-width:349px){#cosmos .ticks{font-size:10px}}
   #cosmos{order:2;flex:0 0 auto;width:min(262px,calc(100vw - 188px));min-width:0;padding:0 12px}#gather{display:none}
   .sbox{order:3;flex:1 0 100%}
   body.reading #top .brand,body.side #top .brand,body.reading #cosmos,body.side #cosmos{display:none}

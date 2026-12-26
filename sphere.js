@@ -63,7 +63,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
 
   // ---------- the verses ----------
   const VS = `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass,uNum,uDPR,uBoxN;uniform vec2 uPage;uniform vec3 uCam;uniform vec4 uRip,uTouch,uBox[32];uniform float uMask[10];
-    attribute vec3 aColor,aTo,aCen;attribute float aSize,aPhase,aHi,aGroup,aBook,aOrd,aRead,aRad,aSaved,aNum;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;${RND}
+    attribute vec3 aColor,aTo,aCen;attribute float aSize,aPhase,aHi,aGroup,aBook,aOrd,aRead,aRad,aSaved,aNum,aGap;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;${RND}
     void main(){
       float m=clamp(uMorph*1.35-aPhase*0.35,0.0,1.0);m=m*m*(3.0-2.0*m);
       vec3 p=position,rn=rnd(aPhase);
@@ -100,11 +100,11 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       float sw=(aOrd-(fract(uTime/16.0)*1.5-0.25))*13.0,sweep=exp(-sw*sw)*uLive;                                            // while it turns by itself, light runs down the thread
       float life=ring*1.7+th*1.1+sweep*0.55+flare*1.6;
       float fill=aSize<0.5?0.30:mix(0.36,0.62,clamp((aSize-0.75)/0.94,0.0,1.0));
-      float w=mix(0.0201*fill,aSize*uWorld*pow(rr,0.8),uFlat);
+      float w=aGap*fill;                                          // as big as the room between the verses allows, on the globe and on every planet
       w*=(1.0+0.42*min(hi,1.4))*(1.0+aSaved*0.5);float calm=w;w*=1.0+0.35*min(life,2.0)+0.3*fl;
       if(aHi>2.0)w*=1.45+0.2*sin(uTime*3.0);
       float dist=max(-mv.z,0.001);
-      if(uFar<0.5)w*=mix(1.0,0.72,smoothstep(0.15,0.9,face)*smoothstep(1.2,2.2,dist)*(1.0-uFlat));                       // from afar the front opens up, so you look in through it
+      if(uFar<0.5)w*=mix(1.0,0.72,smoothstep(0.15,0.9,face)*smoothstep(1.2,2.2,dist/rr));                       // from afar the front opens up, so you look in through it
       if(uFar>0.5){
         float back=1.0-smoothstep(-0.95,0.0,face);                      // the wall opposite you is deepest
         vColor=mix(${lin('#8a6210')},col*vec3(0.46,0.25,0.12),0.45)*(0.70+0.75*max(-e.x*0.5+e.y*0.6,0.0))*mix(dim,0.55,uSel)*(1.0+life*1.6);
@@ -114,12 +114,12 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
         float rim=smoothstep(0.0,0.42,face);
         vColor=col*mix(vec3(0.40,0.27,0.17),vec3(1.12),key)*mix(vec3(0.46,0.30,0.18),vec3(1.0),rim)*dim;
         vColor*=1.50+on*mix(0.22,0.12,uSel)+life*0.9;vColor+=vec3(1.0,0.86,0.6)*fl*(0.55+0.9*uLive)*dim*rim;
-        vColor=mix(vColor,col*dim,uFlat*0.7);
         vA=rv*mix(0.06,1.0,mk);
         vG=(0.05+0.10*key+0.16*smoothstep(0.012,0.05,w/dist)+fl*0.55+min(life,2.0)*0.30+smoothstep(0.9,1.3,hi)*0.45+smoothstep(1.8,2.3,aHi)*0.5)*mix(0.5,1.0,dim);
       }
       // a big bead needs less room for its glow; a bright one keeps it
-      vS=clamp(w*uScale/dist,uFar>0.5?1.7:2.0,190.0);vE=uFar>0.5?1.0:mix(2.6,1.6,smoothstep(12.0,40.0,vS)*(1.0-smoothstep(0.35,0.6,vG)));gl_PointSize=uFar>0.5?vS:vS*vE+1.0;
+      float px=w*uScale/dist;vA*=mix(1.0,mix(0.16,1.0,pow(clamp(px/(uFar>0.5?1.7:2.0),0.0,1.0),1.5)),uFlat);   // smaller than a pixel: fainter instead, so a far planet stays clear and doesn't fill in
+      vS=clamp(px,uFar>0.5?1.7:2.0,190.0);if(uFar<0.5)vColor*=1.0-0.42*uFlat*smoothstep(14.0,60.0,vS/uDPR);vE=uFar>0.5?1.0:mix(2.6,1.6,smoothstep(12.0,40.0,vS)*(1.0-smoothstep(0.35,0.6,vG)));gl_PointSize=uFar>0.5?vS:vS*vE+1.0;
       gl_Position=projectionMatrix*mv;
       // the number: as big as fits its bead at rest, so it doesn't swell when the bead flashes; it comes once it can be read
       vNum=vec3(0.0);
@@ -179,6 +179,29 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     }`
   }));
   skin.renderOrder = 8;
+  // ---------- the same glass, small: a globe for every section and every book ----------
+  // The room hides what lies behind its planet, and the orbit that runs through it; it is pushed back a little, so that wall never swallows its own verses.
+  const PV = push => `varying vec3 vN,vV,vC;void main(){vec4 c=instanceMatrix*vec4(0.0,0.0,0.0,1.0);float r=length(instanceMatrix[0].xyz);vec4 mv=modelViewMatrix*(c+vec4(position*r*1.004,0.0));vN=normalize(normalMatrix*position);vV=normalize(-mv.xyz);vC=instanceColor;
+      gl_Position=projectionMatrix*mv;${push ? 'float z=max(-mv.z,0.001),q=z+0.2*r+0.00002*z*z;vec4 b=projectionMatrix*vec4(mv.xy,-q,1.0);gl_Position.z=b.z/b.w*gl_Position.w;' : ''}}`;
+  const ball = new THREE.SphereGeometry(1, 40, 28);
+  const rooms = new THREE.InstancedMesh(ball, new THREE.ShaderMaterial({
+    uniforms: G, side: THREE.BackSide, transparent: true, blending: THREE.NoBlending, vertexShader: PV(true),
+    fragmentShader: `uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
+      vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2c1804')},${lin('#0b0500')},f)+textureCube(uSky,bent).rgb*0.4;
+      float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=mix(${lin('#b0640e')},vC,0.35)*(0.20*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,1.0);
+      ${OUT}
+    }`
+  }), 76);
+  const skins = new THREE.InstancedMesh(ball, new THREE.ShaderMaterial({
+    uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: PV(false),
+    fragmentShader: `uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=clamp(1.0-dot(n,v),0.0,1.0);vec3 r=reflect(-v,n);
+      float lit=0.35+0.65*max(dot(n,${KEY}),0.0),bx=smoothstep(0.80,0.84,dot(r,normalize(vec3(-0.55,0.62,0.56)))),low=smoothstep(0.90,0.99,dot(r,normalize(vec3(0.72,-0.5,0.48))));
+      vec3 c=mix(${lin('#ffa73a')},vC,0.35)*(pow(fr,3.2)*0.80*lit+pow(fr,14.0)*1.3*lit)+textureCube(uSky,r*mat3(viewMatrix)).rgb*(0.15+2.2*pow(fr,2.0));
+      c+=${lin('#ffe8ac')}*(bx*0.016+low*0.018);gl_FragColor=vec4(c,1.0);
+      ${OUT}
+    }`
+  }), 76);
+  skins.instanceMatrix = rooms.instanceMatrix; rooms.renderOrder = 0; skins.renderOrder = 8; rooms.frustumCulled = skins.frustumCulled = false; rooms.visible = skins.visible = false;
   // a haze of gold motes, slowly circling
   const dn = 260, dp = new Float32Array(dn * 3), ds = new Float32Array(dn);
   for (let i = 0; i < dn; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.2832, q = Math.sqrt(1 - u * u), r = 1.08 + Math.pow(Math.random(), 1.6) * 1.1; dp.set([r * q * Math.cos(a), r * u * 0.8, r * q * Math.sin(a)], i * 3); ds[i] = Math.random(); }
@@ -192,7 +215,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     }`
   }));
   dust.renderOrder = 13; dust.frustumCulled = false;
-  return { near, back, room, skin, dust, G, parts: [room, back, skin, near, dust] };
+  return { near, back, room, skin, dust, rooms, skins, G, parts: [room, rooms, back, skin, skins, near, dust] };
 }
 
 // Is a point behind the globe, seen from here? Lines that run around the outside use it, so a line behind the glass never seems to be in front.
