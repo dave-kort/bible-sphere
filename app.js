@@ -40,25 +40,44 @@ const SIZES = { 'bsb.json': 3952514, 'xref.json': 1874706, 'quotes.json': 8780, 
 const TOTAL = Object.values(SIZES).reduce((a, b) => a + b, 0);
 let got = 0;
 const prog = n => { got += n; lbar.style.width = (Math.min(1, got / TOTAL) * 100).toFixed(1) + '%'; lnum.textContent = (got / 1048576).toFixed(1) + ' of ' + (TOTAL / 1048576).toFixed(1) + ' MB'; };
+// A download that stands still for a while, breaks off or arrives damaged is asked for again, so one lost file can't hold up the site.
+const STILL = 12000, TRIES = 4;
+async function once(url, onp, turn) {       // each turn waits longer, for a signal that is only slow
+  const stop = new AbortController(), t = {}; let n = 0, lost;
+  const gone = new Promise((_, no) => { lost = () => { stop.abort(); no(new Error(url + ' stood still')); }; }), move = () => { clearTimeout(t.id); t.id = setTimeout(lost, STILL * turn); }; gone.catch(() => {});
+  const wait = p => { move(); return Promise.race([p, gone]); };
+  try {
+    const r = await wait(fetch(url, turn > 1 ? { signal: stop.signal, cache: 'reload' } : { signal: stop.signal }));
+    if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { final: r.status < 500 && r.status !== 408 && r.status !== 429 });
+    if (!r.body || !r.body.getReader) { const b = await wait(r.text()); onp && onp(n = b.length); return JSON.parse(b); }
+    const rd = r.body.getReader(), parts = [];
+    for (;;) { const { done, value } = await wait(rd.read()); if (done) break; parts.push(value); n += value.length; onp && onp(value.length); }
+    const buf = new Uint8Array(n); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+    return JSON.parse(new TextDecoder().decode(buf));
+  } catch (e) { if (n && onp) onp(-n); throw e; } finally { clearTimeout(t.id); }
+}
 async function load(url, onp) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(url + ' ' + r.status);
-  if (!r.body || !r.body.getReader) { const t = await r.text(); onp && onp(t.length); return JSON.parse(t); }
-  const rd = r.body.getReader(), parts = []; let n = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onp && onp(value.length); }
-  const buf = new Uint8Array(n); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
-  return JSON.parse(new TextDecoder().decode(buf));
+  for (let k = 1; ; k++) try { return await once(url, onp, k); } catch (e) {
+    if (e.final || k >= TRIES || navigator.onLine === false) throw e;
+    if (onp) lnum.textContent = 'One file is slow. Asking for it again…';
+    await new Promise(r => setTimeout(r, 500 * k));
+  }
 }
 App.load = load;
 
 // the opening verse comes from the checked text, never from the code
 load('opening.json').then(o => { $('#lverse').textContent = `“${o.text}”`; $('#lref').textContent = `${o.ref} · Berean Standard Bible`; }).catch(() => {});
 
-try {
-  const [chRaw, xRaw, quotes, chron, titles, source] = await Promise.all([load('bsb.json', prog), load('xref.json', prog), load('quotes.json', prog), load('chron.json', prog), load('titles.json', prog), load('source.json')]);
+let data = null;
+try { data = await Promise.all([load('bsb.json', prog), load('xref.json', prog), load('quotes.json', prog), load('chron.json', prog), load('titles.json', prog), load('source.json')]); }
+catch (e) {
+  console.error(e); fail('Part of the site didn’t arrive. Check your signal, then try again.');
+  const b = document.createElement('button'); b.className = 'chip'; b.style.margin = '14px auto 0'; b.textContent = 'Try again'; b.onclick = () => location.reload(); lnum.after(b);
+}
+if (data) try {
   lnum.textContent = 'Winding the sphere…';
   await new Promise(r => setTimeout(r, 30));
-  await main(chRaw, xRaw, quotes, chron, titles, source);
+  await main(...data);
 } catch (e) { fail('Could not load: ' + e.message); console.error(e); }
 
 async function main(chRaw, xRaw, QUOTES, CHRON, TITLES, SOURCE) {
