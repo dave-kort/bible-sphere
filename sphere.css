@@ -23,7 +23,7 @@
 #card .xr .rf{display:block;font:600 13.5px/1.5 var(--sans)}
 #card .xr small{font-weight:400;color:var(--mute)}
 .way{margin:6px 0 10px}
-.way button{flex:1;min-height:38px}
+.way button{flex:1 1 auto;height:auto;min-height:38px;line-height:1.2}   /* each as wide as its words need; with very large text they take a second line and grow */
 #card .xmore{min-height:44px;font-size:14.5px}
 body.card #hint{display:none}
 body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
@@ -39,8 +39,9 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
   .cv{margin-top:10px;font-size:20px;line-height:1.38}.cacts{margin-top:12px}
   body.card #dock{opacity:0;pointer-events:none}
   body.card #top .brand,body.card #cosmos,#top:has(#bHome:not([hidden])) .brand{display:none}
-  .way button{min-height:44px}
+  .way button{min-height:44px;padding:0 10px}
   body:has(#player.on) #card .pb{padding-bottom:calc(84px + var(--sab))}
 }
+@media (max-width:350px){.way button{padding:0 6px}}
 @media (prefers-reduced-motion:reduce){#card,#facing{transition:none}}
 #card .chip.gold{color:#221600;border-color:transparent;background:linear-gradient(180deg,#fbdb82,#fba73d)}

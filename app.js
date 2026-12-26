@@ -778,7 +778,7 @@ function showCard(i, all) {
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
     <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
-    <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Both ways</button><button data-way="in">Through</button><button data-way="out">Around</button></div>
+    <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Around and through</button><button data-way="out">Around</button><button data-way="in">Through</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
   wayLit(); if (!all) cBody.scrollTop = 0; cardEl.classList.add('on'); cardEl.inert = false; document.body.classList.add('card');
 }
