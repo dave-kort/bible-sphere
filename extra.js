@@ -161,13 +161,14 @@ App.on('hash', h => { if (/^plan-/.test(h)) { plans.open(h); return; } const c =
 
 // =============== people, places, events ===============
 let PEOPLE = null, PLACES = null, EVENTS = null; const vPeople = new Map(), vPlaces = new Map();
+const vs = n => `${n.toLocaleString()} verse${n === 1 ? '' : 's'}`, there = d => undelta(d).filter(i => T[i]);      // a verse the BSB leaves out isn’t counted
 const metaReady = Promise.all([App.load('people.json'), App.load('places.json'), App.load('events.json')]).then(([p, l, e]) => {
-  PEOPLE = p.map(r => ({ n: r[0], g: r[1], by: r[2], dy: r[3], d: r[4], v: undelta(r[5]), fa: r[6], mo: r[7], ch: r[8], sib: r[9], pa: r[10], ev: r[11], aka: r[12] || [] }));
-  PLACES = l.map(r => ({ n: r[0], lat: r[1], lon: r[2], ty: r[3], d: r[4], v: undelta(r[5]) }));
+  PEOPLE = p.map(r => ({ n: r[0], g: r[1], by: r[2], dy: r[3], d: r[4], v: there(r[5]), fa: r[6], mo: r[7], ch: r[8], sib: r[9], pa: r[10], ev: r[11], aka: r[12] || [] }));
+  PLACES = l.map(r => ({ n: r[0], lat: r[1], lon: r[2], ty: r[3], d: r[4], v: there(r[5]), aka: r[6] || [] }));
   EVENTS = e.map(r => ({ t: r[0], y: r[1], v: r[2], pp: r[3], pl: r[4] }));
   PEOPLE.forEach((p, k) => { if (p.n === 'God' || p.v.length > 3000) return; for (const i of p.v) (vPeople.get(i) || vPeople.set(i, []).get(i)).push(k); });
   PLACES.forEach((p, k) => { for (const i of p.v) (vPlaces.get(i) || vPlaces.set(i, []).get(i)).push(k); });
-  PEOPLE.forEach(p => { p.lc = p.n.toLowerCase(); }); PLACES.forEach(p => { p.lc = p.n.toLowerCase(); });
+  for (const p of [...PEOPLE, ...PLACES]) { p.lc = p.n.toLowerCase(); p.old = p.n === 'God' || p.n === 'Jesus Christ' ? [] : p.aka.map(a => a.toLowerCase()); }      // other names find them too: Ahasuerus finds Xerxes
   if (App.sel >= 0 && document.body.classList.contains('reading')) { const x = document.querySelector('#rTop .card'); if (x && !document.querySelector('#rTop .tags')) x.insertAdjacentHTML('afterend', App.tagsHtml(App.sel)); }
 }).catch(e => console.warn('people/places unavailable', e));
 App.tagsHtml = i => {
@@ -179,12 +180,12 @@ App.tagsHtml = i => {
 App.searchExtra = q => {
   let h = '';
   const ql = q.trim().toLowerCase();
-  if (/^c-[a-z0-9-]*--[a-z0-9-]+$/.test(ql)) { const c = parseCode(ql); if (c) h += `<button class="ri go" data-con="1"><span>Shared constellation · ${c.v.length} verses</span>${esc(c.name)}</button>`; pendingCode = c; }
+  if (/^c-[a-z0-9-]*--[a-z0-9-]+$/.test(ql)) { const c = parseCode(ql); if (c) h += `<button class="ri go" data-con="1"><span>Shared constellation · ${vs(c.v.length)}</span>${esc(c.name)}</button>`; pendingCode = c; }
   if (!PEOPLE || ql.length < 2 || /\d/.test(ql)) return h;
-  const pm = PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.startsWith(ql)).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 3);
-  const lm = PLACES.map((p, k) => [p, k]).filter(([p]) => p.lc.startsWith(ql)).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 2);
-  h += pm.map(([p, k]) => `<button class="ri go" data-person="${k}"><span>Person · ${p.v.length.toLocaleString()} verses</span>${esc(p.n)}</button>`).join('');
-  h += lm.map(([p, k]) => `<button class="ri go" data-place="${k}"><span>Place${p.ty ? ' · ' + esc(p.ty.toLowerCase()) : ''} · ${p.v.length.toLocaleString()} verses</span>⌖ ${esc(p.n)}</button>`).join('');
+  const top = (list, n) => list.map((p, k) => [p, k, p.lc.startsWith(ql) ? '' : p.aka[p.old.findIndex(a => a.startsWith(ql))]]).filter(x => x[2] != null).sort((a, b) => !!a[2] - !!b[2] || b[0].v.length - a[0].v.length).slice(0, n);
+  const pm = top(PEOPLE, 3), lm = top(PLACES, 2), also = a => a ? ` · also called ${esc(a)}` : '';
+  h += pm.map(([p, k, a]) => `<button class="ri go" data-person="${k}"><span>Person · ${vs(p.v.length)}${also(a)}</span>${esc(p.n)}</button>`).join('');
+  h += lm.map(([p, k, a]) => `<button class="ri go" data-place="${k}"><span>Place${p.ty ? ' · ' + esc(p.ty.toLowerCase()) : ''} · ${vs(p.v.length)}${also(a)}</span>⌖ ${esc(p.n)}</button>`).join('');
   return h;
 };
 let pendingCode = null;
@@ -195,9 +196,9 @@ App.on('openPerson', async k => { await metaReady; person = k; App.openSide('exp
 App.on('openPlace', async k => { await metaReady; place = k; App.openSide('explore', { tab: 'places' }); lightPlace(k); });
 function lightPerson(k) {
   const p = PEOPLE[k];
-  App.setFocus({ key: 'person', set: p.v, path: p.v.length <= 1500 ? p.v : null, label: `<b>${esc(p.n)}</b> · ${p.v.length.toLocaleString()} verses${p.v.length <= 1500 ? ', joined in reading order' : ''}` });
+  App.setFocus({ key: 'person', set: p.v, path: p.v.length <= 1500 ? p.v : null, label: `<b>${esc(p.n)}</b> · ${vs(p.v.length)}${p.v.length > 1 && p.v.length <= 1500 ? ', joined in reading order' : ''}` });
 }
-function lightPlace(k) { const p = PLACES[k]; App.setFocus({ key: 'place', set: p.v, label: `⌖ <b>${esc(p.n)}</b> · ${p.v.length.toLocaleString()} verses` }); }
+function lightPlace(k) { const p = PLACES[k]; App.setFocus({ key: 'place', set: p.v, label: `⌖ <b>${esc(p.n)}</b> · ${vs(p.v.length)}` }); }
 function personPlaces(p) {
   const cnt = new Map(), first = new Map();
   p.v.forEach((i, n) => { for (const l of vPlaces.get(i) || []) { cnt.set(l, (cnt.get(l) || 0) + 1); if (!first.has(l)) first.set(l, n); } });
@@ -224,6 +225,7 @@ function drawMap(cvs, hot, route) {
     boxes.push([lx, ly - 11, w, 13]); x.fillStyle = '#efe8d6'; x.fillText(p.n, lx, ly);
   });
 }
+const sources = p => `<p class="credit">People, family links, events and places: ${App.credit.theographic}, spellings changed to the BSB’s.${p.d ? ' The description is from Easton’s Bible Dictionary (1897), an old book that quotes the King James Bible and spells names its way.' : ''}</p>`;
 const relChips = (lbl, arr) => arr && arr.length ? `<div class="rel"><div class="k">${lbl}</div>${arr.slice(0, 16).map(k => `<button class="tag" data-p="${k}">${esc(PEOPLE[k].n)}</button>`).join('')}</div>` : '';
 const storyVerses = v => { const byCh = new Map(); for (const i of v) if (!byCh.has(chOf[i])) byCh.set(chOf[i], i); const a = [...byCh.values()]; if (a.length <= 24) return a; return Array.from({ length: 24 }, (_, k) => a[Math.round(k * (a.length - 1) / 23)]); };
 
@@ -236,17 +238,17 @@ App.SIDES.explore = {
         const p = PEOPLE[person], evs = p.ev.map(k => EVENTS[k]).filter(e => e && e.v != null).sort((a, b) => a.y - b.y);
         const hasMap = personPlaces(p).length > 0;
         return { grp: 'Person', title: p.n, tabs, back: () => { person = -1; App.clearFocus('person'); App.renderSide(); },
-          html: `<div class="prof"><div class="lm">${[p.g, `${p.v.length.toLocaleString()} verses`].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
+          html: `<div class="prof"><div class="lm">${[p.g, vs(p.v.length)].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
             ${p.d ? `<p>${esc(p.d)}</p>` : ''}
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"><button class="chip gold" data-act="story">Fly through their story</button><button class="chip${App.focus?.key === 'person' ? ' on' : ''}" data-act="light">${App.focus?.key === 'person' ? 'Put the lights out' : 'Light their verses'}</button></div>
             ${relChips('Father', p.fa)}${relChips('Mother', p.mo)}${relChips('Married to', p.pa)}${relChips('Brothers and sisters', p.sib)}${relChips('Children', p.ch)}
-            ${evs.length ? `<div class="sec"><span><b>Timeline</b> · ${evs.length} events</span></div><ul class="tl">${evs.slice(0, 40).map(e => `<li><button data-i="${e.v}">${esc(e.t)}</button></li>`).join('')}</ul>` : ''}
+            ${evs.length ? `<div class="sec"><span><b>Timeline</b> · ${evs.length} event${evs.length === 1 ? '' : 's'}</span></div><ul class="tl">${evs.map(e => `<li><button data-i="${e.v}">${esc(e.t)}</button></li>`).join('')}</ul>` : ''}
             ${hasMap ? `<div class="sec"><span><b>Places in their story</b> · in order of first mention</span></div><div class="map"><canvas id="pmap"></canvas><span>Each faint dot is a place named in the Bible</span></div>` : ''}
             <div class="sec"><span><b>First mentions</b></span></div>${p.v.slice(0, 12).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(T[i], 110))}</button>`).join('')}
-            <p class="credit">People, family links, events and places: Theographic Bible Metadata (CC BY-SA 4.0).</p></div>`,
+            ${sources(p)}</div>`,
           after: () => { if (hasMap) drawMap($('#pmap'), personPlaces(p), true); } };
       }
-      const list = (pFilter ? PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(pFilter)) : PEOPLE.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
+      const list = (pFilter ? PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(pFilter) || p.old.some(a => a.includes(pFilter))) : PEOPLE.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
       return { grp: 'Explore', title: 'People', tabs, html: `<input class="fin" id="pf" placeholder="Find a person, e.g. Ruth" value="${esc(pFilter)}" aria-label="Find a person">${list.map(([p, k]) => `<button class="li" data-p="${k}"><span>${esc(p.n)}<span class="sub">${esc(p.d ? clip(p.d.replace(/^[^a-z]*(the |a |an )?/i, m => m), 60) : '')}</span></span><small>${p.v.length.toLocaleString()}</small></button>`).join('') || '<div class="empty">No one by that name.</div>'}`, after: b => { if (o.focusInput) { const i = b.querySelector('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
     }
     if (tab === 'places') {
@@ -255,16 +257,17 @@ App.SIDES.explore = {
         const ppl = new Map(); for (const i of p.v) for (const k of vPeople.get(i) || []) ppl.set(k, (ppl.get(k) || 0) + 1);
         const top = [...ppl].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => k);
         return { grp: 'Place', title: p.n, tabs, back: () => { place = -1; App.clearFocus('place'); App.renderSide(); },
-          html: `<div class="prof"><div class="lm">${[p.ty, p.lat != null ? `${p.lat.toFixed(2)}°N, ${p.lon.toFixed(2)}°E` : 'location uncertain', `${p.v.length.toLocaleString()} verses`].filter(Boolean).map(esc).join(' · ')}</div>
+          html: `<div class="prof"><div class="lm">${[p.ty, p.lat != null ? `${p.lat.toFixed(2)}°N, ${p.lon.toFixed(2)}°E` : 'location uncertain', vs(p.v.length)].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
             ${p.lat != null ? `<div class="map"><canvas id="lmap"></canvas><span>Gold: ${esc(p.n)}${near.length ? ' and places nearby' : ''}</span></div>` : ''}
             ${p.d ? `<p>${esc(p.d)}</p>` : ''}
             ${top.length ? `<div class="rel"><div class="k">People found here</div>${top.map(k => `<button class="tag" data-p="${k}">${esc(PEOPLE[k].n)}</button>`).join('')}</div>` : ''}
             ${near.length ? `<div class="rel"><div class="k">Nearby</div>${near.map(k => `<button class="tag" data-l="${k}">⌖ ${esc(PLACES[k].n)}</button>`).join('')}</div>` : ''}
             <div class="sec"><span><b>Mentions</b></span></div>${p.v.slice(0, 14).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(T[i], 110))}</button>`).join('')}
+            ${sources(p)}
             ${p.lat != null ? `<p class="credit"><a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=9/${p.lat}/${p.lon}" target="_blank" rel="noopener">Open in OpenStreetMap</a></p>` : ''}</div>`,
           after: () => { if (p.lat != null) drawMap($('#lmap'), [place, ...near], false); } };
       }
-      const list = (lFilter ? PLACES.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(lFilter)) : PLACES.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
+      const list = (lFilter ? PLACES.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(lFilter) || p.old.some(a => a.includes(lFilter))) : PLACES.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
       return { grp: 'Explore', title: 'Places', tabs, html: `<input class="fin" id="lf" placeholder="Find a place, e.g. Bethlehem" value="${esc(lFilter)}" aria-label="Find a place"><div class="map"><canvas id="amap"></canvas><span>${PLACES.filter(p => p.lat != null).length.toLocaleString()} places with a known location</span></div>${list.map(([p, k]) => `<button class="li" data-l="${k}"><span>⌖ ${esc(p.n)}<span class="sub">${esc(p.ty || '')}</span></span><small>${p.v.length.toLocaleString()}</small></button>`).join('') || '<div class="empty">No place by that name.</div>'}`,
         after: b => { drawMap($('#amap'), list.slice(0, 12).map(([, k]) => k), false); if (o.focusInput) { const i = b.querySelector('#lf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
     }
