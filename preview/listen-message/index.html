@@ -1,6 +1,0 @@
-<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Listen message, to look at</title><style>body{margin:0;display:flex;gap:12px;background:#777}iframe{border:0;height:900px}</style>
-<iframe src="../../" width="440"></iframe><iframe src="../../" width="900"></iframe>
-<script>
-const say = ['No sound yet. Something else on this device may be holding it, like a call. End that first, then try again.', 'No sound yet. Bob Souer’s recording hasn’t opened.'];
-document.querySelectorAll('iframe').forEach((f, k) => { f.onload = () => setTimeout(() => { const d = f.contentDocument; d.querySelector('#player').classList.add('on'); d.querySelector('#plRef').textContent = 'John 3:16'; d.querySelector('#plSub').textContent = 'Bob Souer'; d.querySelector('#plSay').textContent = say[k]; d.querySelector('#plNote').hidden = false; }, 9000); });
-</script>
