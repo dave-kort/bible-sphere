@@ -15,7 +15,7 @@ const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UT
 const dayKey = n => new Date(n * 864e5).toISOString().slice(0, 10);
 
 // =============== storage: this browser, plus the viewer's private account space when available ===============
-const KEY = 'bsb-sphere-v2';
+const KEY = 'bsb-sphere-v2', UNKEPT = 'Not saved: this device is full, or your browser is set to keep nothing. Save a backup before you close it.';
 let S = { read: [], days: [], plan: null, cons: [], notes: {}, prefs: {}, rc: {}, t: 0 };
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j) S = { ...S, ...j }; } catch (e) {}
 let remote = null, saving = false, dirty = false, saveT = null, where = 'browser';
@@ -24,7 +24,7 @@ App.readSet = readSet;
 const refreshSaved = () => App.setSaved(S.cons.flatMap(c => c.v));
 // Another window may have saved since this one looked, or this one slept a while. What was saved last is taken up first, so
 // neither writes over the other. A note being typed here stays, and a window of version 1 can't take the plans away.
-let typing = null;
+let typing = null, unkept = false;                             // unkept: the device is full, or the browser is set to keep nothing
 function take() {
   let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (App.solo || !j || !(j.t > S.t)) return false;
@@ -42,7 +42,7 @@ document.addEventListener('visibilitychange', back); addEventListener('pageshow'
 addEventListener('pagehide', () => { if (typing != null) save(); });
 function save() {
   typing = null; S.read = [...readSet]; S.t = Date.now(); refreshSaved();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify(S)); unkept = false; } catch (e) { if (!unkept) setTimeout(toast, 2500, 'Your browser couldn’t save that. Before you close it, save a backup: My path, then Backup.', 9000); unkept = true; }
   if (remote) { dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 1500); }
 }
 async function flush() {
@@ -314,7 +314,7 @@ App.on('focusChanged', ({ key, was }) => {
 App.SIDES.mine = {
   render(o, tab = 'plan') {
     const tabs = [['plan', 'Reading plan'], ['cons', 'Constellations']];
-    const syncNote = `<p class="credit">${where === 'account' ? 'Saved privately to your account, so it follows you to other devices.' : 'Saved in this browser.'}</p>`;
+    const syncNote = `<p class="credit">${where === 'account' ? 'Saved privately to your account, so it follows you to other devices.' : unkept ? UNKEPT : 'Saved in this browser.'}</p>`;
     if (tab === 'plan') {
       const tot = readSet.size;
       const h = `<div class="sec" style="margin-top:12px"><span><b>Your sphere</b></span><span>${streak() ? `${streak()}-day streak` : ''}</span></div>
@@ -557,7 +557,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
       <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
       <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">${kept.name}</button></div>
-      <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
+      <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : unkept ? UNKEPT : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
   click(e) {
     const s = e.target.closest('.sw'), f = e.target.closest('[data-fs]'), a = e.target.closest('[data-act=reset]');
