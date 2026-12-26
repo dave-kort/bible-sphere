@@ -79,7 +79,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
     box.innerHTML = '<div class="empty">Loading…</div>'; let st = []; try { st = (await literal(vb[v]))[v - bookFirst[vb[v]]] || []; } catch (e) {}
     if (App.sel !== v || !$('#wOwn') || !own) return;
     const ws = W.ws.map((w, k) => [w, k]).sort((a, b) => a[0][6] - b[0][6]);
-    $('#wOwn').innerHTML = `<div class="orig${vb[v] < 39 ? ' rtl' : ''}">${ws.map(([w, k]) => `<button class="ow" data-k="${k}"><span class="s" lang="${lang(v)}">${esc(w[0])}</span><span class="x">${say(w[1])}</span><span class="g">${w[8] >= 0 && st[w[8]] ? esc(st[w[8]][2]) : '<i>not matched</i>'}</span></button>`).join('')}</div><p class="wn">${vb[v] < 39 ? 'Read from right to left. ' : ''}Under each word: how it sounds, then a word for word sense from STEPBible.</p>`;
+    $('#wOwn').innerHTML = `<div class="orig${vb[v] < 39 ? ' rtl' : ''}">${ws.map(([w, k]) => `<button class="ow" data-k="${k}"><span class="s" lang="${lang(v)}">${esc(w[0])}</span><span class="x">${say(w[1])}</span><span class="g">${w[8] >= 0 && st[w[8]] ? esc(st[w[8]][2]) : '<i>not matched</i>'}</span></button>`).join('')}</div><p class="wn">${vb[v] < 39 ? 'Read from right to left. ' : ''}Under each word: how it sounds, then a word for word sense from ${App.credit.step}.</p>`;
     mark();
   }
   function mark() { App.emit('word', { v: i, k: at }); document.querySelectorAll('#rTop .w,#wOwn .ow').forEach(b => { const on = +b.dataset.k === at; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
@@ -101,7 +101,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
     at = k; mark(); const v = i, w = W.ws[k], [form, sound, num, p, a, n, , li] = w, g = W.p[p], tongue = g.startsWith('~') ? 'Aramaic' : vb[v] < 39 ? 'Hebrew' : 'Greek';
     const here = hereOf(v, w);
     const formLine = `<dt>In this verse</dt><dd><span lang="${lang(v)}">${esc(form)}</span> ${say(sound)}</dd><dt>Grammar</dt><dd>${grammar(g)}</dd>`;
-    const from = (m = true) => `<p class="wn">${tongue}, grammar and English: Berean Bible translation tables.${m ? ' Meaning and dictionary: STEPBible.' : ''}</p>`;
+    const from = (m = true) => `<p class="wn">${tongue}, grammar and English: Berean Bible translation tables.${m ? ' Meaning and dictionary: ' + App.credit.step + '.' : ''}</p>`;
     if (!num && li >= 0) {                                                       // a pronoun joined to a small word: a meaning, but no list of uses
       const x = await dict().then(x => x[li], () => null); if (i !== v || at !== k || !$('#wCard')) return;
       box.innerHTML = x ? `<div class="lex wc"><div class="wm">${esc(x[3])}</div><div class="lm"><span class="wl" lang="${lang(v)}">${esc(form)}</span> ${say(sound)} · ${tongue}</div><p>${here}</p><p>Berean’s tables mark it ${L(v)}${-w[9]}, like its neighbor, so it has no list of uses of its own.</p><dl>${formLine}</dl>${from()}</div>` : '<div class="lex wc"><p>This needs a connection. Try again when you have one.</p></div>'; return;
@@ -128,7 +128,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
   const dict = () => lex || (lex = App.load('orig/lex.json').catch(e => { lex = null; throw e; }));
   async function fullEntry() {
     const box = $('#wDict'), e = W.e; if (!box || !e) return; box.innerHTML = '<p>Opening the dictionary…</p>';
-    try { const x = (await dict())[e[0] % 100000]; if (box.isConnected) box.innerHTML = `<p class="wd">${esc(x[5].replace(/_{2,}/g, ' '))}</p><p class="wn">STEPBible, entry ${esc(x[0])}.${x[5].endsWith('…') ? ' Longer entries are cut short here.' : ''}</p>`; }
+    try { const x = (await dict())[e[0] % 100000]; if (box.isConnected) box.innerHTML = `<p class="wd">${esc(x[5].replace(/_{2,}/g, ' '))}</p><p class="wn">${App.credit.step}, entry ${esc(x[0])}.${x[5].endsWith('…') ? ' Longer entries are cut short here.' : ''}</p>`; }
     catch (err) { if (box.isConnected) box.innerHTML = '<p>The dictionary needs a connection.</p>'; }
   }
   function light(us, label) { setFocus({ key: 'word', set: [...new Set(us.map(u => u[0]))], label }); if (page.covers()) openReader(false); }

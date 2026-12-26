@@ -40,7 +40,7 @@ export function initPairs(App, { page, words, select }) {
       h += `${heads.get(n) || ''}<div class="pv" data-v="${v}"><div class="pe">${n === 1 && title ? `<p class="ti">${english(title, ws, true, notes.get(0))}</p>` : ''}<p><span class="v" data-i="${v}">${num}${T[v] ? english(T[v], ws, false, notes.get(n)) : '<small class="omit">Not in the BSB, which follows the earliest manuscripts.</small>'}</span></p></div><div class="po">${ws.length ? tiles(ws, under === 'sense' && lines ? lines[v - bookFirst[C.b]] || [] : null, C.b) : ''}</div></div>`;
     }
     if (L?.f.length) h += `<p class="wn">Tap a small letter to read its footnote.</p>`;
-    return h + `<p class="wn">Original words, grammar and English: Berean Bible translation tables.${under === 'sense' ? ' Word for word line: STEPBible.' : ''}</p>`;
+    return h + `<p class="wn">Original words, grammar and English: Berean Bible translation tables.${under === 'sense' ? ` Word for word line: ${App.credit.stepBy}.` : ''}</p>`;
   }
   // the page has been drawn: bring what is missing, then draw again with the same line of the page kept in place
   async function drawn(ci) {
