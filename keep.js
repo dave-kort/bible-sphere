@@ -7,10 +7,15 @@ export function initKeep(App, { S, save }) {
   let st = can ? 'wait' : 'no', bytes = 0, ask = null;
   const again = () => { if (App.sideName === 'home') App.renderSide({ keepScroll: true }); };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; again(); });
+  // the version this page came with, asked for as it opens
+  const mine = can && !App.solo ? fetch('files.json', { cache: 'no-cache' }).then(r => r.json()).then(j => j.v, () => '') : '';
   async function start() {
     if (!can) return;
     try {
-      navigator.serviceWorker.addEventListener('message', e => { if (!e.data || !('kept' in e.data)) return; const k = e.data.kept; st = k ? 'ok' : 'off'; bytes = k?.bytes || bytes; again(); });
+      navigator.serviceWorker.addEventListener('message', async e => {
+        if (!e.data || !('kept' in e.data)) return; const k = e.data.kept; st = k ? 'ok' : 'off'; bytes = k?.bytes || bytes; again();
+        if (k?.v && k.v === await mine) e.source?.postMessage({ use: k.v });          // the page may lean on the copy at once, if it is the very same version
+      });
       await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready; st = 'busy'; again(); reg.active.postMessage('keep');
       if (onHome()) navigator.storage?.persist?.().catch(() => {});       // an app on the Home Screen may ask to be left alone when space runs low
     } catch (e) { st = 'off'; again(); }

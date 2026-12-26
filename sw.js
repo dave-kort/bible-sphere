@@ -1,7 +1,9 @@
 // Reading with no signal. This keeps one whole copy of the site on the device and never mixes two versions:
 // files.json lists every file with its fingerprint, a copy counts only when every file in it matches, and a page
 // that opened from the copy gets all its files from that same copy. When the site has changed, the page comes from
-// the site as usual, and a new copy is made after it has opened. If files.json is ever taken away, this removes itself.
+// the site as usual, and a new copy is made after it has opened. Once that copy is whole, and its version equals that of the
+// open page, the page may use it too, so a signal lost on the very first visit costs nothing. If files.json is ever taken
+// away, this removes itself.
 
 const SET = 'bs-set-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json';
 const base = new URL('./', self.location).href, at = f => new URL(f, base).href;
@@ -9,7 +11,10 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('message', e => { if (e.data === 'keep') e.waitUntil(keep().then(r => e.source?.postMessage({ kept: r }), () => e.source?.postMessage({ kept: false }))); });
+self.addEventListener('message', e => {
+  if (e.data === 'keep') e.waitUntil(keep().then(r => e.source?.postMessage({ kept: r }), () => e.source?.postMessage({ kept: false })));
+  if (e.data?.use) e.waitUntil(tie(e.source?.id, e.data.use));
+});
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || !u.href.startsWith(base) || r.headers.has('range')) return;
   const f = u.href.slice(base.length).split(/[?#]/)[0];
@@ -36,12 +41,19 @@ async function list(ms) {
 async function leave() { for (const n of await caches.keys()) if (n.startsWith(SET + base) || n === PAGES + base) await caches.delete(n); await self.registration.unregister(); }
 
 const pages = () => caches.open(PAGES + base);
+// A page that came from the site is marked 'net:' and its version. It gets the copy of that version, and never another one's.
+async function tie(id, v) {
+  const name = SET + base + v; if (!id || !await caches.has(name) || !await (await caches.open(name)).match(at('_whole'))) return;
+  const p = await pages(), of = async k => { const m = await p.match(at('_page/' + k)); return m && m.text(); }, last = await of('last'), net = 'net:' + v;
+  if ((await of(id) ?? last ?? net) !== net) return;
+  await p.put(at('_page/' + id), new Response(name)); if ((last ?? net) === net) await p.put(at('_page/last'), new Response(name));
+}
 async function open(e) {
   const have = await copy(); if (!have) return fetch(e.request);
   const now = await list(WAIT); if (now === 'gone') { await leave(); return fetch(e.request); }
   let from = !now || now.v === have.v ? have.name : '', page = null;
   if (!from) try { page = await fetch(e.request); } catch (err) { from = have.name; }
-  const p = await pages(); for (const k of ['last', e.resultingClientId]) if (k) await p.put(at('_page/' + k), new Response(from));
+  const p = await pages(); for (const k of ['last', e.resultingClientId]) if (k) await p.put(at('_page/' + k), new Response(from || 'net:' + now.v));
   return from ? (await (await caches.open(from)).match(at('./'))) || fetch(e.request) : page;
 }
 async function file(e, f) {
