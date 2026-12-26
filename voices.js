@@ -149,7 +149,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   const state = () => { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = want ? 'playing' : 'paused'; } catch (e) {} };
   const pause = () => { want = false; calm(); fill(false); cur.pause(); if (P) P.off = Date.now(); keep(true); state(); on.pause(true); };
   // after a longer pause the file is opened afresh, because a page reopened from the Home Screen can play without a sound
-  function resume() { if (!P) return; if (cur.error || (!P.going && (P.taken || !P.since))) { afresh(); return; } want = true; calm(); claim('playback'); Object.assign(P, ear(true)); on.quiet?.(''); if (Date.now() - (P.off || P.cut || Infinity) > 60000) reload(); else cur.play()?.catch?.(() => {}); P.off = P.cut = 0; state(); on.pause(false); }
+  function resume() { if (!P) return; spent(); if (cur.error || (!P.going && (P.taken || !P.since))) { afresh(); return; } want = true; calm(); claim('playback'); Object.assign(P, ear(true)); on.quiet?.(''); if (Date.now() - (P.off || P.cut || Infinity) > 60000) reload(); else cur.play()?.catch?.(() => {}); P.off = P.cut = 0; state(); on.pause(false); }
   // Back: first to the verse that was chosen, then to the start of the chapter, then to the chapter before
   function step(d) { if (!P) return; const c = P.aim ? P.aim.t : clk(); if (d < 0 && P.from && c > P.from + 6) { hush1(true); seek(P.from); return; } if (d < 0 && c > 6) { seek(0); return; } const n = d > 0 ? following(P.ci) : App.nextCh(P.ci, d); if (n >= 0) begin(n); }
   const close = done => { if (done !== true) keep(true); want = false; calm(); clearTimeout(look); P = null; next = ''; fill(false); hush1(false); claim('auto'); on.quiet?.(''); for (const el of [cur, nxt]) try { el.pause(); el.loop = false; el.removeAttribute('src'); el.load(); } catch (e) {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) {} };
@@ -159,6 +159,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     if (!sleep?.until) return false; const left = (sleep.until - Date.now()) / 1000;
     if (left <= 0) { rest(); return true; } try { cur.volume = left < 20 ? Math.max(0.05, left / 20) : 1; } catch (e) {} return false;
   }
+  const spent = () => { if (sleep?.until && sleep.until <= Date.now()) sleep = null; };      // it ran out while the reading stood still: whoever presses play wants to hear it
   function rest() { sleep = null; pause(); try { cur.volume = 1; } catch (e) {} on.slept(); }
 
   // ---------- a dropped or stuck signal: the same spot is tried again, until it works ----------
@@ -167,7 +168,10 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     if (!P || !want || retry) return; tries++; fill(true); keep(true, Math.max(P.prev || 0, P.t || 0)); if (tries === 3) on.fail('wait'); const mine = P;
     retry = setTimeout(() => {
       retry = 0; if (P !== mine || !want) return;
-      if (tries > 7 && navigator.onLine !== false && next === P.k + following(P.ci) && nxt.readyState >= 3) { turn(true); return; }      // this one file won't open, but the next one is here
+      if (tries > 7 && navigator.onLine !== false && !halts()) {     // this one file won't open: the next one is fetched, and once it is here it takes over
+        const n = following(P.ci), key = P.k + n; if (next === key && nxt.readyState >= 3) { turn(true); return; }
+        if (open && next !== key && Date.now() >= nextBad) { next = key; nxt.pause(); nxt.preload = 'auto'; run(nxt, file(n, P.k)); nxt.load(); }
+      }
       reload();
     }, soon ? 0 : Math.min(1500 * tries, tries > 40 ? 60000 : 15000));
   }
@@ -178,10 +182,10 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
 
   function wire(el) {
     const at = (n, f) => el.addEventListener(n, () => { if (el === cur && P) f(); });
-    at('loadedmetadata', () => { if (P.aim) { P.aim.at = Date.now(); el.currentTime = P.aim.t + P.skew; landed(); } else if (P.t) jump(Math.min(P.t, Math.max(0, el.duration - 1))); clock(); });
+    at('loadedmetadata', () => { if (P.aim) { P.aim.at = Date.now(); el.currentTime = P.aim.t + P.skew; landed(); } else if (P.t) jump(Math.min(P.t, Math.max(0, (el.duration || 1e9) - 1))); clock(); });
     at('playing', () => { P.going = true; tries = 0; calm(); if (landed()) fill(false); card(); clock(); });
     for (const n of ['canplay', 'loadeddata']) at(n, landed);
-    at('play', () => { if (!want && !P.off) { want = true; P.taken = false; state(); on.pause(false); } });                                        // the phone goes on by itself after a call
+    at('play', () => { if (!want && !P.off) { spent(); want = true; P.taken = false; state(); on.pause(false); } });                                        // the phone goes on by itself after a call
     at('pause', () => { if (want && !el.ended && !el.error && !retry) { want = false; P.cut = Date.now(); keep(true); state(); on.pause(true); if (P.since && !P.heard) { P.taken = true; on.quiet?.('taken'); } } });       // a call, an alarm, or headphones pulled out
     at('seeked', () => { if (P.aim) landed(); else { P.own = false; if (!P.verse) hush1(false); } });
     at('waiting', () => { if (want) fill(true); });
