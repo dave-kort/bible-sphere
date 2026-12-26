@@ -58,9 +58,9 @@ async function once(url, onp, turn) {       // each turn waits longer, for a sig
 }
 async function load(url, onp) {
   for (let k = 1; ; k++) try { return await once(url, onp, k); } catch (e) {
-    if (e.final || k >= TRIES || navigator.onLine === false) throw e;
+    if (e.final || k >= (onp ? TRIES : 2) || navigator.onLine === false) throw e;       // once the site is open, a lost signal is told at once
     if (onp) lnum.textContent = 'One file is slow. Asking for it again…';
-    await new Promise(r => setTimeout(r, 500 * k));
+    await new Promise(r => setTimeout(r, onp ? 500 * k : 100));
   }
 }
 App.load = load;
@@ -69,7 +69,7 @@ App.load = load;
 load('opening.json').then(o => { $('#lverse').textContent = `“${o.text}”`; $('#lref').textContent = `${o.ref} · Berean Standard Bible`; }).catch(() => {});
 
 let data = null;
-try { data = await Promise.all([load('bsb.json', prog), load('xref.json', prog), load('quotes.json', prog), load('chron.json', prog), load('titles.json', prog), load('source.json')]); }
+try { data = await Promise.all([load('bsb.json', prog), load('xref.json', prog), load('quotes.json', prog), load('chron.json', prog), load('titles.json', prog), load('source.json', () => {})]); }
 catch (e) {
   console.error(e); fail('Part of the site didn’t arrive. Check your signal, then try again.');
   const b = document.createElement('button'); b.className = 'chip'; b.style.margin = '14px auto 0'; b.textContent = 'Try again'; b.onclick = () => location.reload(); lnum.after(b);
