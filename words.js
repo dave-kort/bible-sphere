@@ -66,7 +66,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
       const ws = B.v[v - bookFirst[vb[v]]]; W = { ws, p: B.p, g: B.p[ws[0]?.[3]] || '' };
       const q = $('#rTop .card q'), t = $('#rTop .wt'); q.innerHTML = spans(T[v], ws, false); if (t) t.innerHTML = spans(titleOf(chOf[v]), ws, true);
       q.closest('.card').classList.add('tap'); $('#rTop .card .w')?.setAttribute('tabindex', '0');
-      $('#wHint').textContent = `Tap a word to see the ${name()} behind it.`; $('#wLang').textContent = name();
+      $('#wHint').textContent = ws.length ? `Tap a word to see the ${name()} behind it.` : `Berean’s tables have no ${name()} for this verse, so there are no words to tap.`; $('#wLang').textContent = name();
       if (follow) { const k = ws.findIndex(w => w[2] === follow); if (k >= 0) open(k); }
       if (want?.[0] === v && ws[want[1]]) { at = -1; open(want[1]); }
       if (own) drawOwn();
@@ -76,6 +76,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
   // ----- every word of the verse in the order it was written
   async function drawOwn() {
     const box = $('#wOwn'), v = i; if (!box) return; if (!own || !W) { box.innerHTML = own && lost ? `<div class="empty">${needs()}</div>` : ''; return; }
+    if (!W.ws.length) { box.innerHTML = '<div class="empty">Nothing to show for this verse.</div>'; return; }
     box.innerHTML = '<div class="empty">Loading…</div>'; let st = []; try { st = (await literal(vb[v]))[v - bookFirst[vb[v]]] || []; } catch (e) {}
     if (App.sel !== v || !$('#wOwn') || !own) return;
     const ws = W.ws.map((w, k) => [w, k]).sort((a, b) => a[0][6] - b[0][6]);
