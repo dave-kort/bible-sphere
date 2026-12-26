@@ -98,9 +98,10 @@ const xt = new Uint16Array(xn), xs = new Uint8Array(xn), xv = new Uint16Array(xn
 xRaw.forEach((a, i) => { for (let k = 0, o = off[i]; k < a.length; k += 3, o++) { xt[o] = a[k]; xs[o] = a[k + 1]; xv[o] = a[k + 2]; } });
 const quoteOf = new Map(), quotedBy = new Map();
 for (const [nt, ot, sp] of QUOTES) { (quoteOf.get(nt) || quoteOf.set(nt, []).get(nt)).push([ot, sp]); (quotedBy.get(ot) || quotedBy.set(ot, []).get(ot)).push(nt); }
-const ref = i => `${BOOKS[vb[i]]} ${vc[i]}:${vv[i]}`;
+const one = b => b === 18 ? 'Psalm' : BOOKS[b];                                  // the book is Psalms, but it’s Psalm 23
+const ref = i => `${one(vb[i])} ${vc[i]}:${vv[i]}`;
 const refR = (i, s) => s ? `${ref(i)}–${vv[i] + s}` : ref(i);
-const chRef = ci => `${BOOKS[CH[ci].b]} ${CH[ci].c}`;
+const chRef = ci => `${one(CH[ci].b)} ${CH[ci].c}`;
 const verseIdx = (b, c, v) => { const ci = bookCh[b][Math.min(Math.max(c, 1), bookCh[b].length) - 1]; const C = CH[ci]; return C.s + Math.max(0, Math.min(v, C.n) - 1); };
 const titleOf = ci => CH[ci].b === 18 ? TITLES[CH[ci].c] || '' : '';   // the psalm's own title, part of the text
 const slug = i => `${BOOKS[vb[i]].toLowerCase().replace(/ /g, '-')}-${vc[i]}-${vv[i]}`;
@@ -1080,7 +1081,7 @@ let ribDown = false;
 const ribAt = e => { const r = rib.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.floor((e.clientX - r.left) / r.width * N))); };
 rib.addEventListener('pointermove', e => {
   const i = ribAt(e), r = rib.getBoundingClientRect();
-  ribtip.textContent = `${BOOKS[vb[i]]} ${vc[i]}`; ribtip.style.left = Math.max(50, Math.min(r.width - 50, e.clientX - r.left)) + 'px'; ribtip.style.opacity = 1; ribtip.style.color = bColor(vb[i]);
+  ribtip.textContent = chRef(chOf[i]); ribtip.style.left = Math.max(50, Math.min(r.width - 50, e.clientX - r.left)) + 'px'; ribtip.style.opacity = 1; ribtip.style.color = bColor(vb[i]);
   if (ribDown && !morph && flat) { const s = CH[chOf[i]].s; if (rib._s !== s) { rib._s = s; flyVerse(s, 2.2, 500); } VU.uPrev.value = vb[i]; }
   else if (ribDown && !morph) { const s = CH[chOf[i]].s; tween = null; cam.q.slerp(qToward(dirLL(LON[s], LAT[s], CR), QB), 0.35); cam.tDist = Math.min(cam.tDist, 2.0); VU.uPrev.value = vb[i]; }
 });
