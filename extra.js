@@ -22,8 +22,26 @@ let remote = null, saving = false, dirty = false, saveT = null, where = 'browser
 const readSet = new Set(S.read);
 App.readSet = readSet;
 const refreshSaved = () => App.setSaved(S.cons.flatMap(c => c.v));
+// Another window may have saved since this one looked, or this one slept a while. What was saved last is taken up first, so
+// neither writes over the other. A note being typed here stays, and a window of version 1 can't take the plans away.
+let typing = null;
+function take() {
+  let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (App.solo || !j || !(j.t > S.t)) return false;
+  if (typing != null) { j.notes ||= {}; if (S.notes[typing]) j.notes[typing] = S.notes[typing]; else delete j.notes[typing]; }
+  Object.assign(S, j, { plans: Array.isArray(j.plans) ? j.plans : S.plans }); readSet.clear(); for (const c of S.read) readSet.add(c);
+  applyPrefs(); refreshSaved(); refreshRead(); App.page.redraw(true); if (typing == null) rerenderCard(); return true;
+}
+let day = today();
+function back() {                                             // this window is put away or looked at again, or another one saved
+  if (document.hidden && typing != null) save();
+  const turned = day !== today(); if (turned) { day = today(); plans.dawn(); refreshRead(); }
+  if ((take() || turned) && /^(?:mine|settings|books)$/.test(App.sideName)) App.renderSide({ keepScroll: true });
+}
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('storage', e => { if (e.key === KEY) back(); });
+addEventListener('pagehide', () => { if (typing != null) save(); });
 function save() {
-  S.read = [...readSet]; S.t = Date.now(); refreshSaved();
+  typing = null; S.read = [...readSet]; S.t = Date.now(); refreshSaved();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   if (remote) { dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 1500); }
 }
@@ -123,7 +141,7 @@ let noteT;
 rBody.addEventListener('input', e => {
   const ta = e.target.closest('[data-note]'); if (!ta) return;
   const k = +ta.dataset.note, v = ta.value.trim();
-  if (v) S.notes[k] = ta.value; else delete S.notes[k];
+  if (v) S.notes[k] = ta.value; else delete S.notes[k]; typing = k;
   clearTimeout(noteT); noteT = setTimeout(() => { save(); App.page.redraw(); }, 600);
 });
 function showCon(c, fly = true) {

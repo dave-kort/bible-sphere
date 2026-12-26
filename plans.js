@@ -819,5 +819,5 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const f = e.target.closest('[data-form=fix]'); if (!f) return false;
     const lines = view.text.split(/\r\n|\r|\n/); lines[+f.dataset.line - 1] = f.elements.t.value; look(lines.join('\n'), view); again(); return true;
   }
-  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, open, linkOf, builtIn: Object.keys(PLANS), reset: () => { view = null; noPics(); peek = {}; from = null; } };
+  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, open, linkOf, builtIn: Object.keys(PLANS), dawn: () => { peek = {}; }, reset: () => { view = null; noPics(); peek = {}; from = null; } };
 }
