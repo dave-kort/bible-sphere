@@ -1751,7 +1751,8 @@ setTimeout(() => $('#hint').classList.remove('on'), 13000);
 if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to turn · Pinch to zoom · Tap any dot';
 
 function fromHash() {
-  const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
+  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) {}                 // a stray % is no reason to stop
+  h = h.replace(/[^\p{L}\d_-]+$/u, ''); if (!h) return false;                                                    // nor a full stop or bracket caught up in a link
   if (/^plan-/.test(h)) { App.emit('hash', h); cleanAddress(); return true; }
   if (/^c-/.test(h)) { App.emit('hash', h); history.replaceState({ own: 1 }, '', location.href); return true; }
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
