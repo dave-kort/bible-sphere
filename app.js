@@ -1135,11 +1135,11 @@ function runSearch() {
   if (res.length) setFocus({ key: 'search', set: res, label: `“${esc(bare)}” · <b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''}`, fly: false });
   else clearFocus('search');
   lastRes = res; lastQ = bare;
-  if (res.length >= 4) html += `<button class="ri path" data-path="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 17c3-8 6-8 9-3s6 5 9-3"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><circle cx="21" cy="11" r="1.6" fill="currentColor"/></svg>Ride the path of “${esc(lastQ)}” <small>· ${Math.min(12, res.length)} stops, Genesis to Revelation</small></button>`;
+  if (res.length >= 4 && !App.no3d) html += `<button class="ri path" data-path="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 17c3-8 6-8 9-3s6 5 9-3"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><circle cx="21" cy="11" r="1.6" fill="currentColor"/></svg>Ride the path of “${esc(lastQ)}” <small>· ${Math.min(12, res.length)} stops, Genesis to Revelation</small></button>`;
   if (res.length) {
-    html += `<div class="rhead"><span><b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''} ${res.length > 1 ? 'contain' : 'contains'}${mode === 'all' ? ' all of' : ''} “${esc(bare)}”</span><span>lit on the sphere</span></div>`;
+    html += `<div class="rhead"><span><b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''} ${res.length > 1 ? 'contain' : 'contains'}${mode === 'all' ? ' all of' : ''} “${esc(bare)}”</span>${App.no3d ? '' : '<span>lit on the sphere</span>'}</div>`;
     html += res.slice(0, 120).map(i => `<button class="ri" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${snip(T[i], hl)}</button>`).join('');
-    if (res.length > 120) html += `<div class="rmore">Showing the first 120 in canonical order. The ribbon below shows where all ${res.length.toLocaleString()} fall.</div>`;
+    if (res.length > 120) html += `<div class="rmore">Showing the first 120, in the order of the Bible.${page.covers() ? ' Add a word to narrow it down.' : ` The ribbon below shows where all ${res.length.toLocaleString()} fall.`}</div>`;
   } else if (!pr && !html) html += `<div class="rhead"><span>No verses match “${esc(q)}”. Try a word, a phrase in quotes, a person or a reference like Psalm 23.</span></div>`;
   results.innerHTML = html; results.classList.toggle('on', !!html); rIdx = -1;
 }
