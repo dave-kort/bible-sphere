@@ -805,15 +805,22 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     return false;
   }
   function input(e) { if (e.target.id === 'pText' && view) view.text = e.target.value; if (e.target.id === 'pName' && view) view.name = e.target.value; }
+  // a first day being typed or picked: the page around it follows, and the date box itself is left alone, so it keeps its place
+  const early = v => +v.slice(0, 4) < 1900;                     // "2" of a year still being typed
+  function around(t) {
+    const pg = render('', '', []), box = document.querySelector('#sBody'), d = document.createElement('div'); d.innerHTML = pg.html; const a = [...box.children], b = [...d.children];
+    if (a.length !== b.length || !a.includes(t)) { again(); return; } a.forEach((x, k) => { if (x !== t) x.replaceWith(b[k]); }); pg.after?.();
+  }
   function change(e) {
     const t = e.target, p = view?.k === 'gift' ? view.p : S.plans.find(q => q.id === view?.id);
     if (t.id === 'pFile' && t.files[0]) {
       opened(t.files); t.value = '';
     }
     if (!/^\d{4}-\d\d-\d\d$/.test(t.value || '')) { if (t.id === 'pRename' && p && t.value.trim()) { p.name = t.value.trim(); save(); again(); } return; }
-    if (t.id === 'pStart') { view.start = dayNum(t.value); view.touched = true; again(); }
-    if (t.id === 'pReady' && view?.k === 'ready') { view.p.start = t.value; again(); }
-    if (t.id === 'pMove' && p) { const w = work(p); begins(p, dayNum(t.value)); save(); again(); }
+    if (early(t.value)) return;
+    if (t.id === 'pStart') { view.start = dayNum(t.value); view.touched = true; around(t); }
+    if (t.id === 'pReady' && view?.k === 'ready') { view.p.start = t.value; around(t); }
+    if (t.id === 'pMove' && p) { const w = work(p); begins(p, dayNum(t.value)); save(); around(t); }
   }
   function submit(e) {
     const f = e.target.closest('[data-form=fix]'); if (!f) return false;
