@@ -107,8 +107,8 @@ export function initBackup(App, { S, readSet, save, today, uid, plans, redo }) {
     },
     change(e) {
       const f = e.target.id === 'bFile' && e.target.files[0]; if (!f) return;
-      if (f.size > 2e7) { toast('That file is too big to be a backup'); return; }
-      f.text().then(t => { got = readBackup(t, K); sure = false; if (!got) toast('That isn’t a Bible Sphere backup'); App.renderSide(); }, () => toast('That file couldn’t be opened'));
+      if (f.size > 2e7) { toast('That isn’t a whole Bible Sphere backup. Look for a file called “Bible Sphere backup” and a date.', 6000); return; }
+      f.text().then(t => { got = readBackup(t, K); sure = false; if (!got) toast('That isn’t a whole Bible Sphere backup. Look for a file called “Bible Sphere backup” and a date.', 6000); App.renderSide(); }, () => toast('That file couldn’t be opened. Save it on this device first, then choose it again.', 6000));
     }
   };
   // one quiet offer, after the first few check marks

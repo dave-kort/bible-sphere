@@ -803,7 +803,7 @@ async function setLayout(name) {
   if (morph) return;                                           // endMorph goes on to what was asked for meanwhile
   if (name === layout) { SP.pending = null; return; }
   if (SP.v > 0.001 || SP.to > 0) { SP.pending = name; setSpread(0); return; }
-  if (name === 'theme') { try { await loadThemes(); } catch (e) { toast('Could not load the themes'); if (want === name) showLay(morph ? morph.name : layout); return; } if (morph || want !== name) return; }
+  if (name === 'theme') { try { await loadThemes(); } catch (e) { toast('The themes couldn’t load. Check your connection and try again.', 5000); if (want === name) showLay(morph ? morph.name : layout); return; } if (morph || want !== name) return; }
   TO.set(LAY[name]); toAttr.needsUpdate = true;
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
   stopJourney();
@@ -1774,7 +1774,7 @@ App.ready = true;
 if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
 try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, changed: () => { vGeo.attributes.aColor.needsUpdate = true; } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
-try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
+try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some parts couldn’t load. Check your connection, then reload the page.', 9000); }
 try { initBeside(App); } catch (e) { console.error('two screens failed', e); }
 if (location.hash) fromHash();   // a shared link opens its verse at once
 if (App.no3d && sel < 0 && !SOLO) App.readNow();
