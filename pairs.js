@@ -37,10 +37,10 @@ export function initPairs(App, { page, words, select }) {
       <div class="pbar"><p>The BSB beside the ${tongues.join(' and ')}. Tap a word to see its partner.</p><label>Under each word <select id="pUnder"><option value="none">Nothing</option><option value="sound">How it sounds</option><option value="sense">Sound and sense</option></select></label><button class="chip" data-p="off">Back to reading</button></div>${B ? '' : '<p class="pwait" role="status">Opening the original words…</p>'}`.replace(`value="${under}"`, `value="${under}" selected`);
     for (let n = 1; n <= C.n; n++) {
       const v = C.s + n - 1, ws = B?.v[v - bookFirst[C.b]] || [], num = `<button class="n" data-n="${v}" aria-label="Verse ${n}">${n}</button>`;
-      h += `${heads.get(n) || ''}<div class="pv" data-v="${v}"><div class="pe">${n === 1 && title ? `<p class="ti">${english(title, ws, true, notes.get(0))}</p>` : ''}<p><span class="v" data-i="${v}">${num}${T[v] ? english(T[v], ws, false, notes.get(n)) : '<small class="omit">Not in the BSB, which follows the earliest manuscripts.</small>'}</span></p></div><div class="po">${ws.length ? tiles(ws, under === 'sense' && lines ? lines[v - bookFirst[C.b]] || [] : null, C.b) : ''}</div></div>`;
+      h += `${heads.get(n) || ''}<div class="pv" data-v="${v}"><div class="pe">${n === 1 && title ? `<p class="ti">${english(title, ws, true, notes.get(0))}</p>` : ''}<p><span class="v" data-i="${v}">${num}${T[v] ? english(T[v], ws, false, notes.get(n)) : '<small class="omit">Not in the BSB, which follows the earliest manuscripts.</small>'}</span></p></div><div class="po">${ws.length ? tiles(ws, under === 'sense' && lines ? lines[v - bookFirst[C.b]] || [] : null, C.b) : B && T[v] ? `<p class="wn">Berean’s tables have no ${tongues[0] || 'Hebrew'} for this verse.</p>` : ''}</div></div>`;
     }
     if (L?.f.length) h += `<p class="wn">Tap a small letter to read its footnote.</p>`;
-    return h + `<p class="wn">Original words, grammar and English: Berean Bible translation tables.${under === 'sense' ? ' Word for word line: STEPBible.' : ''}</p>`;
+    return h + `<p class="wn">Original words, grammar and English: Berean Bible translation tables.${under === 'sense' ? ` Word for word line: ${App.credit.stepBy}.` : ''}</p>`;
   }
   // the page has been drawn: bring what is missing, then draw again with the same line of the page kept in place
   async function drawn(ci) {

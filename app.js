@@ -16,7 +16,7 @@ const fail = msg => { lnum.textContent = msg; lnum.style.color = '#ff8a8a'; };
 addEventListener('error', e => { if (!$('#loader').classList.contains('done')) fail('Something went wrong: ' + (e.message || 'unknown error')); });
 
 const BOOKS = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
-const ALIAS = 'gen ge gn|ex exo exod|lev lv le|num nm nu nb|deut dt de deu|josh jos jsh|judg jdg jg jdgs|ru rut rth|1sam 1sa 1sm 1s|2sam 2sa 2sm 2s|1kgs 1ki 1kin 1k 1kings|2kgs 2ki 2kin 2k 2kings|1chr 1ch 1chron|2chr 2ch 2chron|ezr|neh ne|est esth|jb|ps psa psalm pss psm|pr prov prv pro|ecc eccl ec qoh eccles|song sos ss songofsongs canticles sng|isa is|jer je jr|lam la|ezek eze ezk|dan dn da|hos ho|joe jl|am amo|ob obad oba|jon jnh|mic mi|nah na|hab hb|zeph zep zp|hag hg|zech zec zc|mal ml|mt matt mat|mk mrk mar mr|lk luk lu|jn jhn joh jo|ac act|ro rom rm|1cor 1co|2cor 2co|gal ga|eph ephes|phil php pp|col co|1thess 1th 1thes|2thess 2th 2thes|1tim 1ti 1tm|2tim 2ti 2tm|tit ti|phlm phm philem|heb he|jas jm jam|1pet 1pe 1pt 1p|2pet 2pe 2pt 2p|1jn 1jo 1jhn 1joh|2jn 2jo 2jhn 2joh|3jn 3jo 3jhn 3joh|jud jde|rev re rv revelations apocalypse'.split('|');
+const ALIAS = 'gen ge gn|ex exo exod|lev lv le|num nm nu nb|deut dt de deu|josh jos jsh|judg jdg jg jdgs|ru rut rth|1sam 1sa 1sm 1s|2sam 2sa 2sm 2s|1kgs 1ki 1kin 1k 1kings|2kgs 2ki 2kin 2k 2kings|1chr 1ch 1chron|2chr 2ch 2chron|ezr|neh ne|est esth|jb|ps psa psalm pss psm|pr prov prv pro|ecc eccl ec qoh eccles|song sos ss songofsongs canticles sng|isa is|jer je jr|lam la|ezek eze ezk|dan dn da|hos ho|joe jl|am amo|ob obad oba|jon jnh|mic mi|nah na|hab hb|zeph zep zp|hag hg|zech zec zc|mal ml|mt matt mat|mk mrk mar mr|lk luk lu|jn jhn joh jo|ac act actsoftheapostles|ro rom rm|1cor 1co|2cor 2co|gal ga|eph ephes|phil php pp|col co|1thess 1th 1thes|2thess 2th 2thes|1tim 1ti 1tm|2tim 2ti 2tm|tit ti|phlm phm philem|heb he|jas jm jam|1pet 1pe 1pt 1p|2pet 2pe 2pt 2p|1jn 1jo 1jhn 1joh|2jn 2jo 2jhn 2joh|3jn 3jo 3jhn 3joh|jud jde|rev re rv revelations apocalypse revelationofjohn revelationofstjohn'.split('|');
 const GROUPS = [
   { n: 'Torah', a: 0, b: 4 }, { n: 'History', a: 5, b: 16 }, { n: 'Wisdom & Poetry', a: 17, b: 21 },
   { n: 'Major Prophets', a: 22, b: 26 }, { n: 'Minor Prophets', a: 27, b: 38 }, { n: 'Gospels', a: 39, b: 42 },
@@ -98,9 +98,10 @@ const xt = new Uint16Array(xn), xs = new Uint8Array(xn), xv = new Uint16Array(xn
 xRaw.forEach((a, i) => { for (let k = 0, o = off[i]; k < a.length; k += 3, o++) { xt[o] = a[k]; xs[o] = a[k + 1]; xv[o] = a[k + 2]; } });
 const quoteOf = new Map(), quotedBy = new Map();
 for (const [nt, ot, sp] of QUOTES) { (quoteOf.get(nt) || quoteOf.set(nt, []).get(nt)).push([ot, sp]); (quotedBy.get(ot) || quotedBy.set(ot, []).get(ot)).push(nt); }
-const ref = i => `${BOOKS[vb[i]]} ${vc[i]}:${vv[i]}`;
+const one = b => b === 18 ? 'Psalm' : BOOKS[b];                                  // the book is Psalms, but it’s Psalm 23
+const ref = i => `${one(vb[i])} ${vc[i]}:${vv[i]}`;
 const refR = (i, s) => s ? `${ref(i)}–${vv[i] + s}` : ref(i);
-const chRef = ci => `${BOOKS[CH[ci].b]} ${CH[ci].c}`;
+const chRef = ci => `${one(CH[ci].b)} ${CH[ci].c}`;
 const verseIdx = (b, c, v) => { const ci = bookCh[b][Math.min(Math.max(c, 1), bookCh[b].length) - 1]; const C = CH[ci]; return C.s + Math.max(0, Math.min(v, C.n) - 1); };
 const titleOf = ci => CH[ci].b === 18 ? TITLES[CH[ci].c] || '' : '';   // the psalm's own title, part of the text
 const slug = i => `${BOOKS[vb[i]].toLowerCase().replace(/ /g, '-')}-${vc[i]}-${vv[i]}`;
@@ -771,15 +772,16 @@ const cardEl = $('#card'), cBody = $('#cBody'); let cAll = false, cardAt = -1;
 function showCard(i, all) {
   cAll = !!all; cardAt = i; const n = off[i + 1] - off[i], q = quoteOf.get(i) || [], seen = new Set(), rows = [];
   const add = (v, sp, note) => { if (seen.has(v)) return; seen.add(v); rows.push(`<button class="xr" data-i="${v}"><span class="rf" style="color:${bColor(vb[v])}">${esc(refR(v, sp))}${note ? ` <small>${note}</small>` : ''}</span>${T[v] ? esc(T[v]) : 'Verse omitted in the BSB.'}</button>`); };
-  for (const [ot, sp] of q) add(ot, sp, 'quoted here');
+  for (const [ot, sp] of q) add(ot, sp, 'quoted or echoed here');
   Array.from({ length: n }, (_, k) => off[i] + k).sort((a, b) => xv[b] - xv[a]).forEach(o => add(xt[o], xs[o]));
   $('#cGrp').innerHTML = `<i style="--c:${bColor(vb[i])}"></i>${esc(GROUPS[groupOf[vb[i]]].n)}`; $('#cRef').textContent = ref(i);
-  const show = cAll ? rows : rows.slice(0, 8);
+  const show = cAll ? rows : rows.slice(0, 8), had = cBody.contains(document.activeElement);
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
     <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
-    <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Both ways</button><button data-way="in">Through</button><button data-way="out">Around</button></div>
+    <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Around and through</button><button data-way="out">Around</button><button data-way="in">Through</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
+  if (had) $('#cRef').focus({ preventScroll: true });
   wayLit(); if (!all) cBody.scrollTop = 0; cardEl.classList.add('on'); cardEl.inert = false; document.body.classList.add('card');
 }
 function hideCard() { if (cardAt < 0) return; cardAt = -1; cardEl.classList.remove('on'); cardEl.inert = true; document.body.classList.remove('card'); }
@@ -790,7 +792,7 @@ cardEl.addEventListener('click', e => {
   else if (d === 'all') showCard(cardAt, true);
   else if (d === 'close') { clearSel(); App.emit('userSelect'); }
   else if (d === 'listen') App.extra?.startListen(cardAt);
-  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); }
+  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); else setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); }
   else if (r) { App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
 });
 Object.assign(App, { hideCard, showCard, links: { in: inMesh, out: outMesh }, verseOn, look: LG, posOf: i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], pointOf: i => { V3.fromArray(P, i * 3).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H]; } });
@@ -803,7 +805,7 @@ async function setLayout(name) {
   if (morph) return;                                           // endMorph goes on to what was asked for meanwhile
   if (name === layout) { SP.pending = null; return; }
   if (SP.v > 0.001 || SP.to > 0) { SP.pending = name; setSpread(0); return; }
-  if (name === 'theme') { try { await loadThemes(); } catch (e) { toast('Could not load the themes'); if (want === name) showLay(morph ? morph.name : layout); return; } if (morph || want !== name) return; }
+  if (name === 'theme') { try { await loadThemes(); } catch (e) { toast('The themes couldn’t load. Check your connection and try again.', 5000); if (want === name) showLay(morph ? morph.name : layout); return; } if (morph || want !== name) return; }
   TO.set(LAY[name]); toAttr.needsUpdate = true;
   morph = { t0: performance.now(), dur: RM ? 1 : 2600, name };
   stopJourney();
@@ -877,7 +879,10 @@ showSpread();
 
 // ---------- reader ----------
 const rBody = $('#rBody');
-rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: Berean Standard Bible, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: OpenBible.info (CC BY). Hebrew, Greek and grammar: Berean Bible translation tables, public domain. Word meanings and dictionary: STEPBible.org (CC BY). Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: Theographic Bible Metadata (CC BY-SA). Quotations found by shared wording. Topics: The New Topical Text Book, 1897; headings after William Evans, sorted by us.</p>`;
+// who made what: STEPBible, OpenBible.info and Theographic ask for their name with a link, and the licence
+const out = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, by = (sa = '') => out(`https://creativecommons.org/licenses/by${sa ? '-sa' : ''}/4.0/`, `CC BY${sa} 4.0`);
+App.credit = { step: out('https://www.stepbible.org', 'STEPBible'), stepBy: `${out('https://www.stepbible.org', 'STEPBible.org')} (${by()})`, open: `${out('https://www.openbible.info/labs/cross-references/', 'OpenBible.info')} (${by()})`, theographic: `${out('https://github.com/robertrouse/theographic-bible-metadata', 'Theographic Bible Metadata')} (${by('-SA')})` };
+rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: ${out('https://berean.bible', 'Berean Standard Bible')}, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: ${App.credit.open}. Hebrew, Greek and grammar: Berean Bible translation tables, public domain. Word meanings and dictionary: ${App.credit.stepBy}, shortened by us. Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: ${App.credit.theographic}, with descriptions from Easton’s Bible Dictionary, 1897. Quotations found by shared wording. Topics: The New Topical Text Book, 1897; headings after William Evans, sorted by us.</p>`;
 let xAll = false;
 function openReader(on) {
   if (SOLO || (!on && App.no3d)) return;                       // with 3D off the page is home
@@ -889,7 +894,7 @@ function openReader(on) {
 }
 App.openReader = openReader;
 const cleanAddress = () => { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
-const closeBox = () => { const back = sel >= 0 && page.picked >= 0 && !journey && !path; openReader(false); if (!document.body.classList.contains('reading')) { cleanAddress(); if (back && !App.no3d && !SOLO) { showCard(sel); flyLinks(sel); } } };
+const closeBox = () => { const back = sel >= 0 && page.picked >= 0 && !journey && !path; openReader(false); if (!document.body.classList.contains('reading')) { cleanAddress(); if (back && !App.no3d && !SOLO) { showCard(sel); flyLinks(sel); if (document.activeElement === document.body) $('#cRef').focus({ preventScroll: true }); } } };
 const page = makePage(App, { select, renderTop, jump });
 // from the page: glide there when the sphere is in view, turn straight to it when the page covers it
 function jump(i, opt = {}) {
@@ -908,15 +913,15 @@ function renderTop() {
   const xr = [];
   for (let o = off[i]; o < off[i + 1]; o++) xr.push(`<button class="xr" data-i="${xt[o]}"><span class="rf" style="color:${bColor(vb[xt[o]])}">${esc(refR(xt[o], xs[o]))}</span>${esc(clip(T[xt[o]] || '', 120))}</button>`);
   let qb = '';
-  if (quoteOf.has(i)) qb += `<div class="qbox"><div class="k">Quotes the Old Testament</div>${quoteOf.get(i).map(([ot, sp]) => `<button data-i="${ot}"><b>${esc(refR(ot, sp))}</b>${esc(clip(T[ot], 170))}</button>`).join('')}</div>`;
-  if (quotedBy.has(i)) qb += `<div class="qbox"><div class="k">Quoted in the New Testament</div>${quotedBy.get(i).map(nt => `<button data-i="${nt}"><b>${esc(ref(nt))}</b>${esc(clip(T[nt], 170))}</button>`).join('')}</div>`;
+  if (quoteOf.has(i)) qb += `<div class="qbox"><div class="k">Quotes or echoes the Old Testament</div>${quoteOf.get(i).map(([ot, sp]) => `<button data-i="${ot}"><b>${esc(refR(ot, sp))}</b>${esc(clip(T[ot], 170))}</button>`).join('')}</div>`;
+  if (quotedBy.has(i)) qb += `<div class="qbox"><div class="k">Quoted or echoed in the New Testament</div>${quotedBy.get(i).map(nt => `<button data-i="${nt}"><b>${esc(ref(nt))}</b>${esc(clip(T[nt], 170))}</button>`).join('')}</div>`;
   $('#rTop').innerHTML = `<div class="card" style="--c:${gcol}">${words.verse(i)}
     <div class="meta"><span>${esc(ref(i))} · BSB</span><span class="acts">${App.cardActions ? App.cardActions(i) : ''}<button class="chip" data-act="copy">Copy</button></span></div>
     <div id="rCardX">${App.cardExtra ? App.cardExtra(i) : ''}</div></div>
     ${words.section()}
     ${App.tagsHtml ? App.tagsHtml(i) : ''}${App.topicsHtml ? App.topicsHtml(i) : ''}
     ${qb}
-    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>${page.covers() ? 'tap one to open it' : 'tap one to ride its beam'}</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
+    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>${page.covers() ? 'tap one to open it' : 'tap one to go there'}</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
   words.fill(i); words.moved();
 }
 // the Hebrew and Greek behind the words
@@ -927,7 +932,7 @@ $('#reader').addEventListener('click', async e => {
   if (act) {
     const a = act.dataset.act;
     if (a === 'xall') { xAll = true; renderTop(); return; }
-    if (a === 'copy') { try { await navigator.clipboard.writeText(`“${T[sel]}” — ${ref(sel)} (BSB)`); toast('Copied ' + ref(sel)); } catch (err) { toast('Copy is blocked here'); } return; }
+    if (a === 'copy') { App.copyVerse(sel); return; }
     App.emit('action', { a, el: act, i: sel, e }); return;
   }
   const tg = e.target.closest('[data-person],[data-place]');
@@ -944,6 +949,10 @@ $('#rMenu').onclick = () => openSide('mine');
 let toastT;
 function toast(m, ms = 2200) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 App.toast = toast;
+App.copyVerse = async i => {
+  if (!T[i]) { toast(`${ref(i)} is not in the BSB, so there are no words to copy`, 3500); return; }
+  try { await navigator.clipboard.writeText(`“${T[i]}” ${ref(i)} (BSB)`); toast('Copied ' + ref(i)); } catch (e) { toast('Copy is blocked here'); }
+};
 
 // ---------- reading on the sphere ----------
 // follow along: as you scroll a chapter, the verse at your reading line lights up on the sphere and the view drifts to it
@@ -982,28 +991,40 @@ rBody.addEventListener('scroll', () => {
 
 // ---------- side panel ----------
 let sideName = null, bookView = -1, sideTab = {};
-const sBody = $('#sBody'), sTabs = $('#sTabs');
+const sBody = $('#sBody'), sTabs = $('#sTabs'), sideEl = $('#side'); let sideFrom = null;
 const SIDES = App.SIDES = {};
 function openSide(name, opts) {
   if (name === sideName && !opts) { closeSide(); return; }
-  sideName = name; document.body.classList.add('side');
+  if (!sideEl.contains(document.activeElement)) sideFrom = document.activeElement;
+  sideName = name; document.body.classList.add('side'); sideEl.inert = false;
   sideLit();
   if (opts?.tab) sideTab[name] = opts.tab;
   renderSide(opts);
+  setTimeout(() => { if (sideName && !sideEl.contains(document.activeElement)) $('#sTitle').focus({ preventScroll: true }); }, 60);   // the keyboard and VoiceOver go along into the panel
   if (page.covers()) openReader(false);
 }
 const sideLit = () => { document.querySelectorAll('[data-side]').forEach(b => { const on = b.dataset.side === sideName; b.classList.toggle('hot', on); b.setAttribute('aria-expanded', on); }); $('#rMenu').setAttribute('aria-expanded', !!sideName); };
-function closeSide() { sideName = null; document.body.classList.remove('side'); sideLit(); VU.uPrev.value = -1; App.emit('sideClosed'); }
+function closeSide() {
+  // back to the button that opened it, if the keyboard or VoiceOver was in the panel
+  const back = sideName && sideEl.contains(document.activeElement) && [sideFrom, $(`#dock [data-side=${sideName}]`)].find(e => e?.isConnected && e !== qIn && !e.closest('[inert]') && e !== document.body);
+  sideName = null; document.body.classList.remove('side'); sideEl.inert = true; if (back) back.focus({ preventScroll: true, focusVisible: !byFinger });
+  sideLit(); VU.uPrev.value = -1; App.emit('sideClosed');
+}
+let byFinger = false; for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { byFinger = e.pointerType === 'touch'; }, true);     // after a tap no ring is drawn around the button
 function renderSide(opts) {
   const S = SIDES[sideName]; if (!S) return;
-  const r = S.render(opts || {}, sideTab[sideName]);
+  const r = S.render(opts || {}, sideTab[sideName]), a = document.activeElement, was = a !== sideEl && sideEl.contains(a) && sameAs(a);
   $('#sGrp').innerHTML = r.grp || ''; $('#sTitle').textContent = r.title || '';
   $('#sBack').style.display = r.back ? '' : 'none'; $('#sBack').onclick = r.back || null;
-  sTabs.innerHTML = (r.tabs || []).map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === (sideTab[sideName] || r.tabs[0][0])}">${esc(l)}</button>`).join('');
-  sTabs.style.display = r.tabs ? '' : 'none';
+  sTabs.innerHTML = (r.tabs || []).map(([k, l]) => `<button role="tab" data-tab="${k}" aria-controls="sBody" aria-selected="${k === (sideTab[sideName] || r.tabs[0][0])}">${esc(l)}</button>`).join('');
+  sTabs.style.display = r.tabs ? '' : 'none'; if (r.tabs) sBody.setAttribute('role', 'tabpanel'); else sBody.removeAttribute('role');
   sBody.innerHTML = r.html; sBody.scrollTop = opts?.keepScroll ? sBody.scrollTop : 0;
   r.after && r.after(sBody);
+  // the panel was drawn anew: whoever is on the keyboard stays on the same button, or goes to the panel's name
+  if (was && (!sideEl.contains(document.activeElement) || (a.id === 'sBack' && !r.back))) ([...sideEl.querySelectorAll('button,input,select,textarea,summary')].find(e => sameAs(e) === was && e.id !== 'sBack') || $('#sTitle')).focus({ preventScroll: true });
 }
+const sameAs = e => e.tagName + [...e.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => x.name + '=' + x.value).join();
+sTabs.addEventListener('keydown', e => { const d = { ArrowRight: 'nextElementSibling', ArrowLeft: 'previousElementSibling' }[e.key], t = d && e.target[d]; if (t) { e.preventDefault(); t.focus(); t.click(); } });
 sTabs.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t) return; sideTab[sideName] = t.dataset.tab; renderSide({}); });
 sBody.addEventListener('click', e => SIDES[sideName]?.click?.(e));
 sBody.addEventListener('input', e => SIDES[sideName]?.input?.(e));
@@ -1039,6 +1060,7 @@ $('#sGrp').className = 'grp';
 // ---------- legend ----------
 const legend = $('#legend');
 legend.innerHTML = GROUPS.map((gr, k) => `<button class="lg" data-g="${k}" aria-pressed="false" style="--c:${gr.c}" title="Show only ${esc(gr.n)}"><i></i>${esc(gr.n)}</button>`).join('');
+legend.addEventListener('wheel', e => { if (!e.deltaX && legend.scrollWidth > legend.clientWidth) { e.preventDefault(); legend.scrollLeft += e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY; } }, { passive: false });   // a mouse wheel runs along the parts that don't fit
 legend.addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const k = +b.dataset.g, solo = mask.every((m, j) => (j === k) === !!m);
@@ -1077,7 +1099,7 @@ let ribDown = false;
 const ribAt = e => { const r = rib.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.floor((e.clientX - r.left) / r.width * N))); };
 rib.addEventListener('pointermove', e => {
   const i = ribAt(e), r = rib.getBoundingClientRect();
-  ribtip.textContent = `${BOOKS[vb[i]]} ${vc[i]}`; ribtip.style.left = Math.max(50, Math.min(r.width - 50, e.clientX - r.left)) + 'px'; ribtip.style.opacity = 1; ribtip.style.color = bColor(vb[i]);
+  ribtip.textContent = chRef(chOf[i]); ribtip.style.left = Math.max(50, Math.min(r.width - 50, e.clientX - r.left)) + 'px'; ribtip.style.opacity = 1; ribtip.style.color = bColor(vb[i]);
   if (ribDown && !morph && flat) { const s = CH[chOf[i]].s; if (rib._s !== s) { rib._s = s; flyVerse(s, 2.2, 500); } VU.uPrev.value = vb[i]; }
   else if (ribDown && !morph) { const s = CH[chOf[i]].s; tween = null; cam.q.slerp(qToward(dirLL(LON[s], LAT[s], CR), QB), 0.35); cam.tDist = Math.min(cam.tDist, 2.0); VU.uPrev.value = vb[i]; }
 });
@@ -1105,13 +1127,14 @@ function runSearch() {
   let html = '';
   for (const p of found.slice(0, 8)) {
     if (p.none) { html += `<div class="rhead"><span>${esc(p.none)}.</span></div>`; continue; }
-    html += `<button class="ri go" data-i="${verseIdx(p.b, p.c, p.v)}"${p.end ? ` data-e="${verseIdx(p.end.b, p.end.c, p.end.v)}" data-l="${esc(p.label)}"` : ''}><span>Go to</span>${esc(p.label)}${p.note ? ` <small>· ${esc(p.note)}</small>` : ''}</button>`;
+    html += `<button class="ri go" data-i="${verseIdx(p.b, p.c, p.v)}"${p.chapterOnly ? ' data-ch="1"' : ''}${p.end ? ` data-e="${verseIdx(p.end.b, p.end.c, p.end.v)}" data-l="${esc(p.label)}"` : ''}><span>Go to</span>${esc(p.label)}${p.note ? ` <small>· ${esc(p.note)}</small>` : ''}</button>`;
   }
   if (App.searchExtra) html += App.searchExtra(q);
   if (App.topicSearch) html += App.topicSearch(q);
-  const phrase = /^".+"$/.test(q);
-  const terms = phrase ? [q.slice(1, -1)] : q.split(/\s+/).filter(Boolean);
-  const pats = terms.map(w => escRx(w).replace(/'/g, "['’]"));
+  // an iPhone types curly quotes, and a sentence often ends in a mark the verse has elsewhere
+  const phrase = /^["“”„«].+["“”»]$/.test(q), bare = q.replace(/^['‘]([^]*)['’]$/, '$1').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}’']+$/gu, '') || q;
+  const terms = phrase ? [bare] : bare.split(/\s+/).map(w => w.replace(/[,;:!?“”"]+$|^[“”"]+/g, '')).filter(Boolean);
+  const pats = terms.map(w => escRx(w).replace(/['‘’]/g, "['’]").replace(/(\\?-|[‐‑])/g, '[-\\s]'));
   let res = [], mode = 'phrase', hl = null;
   if (q.length >= 2 && !(pr && /\d/.test(q))) {
     const ph = new RegExp('\\b' + pats.join('[\\s,;:—–-]+'), 'i');
@@ -1123,16 +1146,17 @@ function runSearch() {
       hl = new RegExp('\\b(' + pats.join('|') + ')', 'gi');
     }
   }
-  if (res.length) setFocus({ key: 'search', set: res, label: `“${esc(q.replace(/"/g, ''))}” · <b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''}`, fly: false });
+  if (res.length) setFocus({ key: 'search', set: res, label: `“${esc(bare)}” · <b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''}`, fly: false });
   else clearFocus('search');
-  lastRes = res; lastQ = q.replace(/"/g, '');
-  if (res.length >= 4) html += `<button class="ri path" data-path="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 17c3-8 6-8 9-3s6 5 9-3"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><circle cx="21" cy="11" r="1.6" fill="currentColor"/></svg>Ride the path of “${esc(lastQ)}” <small>· ${Math.min(12, res.length)} stops, Genesis to Revelation</small></button>`;
+  lastRes = res; lastQ = bare;
+  if (res.length >= 4 && !App.no3d) html += `<button class="ri path" data-path="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 17c3-8 6-8 9-3s6 5 9-3"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><circle cx="21" cy="11" r="1.6" fill="currentColor"/></svg>Ride the path of “${esc(lastQ)}” <small>· ${Math.min(12, res.length)} stops, Genesis to Revelation</small></button>`;
   if (res.length) {
-    html += `<div class="rhead"><span><b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''} ${mode === 'all' ? 'contain all of' : res.length > 1 ? 'contain' : 'contains'} “${esc(q.replace(/"/g, ''))}”</span><span>lit on the sphere</span></div>`;
+    html += `<div class="rhead"><span><b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''} ${res.length > 1 ? 'contain' : 'contains'}${mode === 'all' ? ' all of' : ''} “${esc(bare)}”</span>${App.no3d ? '' : '<span>lit on the sphere</span>'}</div>`;
     html += res.slice(0, 120).map(i => `<button class="ri" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${snip(T[i], hl)}</button>`).join('');
-    if (res.length > 120) html += `<div class="rmore">Showing the first 120 in canonical order. The ribbon below shows where all ${res.length.toLocaleString()} fall.</div>`;
+    if (res.length > 120) html += `<div class="rmore">Showing the first 120, in the order of the Bible.${page.covers() ? ' Add a word to narrow it down.' : ` The ribbon below shows where all ${res.length.toLocaleString()} fall.`}</div>`;
   } else if (!pr && !html) html += `<div class="rhead"><span>No verses match “${esc(q)}”. Try a word, a phrase in quotes, a person or a reference like Psalm 23.</span></div>`;
-  results.innerHTML = html; results.classList.toggle('on', !!html); rIdx = -1;
+  results.innerHTML = html; results.classList.toggle('on', !!html); rIdx = -1; qIn.removeAttribute('aria-activedescendant');
+  results.querySelectorAll('.ri').forEach((el, k) => { el.id = 'ri' + k; el.setAttribute('role', 'option'); el.setAttribute('aria-selected', false); });
 }
 function snip(s, hl) {
   hl.lastIndex = 0; const m = hl.exec(s); let a = 0, b = s.length;
@@ -1141,11 +1165,12 @@ function snip(s, hl) {
   while ((mm = hl.exec(part))) { out += esc(part.slice(last, mm.index)) + '<mark>' + esc(mm[0]) + '</mark>'; last = mm.index + mm[0].length; if (!mm[0].length) hl.lastIndex++; }
   return (a > 0 ? '…' : '') + out + esc(part.slice(last)) + (b < s.length ? '…' : '');
 }
+new window.MutationObserver(() => qIn.setAttribute('aria-expanded', results.classList.contains('on'))).observe(results, { attributes: true, attributeFilter: ['class'] });
 qIn.addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(runSearch, 160); });
 qIn.addEventListener('focus', () => { if (results.innerHTML) results.classList.add('on'); });
 qIn.addEventListener('keydown', e => {
   const items = [...results.querySelectorAll('.ri')];
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rIdx = Math.max(0, Math.min(items.length - 1, rIdx + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((el, k) => el.classList.toggle('on', k === rIdx)); items[rIdx]?.scrollIntoView({ block: 'nearest' }); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rIdx = Math.max(0, Math.min(items.length - 1, rIdx + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((el, k) => { el.classList.toggle('on', k === rIdx); el.setAttribute('aria-selected', k === rIdx); }); if (items[rIdx]) qIn.setAttribute('aria-activedescendant', items[rIdx].id); items[rIdx]?.scrollIntoView({ block: 'nearest' }); }
   if (e.key === 'Enter') { clearTimeout(sT); runSearch(); const it = [...results.querySelectorAll('.ri')][Math.max(0, rIdx)]; if (it) pick(it); }
   if (e.key === 'Escape') { if (qIn.value) { qIn.value = ''; runSearch(); } else qIn.blur(); }
 });
@@ -1156,7 +1181,7 @@ function pick(it) {
   if (it.dataset.person) { App.emit('openPerson', +it.dataset.person); return; }
   if (it.dataset.place) { App.emit('openPlace', +it.dataset.place); return; }
   if (it.dataset.topic) { App.emit('openTopic', +it.dataset.topic); return; }
-  App.emit('userSelect'); select(+it.dataset.i, { card: true, pick: !/^\D+ \d+$/.test(it.querySelector('.rf')?.textContent || it.textContent.replace(/^Go to/, '').trim()) });
+  App.emit('userSelect'); select(+it.dataset.i, { card: true, pick: !it.dataset.ch });       // a whole chapter opens at its top, with no verse marked
   if (it.dataset.e) { const a = +it.dataset.i, z = Math.min(+it.dataset.e, a + 400); setFocus({ key: 'range', set: Array.from({ length: z - a + 1 }, (_, k) => a + k), label: `<b>${esc(it.dataset.l)}</b>`, fly: false }); }
 }
 results.addEventListener('click', e => { const it = e.target.closest('.ri'); if (it) pick(it); });
@@ -1239,11 +1264,11 @@ function bookTick() {
 }
 const tip = $('#tip');
 const ME = new THREE.Matrix4();
-function pickAt(x, y, radius) {
+function pickAt(x, y, radius, reach = 1) {                  // up close a dot is wider than the radius asked for: then all of it counts
   if (morph) return -1;
   ME.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = ME.elements;
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-  let best = -1, bd = radius * radius;
+  let best = -1, bd = Infinity;
   const foc = VU.uFocus.value > 0.5;
   for (let i = 0; i < N; i++) {
     const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
@@ -1254,7 +1279,7 @@ function pickAt(x, y, radius) {
     const d = (sx - x) ** 2 + (sy - y) ** 2;
     if (d < bd) { bd = d; best = i; }
   }
-  return best;
+  return best >= 0 && bd < Math.max(radius, beadR(best) * reach) ** 2 ? best : -1;
 }
 App.centerVerse = () => pickAt(W / 2 + VO.x * -1, H / 2 - VO.y, Math.max(W, H));
 const pickR = () => Math.max(9, Math.min(40, 0.018 * VU.uScale.value / DPR / Math.max(0.05, cam.dist - 1) * 0.55));
@@ -1325,7 +1350,7 @@ cv.addEventListener('dblclick', e => { if (ride || performance.now() - (App._dbl
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('pointerleave', () => { hoverEvt = null; hover = -1; tip.style.opacity = 0; cv.classList.remove('pt'); });
 // press and hold to see a verse: on trial, all in hold.js
-if (!App.no3d) import('./hold.js').then(m => m.init(App, { cv, pick: (x, y, touch) => pickAt(x, y, Math.max(pickR(), touch ? 56 : 32)), busy: () => !!(morph || tween || ride || journey || path || SP.moving), noTap: () => { if (drag) drag.moved = 99; lastTap = null; } })).catch(e => console.error('press and hold failed', e));
+if (!App.no3d) import('./hold.js').then(m => m.init(App, { cv, pick: (x, y, touch) => pickAt(x, y, Math.max(pickR(), touch ? 56 : 32), 1.6), busy: () => !!(morph || tween || ride || journey || path || SP.moving), noTap: () => { if (drag) drag.moved = 99; lastTap = null; fingerTag(null); } })).catch(e => console.error('press and hold failed', e));
 // A pinch on a laptop's touchpad arrives as a wheel event marked with Ctrl, though no key is down. Its deltaY is 100 times the
 // logarithm of how far the fingers moved apart, so dividing by 100 follows the fingers as closely as a pinch on a phone does.
 let ctrlDown = false;
@@ -1362,6 +1387,7 @@ function step(d) {
   App.emit('userSelect'); select(i, { open: on, card: !on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
 }
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && e.target.closest?.('#side :is(input,textarea,select)')) { $('#sTitle').focus({ preventScroll: true }); return; }     // out of the box first; the next Esc closes the panel
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
@@ -1369,8 +1395,8 @@ addEventListener('keydown', e => {
   else if (k === 'Backspace' && trail.length) { e.preventDefault(); App.back(); }
   else if (k === 'Escape' && path) stopPath();
   else if (k === 'Escape') { if (App.speaking) App.emit('stopListen'); else if (journey) stopJourney(); else if (focus) clearFocus(); else if (document.body.classList.contains('reading')) closeBox(); else if (sideName) closeSide(); else if (sel >= 0) clearSel(); }
-  else if ((k === 'ArrowRight' || k === 'ArrowDown') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(1); }
-  else if ((k === 'ArrowLeft' || k === 'ArrowUp') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(-1); }
+  else if ((k === 'ArrowRight' || k === 'ArrowDown') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet,#side')) { e.preventDefault(); step(1); }
+  else if ((k === 'ArrowLeft' || k === 'ArrowUp') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet,#side')) { e.preventDefault(); step(-1); }
   else if (k === ']' && sel >= 0) $('#rNext').click();
   else if (k === '[' && sel >= 0) $('#rPrev').click();
   else if (k === 'r') randomVerse();
@@ -1513,7 +1539,7 @@ function placeWords(now, near, free, proj, op, pc) {
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList; LG.uNum.value = 0;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };
@@ -1751,10 +1777,11 @@ setTimeout(() => $('#hint').classList.remove('on'), 13000);
 if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to turn · Pinch to zoom · Tap any dot';
 
 function fromHash() {
-  const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
+  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) {}                 // a stray % is no reason to stop
+  h = h.replace(/[^\p{L}\d_-]+$/u, ''); if (!h) return false;                                                    // nor a full stop or bracket caught up in a link
   if (/^plan-/.test(h)) { App.emit('hash', h); cleanAddress(); return true; }
   if (/^c-/.test(h)) { App.emit('hash', h); history.replaceState({ own: 1 }, '', location.href); return true; }
-  const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
+  const m = h.toLowerCase().replace(/^psalm-/, 'psalms-').match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
   select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, link: true, card: !history.state?.own || !!history.state.card, pick: !!m[3] && +m[3] > 1 });
@@ -1773,7 +1800,7 @@ App.ready = true;
 if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
 try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, changed: () => { vGeo.attributes.aColor.needsUpdate = true; } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
-try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some extras could not load'); }
+try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some parts couldn’t load. Check your connection, then reload the page.', 9000); }
 try { initBeside(App); } catch (e) { console.error('two screens failed', e); }
 if (location.hash) fromHash();   // a shared link opens its verse at once
 if (App.no3d && sel < 0 && !SOLO) App.readNow();

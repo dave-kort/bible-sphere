@@ -566,7 +566,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const st = state(p), { w, have, idx, open, n } = st, home = Math.max(0, Math.min(open, Math.max(idx, 0), n - 1)), k = Math.max(0, Math.min(n - 1, peek[p.id] ?? home)), d = w.days[k], unit = p.unit === 'week' ? 'Week' : 'Day';
     const todo = d.it.some(x => !have.has(x.key)), late = open < idx, isToday = p.unit === 'week' ? k === idx : w.at[k] === now();
     const when = isToday ? (p.unit === 'week' ? 'this week' : 'today') : fmt(w.at[k]);
-    const status = st.over ? 'All read' : idx < 0 ? `Starts ${fmt(w.at[0])}` : open > idx ? 'Up to date' : '';
+    const status = st.over ? (st.done < w.total ? 'Finished' : 'All read') : idx < 0 ? `Starts ${fmt(w.at[0])}` : open > idx ? 'Up to date' : '';
     return `<div class="today" data-plan-card="${p.id}">
       <div class="plh"><button class="pn" data-act="plan" data-p="${p.id}">${esc(nameOf(p))} <i>›</i></button><small>${status}</small></div>
       <div class="pd"><button class="ib" data-act="peek" data-p="${p.id}" data-by="-1" aria-label="The day before"${k ? '' : ' disabled'}>‹</button><span><b>${unit} ${k + 1} of ${n}</b><small>${esc(when)}</small></span><button class="ib" data-act="peek" data-p="${p.id}" data-by="1" aria-label="The next day"${k < n - 1 ? '' : ' disabled'}>›</button></div>
@@ -617,7 +617,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     ['From a PDF, Word file or spreadsheet', `<ol><li>Save the file on this device.</li><li>Tap <b>Open a file or photos</b> and choose it.</li><li>Look over what was read, and fix any line it asks about.</li></ol><p>It opens PDF, Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods), CSV and text files. For anything else, copy the list and paste it.</p>`],
     ['From a website, an email or a plan’s link', '<p>Copy the list, or the link someone shared from Bible Sphere, and paste it in the box.</p>'],
     ['What the list can look like', `<p>One reading to a line works best. Any of these is fine:</p><p class="eg">Jan 1: Genesis 1-3; Matthew 1<br>Week 2, Monday: Luke 5:27-39<br>Day 12 Psalms 23, 24<br>1 John 2</p><p>A week’s heading, like “January 10-16”, can stand above its readings. Memory verses are kept with their week: “Memory verse: John 3:16”.</p>`],
-    ['More than one plan', '<p>There’s no limit. Each one keeps its own dates and check marks, and a chapter you read counts in every plan that has it today.</p>'],
+    ['More than one plan', '<p>There’s no limit. Each one keeps its own dates and check marks, and a chapter you read counts in every plan that has it.</p>'],
   ];
   function ownPage(page) {
     const n = pics.length, q = pics[pic];
@@ -805,19 +805,26 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     return false;
   }
   function input(e) { if (e.target.id === 'pText' && view) view.text = e.target.value; if (e.target.id === 'pName' && view) view.name = e.target.value; }
+  // a first day being typed or picked: the page around it follows, and the date box itself is left alone, so it keeps its place
+  const early = v => +v.slice(0, 4) < 1900;                     // "2" of a year still being typed
+  function around(t) {
+    const pg = render('', '', []), box = document.querySelector('#sBody'), d = document.createElement('div'); d.innerHTML = pg.html; const a = [...box.children], b = [...d.children];
+    if (a.length !== b.length || !a.includes(t)) { again(); return; } a.forEach((x, k) => { if (x !== t) x.replaceWith(b[k]); }); pg.after?.();
+  }
   function change(e) {
     const t = e.target, p = view?.k === 'gift' ? view.p : S.plans.find(q => q.id === view?.id);
     if (t.id === 'pFile' && t.files[0]) {
       opened(t.files); t.value = '';
     }
     if (!/^\d{4}-\d\d-\d\d$/.test(t.value || '')) { if (t.id === 'pRename' && p && t.value.trim()) { p.name = t.value.trim(); save(); again(); } return; }
-    if (t.id === 'pStart') { view.start = dayNum(t.value); view.touched = true; again(); }
-    if (t.id === 'pReady' && view?.k === 'ready') { view.p.start = t.value; again(); }
-    if (t.id === 'pMove' && p) { const w = work(p); begins(p, dayNum(t.value)); save(); again(); }
+    if (early(t.value)) return;
+    if (t.id === 'pStart') { view.start = dayNum(t.value); view.touched = true; around(t); }
+    if (t.id === 'pReady' && view?.k === 'ready') { view.p.start = t.value; around(t); }
+    if (t.id === 'pMove' && p) { const w = work(p); begins(p, dayNum(t.value)); save(); around(t); }
   }
   function submit(e) {
     const f = e.target.closest('[data-form=fix]'); if (!f) return false;
     const lines = view.text.split(/\r\n|\r|\n/); lines[+f.dataset.line - 1] = f.elements.t.value; look(lines.join('\n'), view); again(); return true;
   }
-  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, open, linkOf, builtIn: Object.keys(PLANS), reset: () => { view = null; noPics(); peek = {}; from = null; } };
+  return { render, click, input, change, submit, isRead, mark, adopt, state, work, reader: P, tick, moveTo, foot, open, linkOf, builtIn: Object.keys(PLANS), dawn: () => { peek = {}; }, reset: () => { view = null; noPics(); peek = {}; from = null; } };
 }

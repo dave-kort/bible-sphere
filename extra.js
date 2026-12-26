@@ -15,16 +15,34 @@ const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UT
 const dayKey = n => new Date(n * 864e5).toISOString().slice(0, 10);
 
 // =============== storage: this browser, plus the viewer's private account space when available ===============
-const KEY = 'bsb-sphere-v2';
+const KEY = 'bsb-sphere-v2', UNKEPT = 'Not saved: this device is full, or your browser is set to keep nothing. Save a backup before you close it.';
 let S = { read: [], days: [], plan: null, cons: [], notes: {}, prefs: {}, rc: {}, t: 0 };
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j) S = { ...S, ...j }; } catch (e) {}
 let remote = null, saving = false, dirty = false, saveT = null, where = 'browser';
 const readSet = new Set(S.read);
 App.readSet = readSet;
 const refreshSaved = () => App.setSaved(S.cons.flatMap(c => c.v));
+// Another window may have saved since this one looked, or this one slept a while. What was saved last is taken up first, so
+// neither writes over the other. A note being typed here stays, and a window of version 1 can't take the plans away.
+let typing = null, unkept = false;                             // unkept: the device is full, or the browser is set to keep nothing
+function take() {
+  let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (App.solo || !j || !(j.t > S.t)) return false;
+  if (typing != null) { j.notes ||= {}; if (S.notes[typing]) j.notes[typing] = S.notes[typing]; else delete j.notes[typing]; }
+  Object.assign(S, j, { plans: Array.isArray(j.plans) ? j.plans : S.plans }); readSet.clear(); for (const c of S.read) readSet.add(c);
+  applyPrefs(); refreshSaved(); refreshRead(); App.page.redraw(true); if (typing == null) rerenderCard(); return true;
+}
+let day = today();
+function back() {                                             // this window is put away or looked at again, or another one saved
+  if (document.hidden && typing != null) save();
+  const turned = day !== today(); if (turned) { day = today(); plans.dawn(); refreshRead(); }
+  if ((take() || turned) && /^(?:mine|settings|books)$/.test(App.sideName)) App.renderSide({ keepScroll: true });
+}
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('storage', e => { if (e.key === KEY) back(); });
+addEventListener('pagehide', () => { if (typing != null) save(); });
 function save() {
-  S.read = [...readSet]; S.t = Date.now(); refreshSaved();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  typing = null; S.read = [...readSet]; S.t = Date.now(); refreshSaved();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); unkept = false; } catch (e) { if (!unkept) setTimeout(toast, 2500, 'Your browser couldn’t save that. Before you close it, save a backup: My path, then Backup.', 9000); unkept = true; }
   if (remote) { dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 1500); }
 }
 async function flush() {
@@ -123,7 +141,7 @@ let noteT;
 rBody.addEventListener('input', e => {
   const ta = e.target.closest('[data-note]'); if (!ta) return;
   const k = +ta.dataset.note, v = ta.value.trim();
-  if (v) S.notes[k] = ta.value; else delete S.notes[k];
+  if (v) S.notes[k] = ta.value; else delete S.notes[k]; typing = k;
   clearTimeout(noteT); noteT = setTimeout(() => { save(); App.page.redraw(); }, 600);
 });
 function showCon(c, fly = true) {
@@ -143,13 +161,15 @@ App.on('hash', h => { if (/^plan-/.test(h)) { plans.open(h); return; } const c =
 
 // =============== people, places, events ===============
 let PEOPLE = null, PLACES = null, EVENTS = null; const vPeople = new Map(), vPlaces = new Map();
+const vs = n => `${n.toLocaleString()} verse${n === 1 ? '' : 's'}`, there = d => undelta(d).filter(i => T[i]);      // a verse the BSB leaves out isn’t counted
+const other = (n, a) => (a || []).filter(x => !` ${n} `.includes(` ${x} `));      // Philip the Evangelist is not “also Philip”
 const metaReady = Promise.all([App.load('people.json'), App.load('places.json'), App.load('events.json')]).then(([p, l, e]) => {
-  PEOPLE = p.map(r => ({ n: r[0], g: r[1], by: r[2], dy: r[3], d: r[4], v: undelta(r[5]), fa: r[6], mo: r[7], ch: r[8], sib: r[9], pa: r[10], ev: r[11], aka: r[12] || [] }));
-  PLACES = l.map(r => ({ n: r[0], lat: r[1], lon: r[2], ty: r[3], d: r[4], v: undelta(r[5]) }));
+  PEOPLE = p.map(r => ({ n: r[0], g: r[1], by: r[2], dy: r[3], d: r[4], v: there(r[5]), fa: r[6], mo: r[7], ch: r[8], sib: r[9], pa: r[10], ev: r[11], aka: other(r[0], r[12]) }));
+  PLACES = l.map(r => ({ n: r[0], lat: r[1], lon: r[2], ty: r[3], d: r[4], v: there(r[5]), aka: other(r[0], r[6]) }));
   EVENTS = e.map(r => ({ t: r[0], y: r[1], v: r[2], pp: r[3], pl: r[4] }));
   PEOPLE.forEach((p, k) => { if (p.n === 'God' || p.v.length > 3000) return; for (const i of p.v) (vPeople.get(i) || vPeople.set(i, []).get(i)).push(k); });
   PLACES.forEach((p, k) => { for (const i of p.v) (vPlaces.get(i) || vPlaces.set(i, []).get(i)).push(k); });
-  PEOPLE.forEach(p => { p.lc = p.n.toLowerCase(); }); PLACES.forEach(p => { p.lc = p.n.toLowerCase(); });
+  for (const p of [...PEOPLE, ...PLACES]) { p.lc = p.n.toLowerCase(); p.old = p.n === 'God' || p.n === 'Jesus Christ' ? [] : p.aka.map(a => a.toLowerCase()); }      // other names find them too: Ahasuerus finds Xerxes
   if (App.sel >= 0 && document.body.classList.contains('reading')) { const x = document.querySelector('#rTop .card'); if (x && !document.querySelector('#rTop .tags')) x.insertAdjacentHTML('afterend', App.tagsHtml(App.sel)); }
 }).catch(e => console.warn('people/places unavailable', e));
 App.tagsHtml = i => {
@@ -161,12 +181,12 @@ App.tagsHtml = i => {
 App.searchExtra = q => {
   let h = '';
   const ql = q.trim().toLowerCase();
-  if (/^c-[a-z0-9-]*--[a-z0-9-]+$/.test(ql)) { const c = parseCode(ql); if (c) h += `<button class="ri go" data-con="1"><span>Shared constellation · ${c.v.length} verses</span>${esc(c.name)}</button>`; pendingCode = c; }
+  if (/^c-[a-z0-9-]*--[a-z0-9-]+$/.test(ql)) { const c = parseCode(ql); if (c) h += `<button class="ri go" data-con="1"><span>Shared constellation · ${vs(c.v.length)}</span>${esc(c.name)}</button>`; pendingCode = c; }
   if (!PEOPLE || ql.length < 2 || /\d/.test(ql)) return h;
-  const pm = PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.startsWith(ql)).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 3);
-  const lm = PLACES.map((p, k) => [p, k]).filter(([p]) => p.lc.startsWith(ql)).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 2);
-  h += pm.map(([p, k]) => `<button class="ri go" data-person="${k}"><span>Person · ${p.v.length.toLocaleString()} verses</span>${esc(p.n)}</button>`).join('');
-  h += lm.map(([p, k]) => `<button class="ri go" data-place="${k}"><span>Place${p.ty ? ' · ' + esc(p.ty.toLowerCase()) : ''} · ${p.v.length.toLocaleString()} verses</span>⌖ ${esc(p.n)}</button>`).join('');
+  const top = (list, n) => list.map((p, k) => [p, k, p.lc.startsWith(ql) ? '' : p.aka[p.old.findIndex(a => a.startsWith(ql))]]).filter(x => x[2] != null).sort((a, b) => !!a[2] - !!b[2] || b[0].v.length - a[0].v.length).slice(0, n);
+  const pm = top(PEOPLE, 3), lm = top(PLACES, 2), also = a => a ? ` · also called ${esc(a)}` : '';
+  h += pm.map(([p, k, a]) => `<button class="ri go" data-person="${k}"><span>Person · ${vs(p.v.length)}${also(a)}</span>${esc(p.n)}</button>`).join('');
+  h += lm.map(([p, k, a]) => `<button class="ri go" data-place="${k}"><span>Place${p.ty ? ' · ' + esc(p.ty.toLowerCase()) : ''} · ${vs(p.v.length)}${also(a)}</span>⌖ ${esc(p.n)}</button>`).join('');
   return h;
 };
 let pendingCode = null;
@@ -177,9 +197,9 @@ App.on('openPerson', async k => { await metaReady; person = k; App.openSide('exp
 App.on('openPlace', async k => { await metaReady; place = k; App.openSide('explore', { tab: 'places' }); lightPlace(k); });
 function lightPerson(k) {
   const p = PEOPLE[k];
-  App.setFocus({ key: 'person', set: p.v, path: p.v.length <= 1500 ? p.v : null, label: `<b>${esc(p.n)}</b> · ${p.v.length.toLocaleString()} verses${p.v.length <= 1500 ? ', joined in reading order' : ''}` });
+  App.setFocus({ key: 'person', set: p.v, path: p.v.length <= 1500 ? p.v : null, label: `<b>${esc(p.n)}</b> · ${vs(p.v.length)}${p.v.length > 1 && p.v.length <= 1500 ? ', joined in reading order' : ''}` });
 }
-function lightPlace(k) { const p = PLACES[k]; App.setFocus({ key: 'place', set: p.v, label: `⌖ <b>${esc(p.n)}</b> · ${p.v.length.toLocaleString()} verses` }); }
+function lightPlace(k) { const p = PLACES[k]; App.setFocus({ key: 'place', set: p.v, label: `⌖ <b>${esc(p.n)}</b> · ${vs(p.v.length)}` }); }
 function personPlaces(p) {
   const cnt = new Map(), first = new Map();
   p.v.forEach((i, n) => { for (const l of vPlaces.get(i) || []) { cnt.set(l, (cnt.get(l) || 0) + 1); if (!first.has(l)) first.set(l, n); } });
@@ -206,6 +226,7 @@ function drawMap(cvs, hot, route) {
     boxes.push([lx, ly - 11, w, 13]); x.fillStyle = '#efe8d6'; x.fillText(p.n, lx, ly);
   });
 }
+const sources = p => `<p class="credit">People, family links, events and places: ${App.credit.theographic}, spellings changed to the BSB’s.${p.d ? ' The description is from Easton’s Bible Dictionary (1897), an old book that quotes the King James Bible and spells names its way.' : ''}</p>`;
 const relChips = (lbl, arr) => arr && arr.length ? `<div class="rel"><div class="k">${lbl}</div>${arr.slice(0, 16).map(k => `<button class="tag" data-p="${k}">${esc(PEOPLE[k].n)}</button>`).join('')}</div>` : '';
 const storyVerses = v => { const byCh = new Map(); for (const i of v) if (!byCh.has(chOf[i])) byCh.set(chOf[i], i); const a = [...byCh.values()]; if (a.length <= 24) return a; return Array.from({ length: 24 }, (_, k) => a[Math.round(k * (a.length - 1) / 23)]); };
 
@@ -218,17 +239,17 @@ App.SIDES.explore = {
         const p = PEOPLE[person], evs = p.ev.map(k => EVENTS[k]).filter(e => e && e.v != null).sort((a, b) => a.y - b.y);
         const hasMap = personPlaces(p).length > 0;
         return { grp: 'Person', title: p.n, tabs, back: () => { person = -1; App.clearFocus('person'); App.renderSide(); },
-          html: `<div class="prof"><div class="lm">${[p.g, `${p.v.length.toLocaleString()} verses`].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
+          html: `<div class="prof"><div class="lm">${[p.g, vs(p.v.length)].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
             ${p.d ? `<p>${esc(p.d)}</p>` : ''}
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"><button class="chip gold" data-act="story">Fly through their story</button><button class="chip${App.focus?.key === 'person' ? ' on' : ''}" data-act="light">${App.focus?.key === 'person' ? 'Put the lights out' : 'Light their verses'}</button></div>
             ${relChips('Father', p.fa)}${relChips('Mother', p.mo)}${relChips('Married to', p.pa)}${relChips('Brothers and sisters', p.sib)}${relChips('Children', p.ch)}
-            ${evs.length ? `<div class="sec"><span><b>Timeline</b> · ${evs.length} events</span></div><ul class="tl">${evs.slice(0, 40).map(e => `<li><button data-i="${e.v}">${esc(e.t)}</button></li>`).join('')}</ul>` : ''}
+            ${evs.length ? `<div class="sec"><span><b>Timeline</b> · ${evs.length} event${evs.length === 1 ? '' : 's'}</span></div><ul class="tl">${evs.map(e => `<li><button data-i="${e.v}">${esc(e.t)}</button></li>`).join('')}</ul>` : ''}
             ${hasMap ? `<div class="sec"><span><b>Places in their story</b> · in order of first mention</span></div><div class="map"><canvas id="pmap"></canvas><span>Each faint dot is a place named in the Bible</span></div>` : ''}
             <div class="sec"><span><b>First mentions</b></span></div>${p.v.slice(0, 12).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(T[i], 110))}</button>`).join('')}
-            <p class="credit">People, family links, events and places: Theographic Bible Metadata (CC BY-SA 4.0).</p></div>`,
+            ${sources(p)}</div>`,
           after: () => { if (hasMap) drawMap($('#pmap'), personPlaces(p), true); } };
       }
-      const list = (pFilter ? PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(pFilter)) : PEOPLE.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
+      const list = (pFilter ? PEOPLE.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(pFilter) || p.old.some(a => a.includes(pFilter))) : PEOPLE.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
       return { grp: 'Explore', title: 'People', tabs, html: `<input class="fin" id="pf" placeholder="Find a person, e.g. Ruth" value="${esc(pFilter)}" aria-label="Find a person">${list.map(([p, k]) => `<button class="li" data-p="${k}"><span>${esc(p.n)}<span class="sub">${esc(p.d ? clip(p.d.replace(/^[^a-z]*(the |a |an )?/i, m => m), 60) : '')}</span></span><small>${p.v.length.toLocaleString()}</small></button>`).join('') || '<div class="empty">No one by that name.</div>'}`, after: b => { if (o.focusInput) { const i = b.querySelector('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
     }
     if (tab === 'places') {
@@ -237,16 +258,17 @@ App.SIDES.explore = {
         const ppl = new Map(); for (const i of p.v) for (const k of vPeople.get(i) || []) ppl.set(k, (ppl.get(k) || 0) + 1);
         const top = [...ppl].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => k);
         return { grp: 'Place', title: p.n, tabs, back: () => { place = -1; App.clearFocus('place'); App.renderSide(); },
-          html: `<div class="prof"><div class="lm">${[p.ty, p.lat != null ? `${p.lat.toFixed(2)}°N, ${p.lon.toFixed(2)}°E` : 'location uncertain', `${p.v.length.toLocaleString()} verses`].filter(Boolean).map(esc).join(' · ')}</div>
+          html: `<div class="prof"><div class="lm">${[p.ty, p.lat != null ? `${p.lat.toFixed(2)}°N, ${p.lon.toFixed(2)}°E` : 'location uncertain', vs(p.v.length)].filter(Boolean).map(esc).join(' · ')}${p.aka.length ? ` · also ${esc(p.aka.join(', '))}` : ''}</div>
             ${p.lat != null ? `<div class="map"><canvas id="lmap"></canvas><span>Gold: ${esc(p.n)}${near.length ? ' and places nearby' : ''}</span></div>` : ''}
             ${p.d ? `<p>${esc(p.d)}</p>` : ''}
             ${top.length ? `<div class="rel"><div class="k">People found here</div>${top.map(k => `<button class="tag" data-p="${k}">${esc(PEOPLE[k].n)}</button>`).join('')}</div>` : ''}
             ${near.length ? `<div class="rel"><div class="k">Nearby</div>${near.map(k => `<button class="tag" data-l="${k}">⌖ ${esc(PLACES[k].n)}</button>`).join('')}</div>` : ''}
             <div class="sec"><span><b>Mentions</b></span></div>${p.v.slice(0, 14).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(T[i], 110))}</button>`).join('')}
+            ${sources(p)}
             ${p.lat != null ? `<p class="credit"><a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=9/${p.lat}/${p.lon}" target="_blank" rel="noopener">Open in OpenStreetMap</a></p>` : ''}</div>`,
           after: () => { if (p.lat != null) drawMap($('#lmap'), [place, ...near], false); } };
       }
-      const list = (lFilter ? PLACES.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(lFilter)) : PLACES.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
+      const list = (lFilter ? PLACES.map((p, k) => [p, k]).filter(([p]) => p.lc.includes(lFilter) || p.old.some(a => a.includes(lFilter))) : PLACES.map((p, k) => [p, k])).sort((a, b) => b[0].v.length - a[0].v.length).slice(0, 80);
       return { grp: 'Explore', title: 'Places', tabs, html: `<input class="fin" id="lf" placeholder="Find a place, e.g. Bethlehem" value="${esc(lFilter)}" aria-label="Find a place"><div class="map"><canvas id="amap"></canvas><span>${PLACES.filter(p => p.lat != null).length.toLocaleString()} places with a known location</span></div>${list.map(([p, k]) => `<button class="li" data-l="${k}"><span>⌖ ${esc(p.n)}<span class="sub">${esc(p.ty || '')}</span></span><small>${p.v.length.toLocaleString()}</small></button>`).join('') || '<div class="empty">No place by that name.</div>'}`,
         after: b => { drawMap($('#amap'), list.slice(0, 12).map(([, k]) => k), false); if (o.focusInput) { const i = b.querySelector('#lf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
     }
@@ -256,11 +278,11 @@ App.SIDES.explore = {
     const on = App.focus?.key === 'quotes';
     const groups = new Map(); for (const q of QUOTES) { const b = vb[q[0]]; (groups.get(b) || groups.set(b, []).get(b)).push(q); }
     return { grp: 'Explore', title: 'The Old in the New', tabs,
-      html: `<p class="empty" style="margin-top:6px">${QUOTES.length} New Testament verses share their wording with an Old Testament passage they cross-reference: direct quotations and close echoes, found by matching the BSB’s own words.</p>
+      html: `<p class="empty" style="margin-top:6px">${new Set(QUOTES.map(q => q[0])).size} New Testament verses share their wording with ${QUOTES.length} Old Testament passages they cross-reference: direct quotations and close echoes, found by matching the BSB’s own words. A match in words isn’t always a quotation.</p>
         <button class="chip${on ? ' on' : ''}" data-act="quotes">${on ? 'Hide the amber arcs' : 'Show them all as amber arcs'}</button>
-        <div class="sec"><span><b>Most quoted books</b></span></div>
+        <div class="sec"><span><b>Books most often matched</b></span></div>
         ${topB.map(([b, n]) => `<div style="display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13.5px;margin:6px 0"><span>${esc(BOOKS[b])}</span><span class="bar" style="margin:0"><i style="width:${n / mx * 100}%;background:${bColor(b)};box-shadow:none"></i></span><small style="text-align:right;color:var(--mute)">${n}</small></div>`).join('')}
-        ${[...groups].map(([b, qs]) => `<div class="sec"><span><b>${esc(BOOKS[b])}</b> · ${qs.length}</span></div>${qs.slice(0, 30).map(([nt, ot, sp]) => `<button class="xr" data-i="${nt}"><span class="rf" style="color:${bColor(vb[nt])}">${esc(ref(nt))}</span><span class="rf" style="color:${bColor(vb[ot])}">← ${esc(refR(ot, sp))}</span>${esc(clip(T[nt], 90))}</button>`).join('')}`).join('')}` };
+        ${[...groups].map(([b, qs]) => `<div class="sec"><span><b>${esc(BOOKS[b])}</b> · ${qs.length}</span></div>${qs.map(([nt, ot, sp]) => `<button class="xr" data-i="${nt}"><span class="rf" style="color:${bColor(vb[nt])}">${esc(ref(nt))}</span><span class="rf" style="color:${bColor(vb[ot])}">← ${esc(refR(ot, sp))}</span>${esc(clip(T[nt], 90))}</button>`).join('')}`).join('')}` };
   },
   click(e) {
     const t = e.target;
@@ -296,7 +318,7 @@ App.on('focusChanged', ({ key, was }) => {
 App.SIDES.mine = {
   render(o, tab = 'plan') {
     const tabs = [['plan', 'Reading plan'], ['cons', 'Constellations']];
-    const syncNote = `<p class="credit">${where === 'account' ? 'Saved privately to your account, so it follows you to other devices.' : 'Saved in this browser.'}</p>`;
+    const syncNote = `<p class="credit">${where === 'account' ? 'Saved privately to your account, so it follows you to other devices.' : unkept ? UNKEPT : 'Saved in this browser.'}</p>`;
     if (tab === 'plan') {
       const tot = readSet.size;
       const h = `<div class="sec" style="margin-top:12px"><span><b>Your sphere</b></span><span>${streak() ? `${streak()}-day streak` : ''}</span></div>
@@ -319,7 +341,7 @@ App.SIDES.mine = {
       html: `<p class="empty" style="margin-top:8px">Gather verses into your own constellations. Open any verse, press <b style="color:var(--gold)">☆ Save</b>, and its star joins the shape. Notes you write stay with the verse.</p>
         ${S.cons.map(c => `<button class="li" data-con="${c.id}"><span>★ ${esc(c.name)}</span><small>${c.v.length} verse${c.v.length === 1 ? '' : 's'}</small></button>`).join('')}
         <form data-form="mk" style="display:flex;gap:6px;margin-top:12px"><input class="fin" name="n" style="margin:0" placeholder="New constellation name" maxlength="60" aria-label="New constellation name"><button class="chip gold" style="height:44px">Create</button></form>
-        ${Object.keys(S.notes).length ? `<div class="sec"><span><b>Your notes</b> · ${Object.keys(S.notes).length}</span></div>${Object.keys(S.notes).map(Number).sort((a, b) => a - b).slice(0, 60).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(S.notes[i], 120))}</button>`).join('')}` : ''}${syncNote}` };
+        ${Object.keys(S.notes).length ? `<div class="sec"><span><b>Your notes</b> · ${Object.keys(S.notes).length}</span></div>${Object.keys(S.notes).map(Number).sort((a, b) => a - b).map(i => `<button class="xr" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${esc(clip(S.notes[i], 120))}</button>`).join('')}` : ''}${syncNote}` };
   },
   click(e) {
     const t = e.target, act = t.closest('[data-act]');
@@ -344,7 +366,7 @@ App.SIDES.mine = {
         try { history.replaceState({ own: 1 }, '', '#' + code); } catch (err) {}
         $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:#ddd6c2">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
       }
-      if (a === 'copycode') { navigator.clipboard.writeText(conCode(c)).then(() => toast('Code copied'), () => toast('Copy is blocked here')); }
+      if (a === 'copycode') { navigator.clipboard.writeText(conCode(c)).then(() => toast('Code copied'), () => toast('Your browser didn’t allow the copy. Press and hold the code to copy it.', 5000)); }
       return;
     }
     if (vi) { App.emit('userSelect'); App.select(+vi.dataset.i); }
@@ -379,13 +401,18 @@ const V = App.voices = initVoices(App, { S, aud, on: {
   verse(i) { if (!L) return; L.i = i; L.name = ref(i); if (L.pick === i) L.pick = -1; shown(); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
   done(ci) { markRead(ci, true); },
   pause(p) { if (L) { L.paused = p; if (!p) L.fresh = false; shown(); } },
-  slept() { toast('Sleep timer: your place is saved'); },
+  // nothing has been heard: it says why, as far as that can be known, with one tap to try again
+  quiet(w) {
+    const n = $('#plNote'); n.hidden = !w; if (!w || !V.now) return; const who = V.READERS[V.now.k].n, m = navigator.onLine === false && w !== 'taken' ? (window.BS_FILE ? 'Listening needs the internet, or the recordings beside this copy. See Settings.' : 'Listening needs a signal. The page still reads without one.')
+      : { taken: 'No sound yet. Something else on this device may be holding it, like a call. End that first, then try again.', still: `No sound yet. ${who}’s recording opened, but hasn’t started.`, shut: `No sound yet. ${who}’s recording hasn’t opened.`, none: `${who}’s recording can’t be reached right now.` }[w];
+    if ($('#plSay').textContent !== m) $('#plSay').textContent = m;
+  },
+  slept() { toast('Sleep timer: your place is saved'); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); },
   stop() { stopListen(); },
   fail(why) {
     if (!L) return;
     if (why === 'tap') { toast('Tap Listen again to start'); stopListen(); return; }
-    if (why === 'wait') { toast('The signal dropped. It goes on by itself when it’s back.'); return; }
-    toast(navigator.onLine === false ? window.BS_FILE ? 'Listening needs the internet, or the recordings beside this copy. See Settings.' : 'Listening needs a signal. The page still reads without one.' : `${V.READERS[V.now.k].n}’s recording can’t be reached right now. Please try again soon.`, 5000); stopListen();
+    if (why === 'wait') toast('The signal dropped. It goes on by itself when it’s back.');
   }
 } });
 // the verse asked for has no sure start in this recording, and hasn't been reached yet
@@ -396,7 +423,7 @@ function shown() {
   pk.hidden = L.pick < 0 || L.paused; if (L.pick >= 0) pk.textContent = 'Play ' + ref(L.pick).replace('Psalms', 'Psalm');
   $('#plRef').textContent = L.pick >= 0 && L.paused ? ref(L.pick) : L.name; if (n) $('#plSub').textContent = V.READERS[n.k].n + (early() ? `, before verse ${n.asked}` : '');
   p.innerHTML = L.paused ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-  p.setAttribute('aria-label', L.paused ? 'Resume' : 'Pause');
+  p.setAttribute('aria-label', L.paused ? 'Resume' : 'Pause'); if (n) $('#plWho').setAttribute('aria-label', `${L.pick >= 0 && L.paused ? ref(L.pick) : chRef(n.ci)}, read by ${V.READERS[n.k].n}. Voice and sleep timer`);
 }
 function stopListen(silent) {
   const was = V.now?.ci; if (V.on) V.close(); L = null; App.speaking = false;
@@ -422,6 +449,7 @@ App.on('userSelect', () => { tapped = true; if (L && App.sel < 0) { L.pick = -1;
 // going on after a pause: from a verse chosen in another chapter meanwhile, or else from where it stopped
 const goOn = () => { if (L?.pick >= 0) { startListen(L.pick); return true; } };
 App.on('journey', on => { if (on && L) stopListen(); });
+$('#plAgain').onclick = () => { if (L) V.afresh(); };
 $('#plStop').onclick = () => stopListen(); $('#plPick').onclick = () => goOn();
 $('#plPause').onclick = () => { if (L) L.paused ? goOn() || V.resume() : V.pause(); };
 $('#plRate').onchange = () => { V.rate(+$('#plRate').value); };
@@ -441,8 +469,8 @@ App.SIDES.listen = {
       ${!L && App.sel >= 0 ? `<button class="chip gold" data-v="here" style="margin:8px 6px 4px 0">Start at ${esc(ref(facing()))}</button>` : ''}${p && !L ? `<button class="chip${App.sel >= 0 ? '' : ' gold'}" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
       <div class="sec"><span><b>Who reads</b></span></div>
       ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on the verse you choose' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
-      <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="opt"><span>Speed</span><select id="vRate">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
+      <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap" aria-label="Sleep timer">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="opt"><span>Speed</span><select id="vRate" aria-label="Speed">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
       ${sw('cont', S.prefs.cont !== false, 'Keep going', 'On through every chapter until you stop it, all night if you like')}
       <div class="sec"><span><b>In a podcast app</b></span></div>
       <p class="credit" style="margin:2px 0 10px">Another way to listen with the screen off. This gives your podcast app the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
@@ -530,10 +558,10 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
       <button class="li" data-act="listen"><span>${V.READERS[V.reader()].n}<span class="sub">Choose a reader, or set a sleep timer</span></span><small>›</small></button>
       <div class="sec"><span><b>Reading</b></span></div>
       <div class="opt"><span>Text size</span><span style="display:flex;gap:4px;align-items:center"><button class="chip" data-fs="-1" aria-label="Smaller text">A−</button><span style="min-width:44px;text-align:center;font-size:14px">${Math.round((p.fs || 1) * 100)}%</span><button class="chip" data-fs="1" aria-label="Larger text">A+</button></span></div>
-      <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
+      <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality" aria-label="Quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
       <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
       <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">${kept.name}</button></div>
-      <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
+      <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : unkept ? UNKEPT : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
   click(e) {
     const s = e.target.closest('.sw'), f = e.target.closest('[data-fs]'), a = e.target.closest('[data-act=reset]');
@@ -563,7 +591,7 @@ function verseOfDay() {
 }
 App.verseOfDay = verseOfDay;
 if (S.prefs.votd !== false && !location.hash && !App.solo) setTimeout(() => {
-  const i = verseOfDay(); if (i < 0 || App.sel >= 0 || App.speaking) return;
+  const i = verseOfDay(); if (i < 0 || App.sel >= 0 || L) return;
   App.select(i, { open: false, links: true, dur: 3000 });
   setTimeout(() => { if (App.sel === i) App.showCaption(`Verse of the day · ${ref(i)}`, T[i], bColor(vb[i]), 10000); }, 3500);
 }, 4600);
