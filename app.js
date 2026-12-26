@@ -1251,11 +1251,11 @@ function bookTick() {
 }
 const tip = $('#tip');
 const ME = new THREE.Matrix4();
-function pickAt(x, y, radius) {
+function pickAt(x, y, radius, reach = 1) {                  // up close a dot is wider than the radius asked for: then all of it counts
   if (morph) return -1;
   ME.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = ME.elements;
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-  let best = -1, bd = radius * radius;
+  let best = -1, bd = Infinity;
   const foc = VU.uFocus.value > 0.5;
   for (let i = 0; i < N; i++) {
     const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
@@ -1266,7 +1266,7 @@ function pickAt(x, y, radius) {
     const d = (sx - x) ** 2 + (sy - y) ** 2;
     if (d < bd) { bd = d; best = i; }
   }
-  return best;
+  return best >= 0 && bd < Math.max(radius, beadR(best) * reach) ** 2 ? best : -1;
 }
 App.centerVerse = () => pickAt(W / 2 + VO.x * -1, H / 2 - VO.y, Math.max(W, H));
 const pickR = () => Math.max(9, Math.min(40, 0.018 * VU.uScale.value / DPR / Math.max(0.05, cam.dist - 1) * 0.55));
@@ -1337,7 +1337,7 @@ cv.addEventListener('dblclick', e => { if (ride || performance.now() - (App._dbl
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('pointerleave', () => { hoverEvt = null; hover = -1; tip.style.opacity = 0; cv.classList.remove('pt'); });
 // press and hold to see a verse: on trial, all in hold.js
-if (!App.no3d) import('./hold.js').then(m => m.init(App, { cv, pick: (x, y, touch) => pickAt(x, y, Math.max(pickR(), touch ? 56 : 32)), busy: () => !!(morph || tween || ride || journey || path || SP.moving), noTap: () => { if (drag) drag.moved = 99; lastTap = null; } })).catch(e => console.error('press and hold failed', e));
+if (!App.no3d) import('./hold.js').then(m => m.init(App, { cv, pick: (x, y, touch) => pickAt(x, y, Math.max(pickR(), touch ? 56 : 32), 1.6), busy: () => !!(morph || tween || ride || journey || path || SP.moving), noTap: () => { if (drag) drag.moved = 99; lastTap = null; fingerTag(null); } })).catch(e => console.error('press and hold failed', e));
 // A pinch on a laptop's touchpad arrives as a wheel event marked with Ctrl, though no key is down. Its deltaY is 100 times the
 // logarithm of how far the fingers moved apart, so dividing by 100 follows the fingers as closely as a pinch on a phone does.
 let ctrlDown = false;

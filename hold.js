@@ -1,6 +1,7 @@
 // On trial since December 24, 2026: press and hold a verse on the sphere to see it, let go and it is gone.
 // All of it is in this file and the one line in app.js that starts it. Undo that one change and it is gone.
 const HOLD_MS = 450;   // longer than a tap, and just before a phone would start selecting text
+const STILL = { mouse: 5, touch: 10 };   // how far it may shift before that: a fingertip rolls a few pixels as it settles, and a phone's own long press allows 10
 const SLIP = 16;       // how far a resting finger may drift, in pixels
 
 const CSS = `
@@ -44,7 +45,7 @@ export function init(App, { cv, pick, busy, noTap }) {
     if (!at || !down.has(e.pointerId)) return;
     const far = Math.hypot(e.clientX - at.x, e.clientY - at.y);
     if (held) { if (far > SLIP) hide(); else e.stopPropagation(); }     // a small drift keeps the sphere still
-    else if (far > 5) hide();                                           // turning, so this is no hold
+    else if (far > (STILL[at.type] || STILL.touch)) hide();                                           // turning, so this is no hold
   }, true);
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, e => { if (down.delete(e.pointerId)) hide(); }, true);
   addEventListener('blur', () => { down.clear(); hide(); });
