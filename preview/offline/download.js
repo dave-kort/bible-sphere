@@ -42,7 +42,7 @@ function boot(info) {
 
 // list: files.json. get(f): the bytes of a file of the site. home: the site's address. words: with the Hebrew and Greek.
 export async function makeCopy({ list, get, home, words = true, day, step = () => {} }) {
-  const files = Object.keys(list.files), js = files.filter(f => /\.m?js$/.test(f)), blocks = [...files.filter(f => f.endsWith('.json')), ...Object.keys(list.more.times), ...(words ? Object.keys(list.more.orig) : [])];
+  const files = Object.keys(list.files), SELF = 'download.js', js = files.filter(f => /\.m?js$/.test(f) && f !== SELF), blocks = [...files.filter(f => f.endsWith('.json')), ...Object.keys(list.more.times), ...(words ? Object.keys(list.more.orig) : [])];
   let done = 0; const all = files.length + blocks.length, took = f => { step(Math.min(0.9, ++done / all)); return f; };
   const text = async f => dec.decode(await get(f)), must = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('The page has changed: ' + a); return s.replace(a, () => b); };
 
@@ -51,7 +51,7 @@ export async function makeCopy({ list, get, home, words = true, day, step = () =
   for (const f of js) {
     let s = await text(f); took(f);
     if (!f.startsWith('pdf/') && f !== 'three/three.module.min.js') {
-      s = s.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.\.?\/[^'"]+)\2/g, (m, a, q, p) => { const to = new URL(p, 'https://x/' + f).pathname.slice(1); if (!js.includes(to)) throw new Error(f + ' asks for ' + p); return a + q + name(to) + q; });
+      s = s.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.\.?\/[^'"]+)\2/g, (m, a, q, p) => { const to = new URL(p, 'https://x/' + f).pathname.slice(1); if (to !== SELF && !js.includes(to)) throw new Error(f + ' asks for ' + p); return a + q + name(to) + q; });
       s = s.replaceAll('import.meta.url', "'https://copy.invalid/'");      // a piece inside the page has no address of its own
     }
     map[name(f)] = data('text/javascript;charset=utf-8', enc.encode(s));
@@ -68,7 +68,7 @@ export async function makeCopy({ list, get, home, words = true, day, step = () =
   h = must(h, '<link rel="manifest" href="manifest.webmanifest">\n', ''); h = must(h, '<link rel="apple-touch-icon" href="icons/icon-180.png">\n', '');
   h = must(h, 'href="icons/icon-192.png"', `href="${data('image/png', await get('icons/icon-192.png'))}"`);
   h = h.replace(/<link rel="canonical"[^>]*>\n/, '').replace(/<meta (?:property="og:|name="twitter:)[^>]*>\n/g, '');
-  const info = { v: list.v, day, home, words };
+  const info = { v: list.v, day, home, words, zips: ZIPS };
   h = must(h, '<head>', `<head>\n<!-- Bible Sphere in one page, made ${day} from ${home}, version ${list.v} -->`);
   h = must(h, '</title>', `</title>\n<script>(${boot})(${JSON.stringify(info).replace(/</g, '\\u003c')})</script>`);
   const im = h.match(/<script type="importmap">.*?<\/script>/)?.[0]; if (!im) throw new Error('The page has changed: importmap');

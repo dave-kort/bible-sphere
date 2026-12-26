@@ -96,14 +96,13 @@ export function initKeep(App, { S, save }) {
   let sizes = null; list.then(j => { sizes = j?.size || null; });
 
   // ---------- inside that copy ----------
-  const RD = { souer: 'Bob Souer', hays: 'Barry Hays', gilbert: 'Jordan Gilbert' }; let zips = null;
+  const RD = { souer: 'Bob Souer', hays: 'Barry Hays', gilbert: 'Jordan Gilbert' }; 
   const hasOf = k => { const d = F.found[k] || {}; return d.ot && d.nt ? 'The whole Bible is here' : d.nt ? 'The New Testament is here' : d.ot ? 'The Old Testament is here' : 'Not here. Plays over the internet'; };
   const copyBox = () => `<div class="sec"><span><b>This copy</b></span></div><p class="px">Everything on these pages is inside this one file and works with no internet: the Bible, the sphere, plans${F.words ? ', and the Hebrew and Greek' : ''}. Made ${esc(F.day)}.</p>
         <p class="px">Your notes and check marks belong to this copy, in this browser. Backup brings them over from the website, or takes them with you.</p><div class="plc"><button class="chip" data-h="backup">Backup</button></div>
         <div class="sec"><span><b>Recordings on this computer</b></span></div>${Object.keys(RD).map(k => `<div class="opt"><span>${RD[k]}<small>${hasOf(k)}</small></span></div>`).join('')}
         <p class="px">To listen with no internet, download the readers you want, and unzip them into the Recordings folder beside this copy. They come from the Berean Bible’s publisher.</p>
-        <div class="plc">${(zips || []).map(([a, b, c]) => `<a class="chip" href="${c}" target="_blank" rel="noopener">${a}: ${b}</a>`).join('')}<button class="chip gold" data-h="look">Look again</button></div>`;
-  if (F) import('./download.js').then(D => { zips = D.ZIPS; again(); });
+        <div class="plc">${F.zips.map(([a, b, c]) => `<a class="chip" href="${c}" target="_blank" rel="noopener">${a}: ${b}</a>`).join('')}<button class="chip gold" data-h="look">Look again</button></div>`;
 
   const words = () => ({
     ok: `<b>Ready.</b> The whole Bible, the reading page and the sphere are kept on this device${bytes ? `, ${(bytes / 1048576).toFixed(0)} MB` : ''}. They open with no signal, and every file was checked when it was saved.`,

@@ -1,9 +1,9 @@
 {
-"v": "0cd2d103028c247e",
+"v": "45ee0e7a15a5e43c",
 "size": {
 "files": [
-12576873,
-4365194
+22144968,
+9382318
 ],
 "orig": [
 58410390,
@@ -25,7 +25,7 @@
 "beside.js": "0e9254ed3158a39f994c2c743fa2b74d",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "f13562c8e2cd8551a1fa5ed374007c04",
-"download.js": "c9f56e8ece3058020f65d5c91dc84045",
+"download.js": "9f04733efe91a0f62971fbc3da14d887",
 "events.json": "3c9c03bdf0bc98485d700db5d5682ee6",
 "extra.js": "d9c72902b2eae0af9aee65c453980dda",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
@@ -46,7 +46,7 @@
 "hold.js": "8c30cbd141229edf9150f3259a81c53c",
 "icons/icon-180.png": "8b9e4117bb967935b421effb58c4fab0",
 "icons/icon-192.png": "1cc0d94594ba27913739ccfdae5b8881",
-"keep.js": "6f3bed6f03fab48933a9ab9e12e53a98",
+"keep.js": "60a6f3ca3142e8fa11a84bc7b70e4e61",
 "layout/b00.json": "db90c405093d0ee1b35a98bcf4f5854a",
 "layout/b01.json": "27f520ca20bf76530420cfff42c0910a",
 "layout/b02.json": "ddacef448323f1c26e7c9d2a638127ea",
@@ -123,6 +123,10 @@
 "planfile.js": "edf3feaf1ba49d8610907506f3e1a62c",
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
 "plans.js": "b23874bfba624438bfc3211a01af30f6",
+"preview-copy/Recordings/BSB_00_Souer_NT/BSB_57_Phm_001.mp3": "a529e4866534080188010eb6860812f7",
+"preview-copy/Recordings/Barry Hays/BSB_01_Gen_001_H.mp3": "a529e4866534080188010eb6860812f7",
+"preview-copy/Recordings/Barry Hays/BSB_57_Phm_001_H.mp3": "a529e4866534080188010eb6860812f7",
+"preview-copy/index.html": "a8501d0c15d60d1c376c583ca33543bd",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
 "read.css": "b96bf14646d2a470e240fcce9b6799e4",
 "read.js": "3cbd76e693e040b48374a7a3b9e09403",
@@ -145,7 +149,7 @@
 "three/jsm/shaders/OutputShader.js": "4944cecd49c0d4d1520a4d927bde8a59",
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
-"try.js": "eb9a6ebfaa1ea08244e4a36fab5ab029",
+"try.js": "e4d605732520b380c4697b7dfdb3d290",
 "voices.js": "6a999dfe79e2e845e558361061c198f8",
 "words.js": "853dc76fa63baddfe2ee27f10781849d",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",

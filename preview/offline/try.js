@@ -1,5 +1,6 @@
 // tries the site in this real browser: ?auto=keep keeps everything, ?auto=off cuts the signal and reads it all, ?auto=copy makes the copy for a computer and opens it shut in
-const q = new URLSearchParams(location.search), mode = q.get('auto'), OFF = 'no-signal-' + new URL('sw.js', location.href).href, wait = ms => new Promise(r => setTimeout(r, ms));
+const q = new URLSearchParams(location.search); if (q.has('show')) { const w = ms => new Promise(r => setTimeout(r, ms)); (async () => { while (!(window.App?.ready && App.keep)) await w(100); await w(6000); App.openSide('home'); if (q.get('show') === 'end') { await w(500); const b = document.querySelector('#sBody'); b.scrollTop = 1e6; b.parentElement.scrollTop = 1e6; } })(); }
+const mode = q.get('auto'), OFF = 'no-signal-' + new URL('sw.js', location.href).href, wait = ms => new Promise(r => setTimeout(r, ms));
 if (mode) (async () => {
   const o = document.createElement('pre'); o.id = 'out'; o.style.cssText = 'position:fixed;inset:0;z-index:99999;margin:0;padding:16px;background:#fff;color:#111;font:14px/1.5 monospace;overflow:auto;white-space:pre-wrap'; document.body.append(o); if (q.has('peek')) o.style.display = 'none';
   const say = s => { o.textContent += s + '\n'; }, until = async (f, s = 90) => { const t = Date.now(); while (Date.now() - t < s * 1000) { if (await f()) return true; await wait(150); } return false; };
