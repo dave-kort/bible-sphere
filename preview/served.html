@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Check of what the test site hands out</title><pre id="o" style="font:16px/1.5 monospace;white-space:pre-wrap">Checking</pre><script type="module">
+const o=document.getElementById('o'),L=location.origin+'/',say=t=>o.textContent+='\n'+t,hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join(''),t=Date.now(),get=(p,q='')=>fetch(L+p+'?check='+t+q,{cache:'no-store'}),J=async p=>(await get(p)).json();
+const S=await J('preview/sums.json'),todo=Object.keys(S),N=todo.length,bad=[];
+await Promise.all(Array.from({length:12},async()=>{while(todo.length){const p=todo.shift();let e='';for(let k=0;k<4;k++){try{const r=await get(p==='index.html'?'':p==='404.html'?'404':p.split('/').map(encodeURIComponent).join('/')),h=await hex(await r.arrayBuffer());e=h===S[p]?'':r.status+' different';break}catch(x){e=x.message;await new Promise(r=>setTimeout(r,500))}}if(e)bad.push(p+': '+e)}}));
+say((N-bad.length)+' of '+N+' files served the same, byte for byte');bad.forEach(say);
+const V=await J('preview/verses.json'),B=await J('bsb.json'),T=await J('titles.json'),out=[];for(const [b,c,v] of B)v.forEach((x,k)=>out.push(b===18&&!k&&T[c]?T[c]+' '+x:x));let off=0;const E=new TextEncoder();for(let i=0;i<V.length;i++)if((await hex(E.encode(out[i]))).slice(0,12)!==V[i])off++;
+say(out.length+' verse places on the site against Berean’s own plain text: '+off+' different');
+for(const p of ['no-such-page','no/such/page','robots.txt','listen/none.xml']){const r=await get(p),x=await r.text();say('/'+p+': '+r.status+(/There’s no page here/.test(x)?', says so kindly':', BAD'))}
+for(const k of ['souer','hays','gilbert']){const x=new DOMParser().parseFromString(await (await get('listen/'+k+'.xml')).text(),'text/xml');say(k+' podcast: '+x.querySelectorAll('item').length+' chapters, '+(x.querySelector('parsererror')?'BROKEN':'reads well'))}
+const play=u=>new Promise(z=>{const a=new Audio(),end=x=>{a.removeAttribute('src');a.load();z(x)};setTimeout(()=>end('nothing came'),20000);a.onerror=()=>end('error '+a.error?.code);a.preload='metadata';a.muted=true;a.onloadedmetadata=()=>{const d=a.duration;a.onseeked=()=>end(Math.abs(a.currentTime-d/2)<2?d.toFixed(1)+' s, jumps':'no jump');a.currentTime=d/2};a.src=u});
+for(const [k,e] of [['souer',''],['hays','_H'],['gilbert','_G']]){const f='BSB_43_Jhn_003'+e+'.mp3';say(k+' John 3: publisher '+await play('https://openbible.com/audio/'+k+'/'+f)+'; our copy '+await play(L+'recordings/'+k+'/'+f))}
+say('DONE in '+Math.round((Date.now()-t)/1000)+' s');
+</script>
