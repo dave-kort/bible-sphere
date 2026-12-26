@@ -775,12 +775,13 @@ function showCard(i, all) {
   for (const [ot, sp] of q) add(ot, sp, 'quoted or echoed here');
   Array.from({ length: n }, (_, k) => off[i] + k).sort((a, b) => xv[b] - xv[a]).forEach(o => add(xt[o], xs[o]));
   $('#cGrp').innerHTML = `<i style="--c:${bColor(vb[i])}"></i>${esc(GROUPS[groupOf[vb[i]]].n)}`; $('#cRef').textContent = ref(i);
-  const show = cAll ? rows : rows.slice(0, 8);
+  const show = cAll ? rows : rows.slice(0, 8), had = cBody.contains(document.activeElement);
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
     <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
     <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Around and through</button><button data-way="out">Around</button><button data-way="in">Through</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
+  if (had) $('#cRef').focus({ preventScroll: true });
   wayLit(); if (!all) cBody.scrollTop = 0; cardEl.classList.add('on'); cardEl.inert = false; document.body.classList.add('card');
 }
 function hideCard() { if (cardAt < 0) return; cardAt = -1; cardEl.classList.remove('on'); cardEl.inert = true; document.body.classList.remove('card'); }
@@ -791,7 +792,7 @@ cardEl.addEventListener('click', e => {
   else if (d === 'all') showCard(cardAt, true);
   else if (d === 'close') { clearSel(); App.emit('userSelect'); }
   else if (d === 'listen') App.extra?.startListen(cardAt);
-  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); }
+  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); else setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); }
   else if (r) { App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
 });
 Object.assign(App, { hideCard, showCard, links: { in: inMesh, out: outMesh }, verseOn, look: LG, posOf: i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], pointOf: i => { V3.fromArray(P, i * 3).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H]; } });
@@ -893,7 +894,7 @@ function openReader(on) {
 }
 App.openReader = openReader;
 const cleanAddress = () => { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
-const closeBox = () => { const back = sel >= 0 && page.picked >= 0 && !journey && !path; openReader(false); if (!document.body.classList.contains('reading')) { cleanAddress(); if (back && !App.no3d && !SOLO) { showCard(sel); flyLinks(sel); } } };
+const closeBox = () => { const back = sel >= 0 && page.picked >= 0 && !journey && !path; openReader(false); if (!document.body.classList.contains('reading')) { cleanAddress(); if (back && !App.no3d && !SOLO) { showCard(sel); flyLinks(sel); if (document.activeElement === document.body) $('#cRef').focus({ preventScroll: true }); } } };
 const page = makePage(App, { select, renderTop, jump });
 // from the page: glide there when the sphere is in view, turn straight to it when the page covers it
 function jump(i, opt = {}) {
@@ -990,30 +991,40 @@ rBody.addEventListener('scroll', () => {
 
 // ---------- side panel ----------
 let sideName = null, bookView = -1, sideTab = {};
-const sBody = $('#sBody'), sTabs = $('#sTabs');
+const sBody = $('#sBody'), sTabs = $('#sTabs'), sideEl = $('#side'); let sideFrom = null;
 const SIDES = App.SIDES = {};
 function openSide(name, opts) {
   if (name === sideName && !opts) { closeSide(); return; }
-  sideName = name; document.body.classList.add('side');
+  if (!sideEl.contains(document.activeElement)) sideFrom = document.activeElement;
+  sideName = name; document.body.classList.add('side'); sideEl.inert = false;
   sideLit();
   if (opts?.tab) sideTab[name] = opts.tab;
   renderSide(opts);
+  setTimeout(() => { if (sideName && !sideEl.contains(document.activeElement)) $('#sTitle').focus({ preventScroll: true }); }, 60);   // the keyboard and VoiceOver go along into the panel
   if (page.covers()) openReader(false);
 }
 const sideLit = () => { document.querySelectorAll('[data-side]').forEach(b => { const on = b.dataset.side === sideName; b.classList.toggle('hot', on); b.setAttribute('aria-expanded', on); }); $('#rMenu').setAttribute('aria-expanded', !!sideName); };
-function closeSide() { sideName = null; document.body.classList.remove('side'); sideLit(); VU.uPrev.value = -1; App.emit('sideClosed'); }
+function closeSide() {
+  // back to the button that opened it, if the keyboard or VoiceOver was in the panel
+  const back = sideName && sideEl.contains(document.activeElement) && [sideFrom, $(`#dock [data-side=${sideName}]`)].find(e => e?.isConnected && e !== qIn && !e.closest('[inert]') && e !== document.body);
+  sideName = null; document.body.classList.remove('side'); sideEl.inert = true; if (back) back.focus({ preventScroll: true, focusVisible: !byFinger });
+  sideLit(); VU.uPrev.value = -1; App.emit('sideClosed');
+}
+let byFinger = false; for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { byFinger = e.pointerType === 'touch'; }, true);     // after a tap no ring is drawn around the button
 function renderSide(opts) {
   const S = SIDES[sideName]; if (!S) return;
-  // the button or list that was in use stays in use when the panel is drawn again under it
-  const sig = e => e.id + e.tagName + JSON.stringify(e.dataset), at = document.activeElement, held = opts?.keepScroll && at?.matches('button,select') && sBody.contains(at) ? sig(at) : '';
-  const r = S.render(opts || {}, sideTab[sideName]);
+  const r = S.render(opts || {}, sideTab[sideName]), a = document.activeElement, was = a !== sideEl && sideEl.contains(a) && sameAs(a);
   $('#sGrp').innerHTML = r.grp || ''; $('#sTitle').textContent = r.title || '';
   $('#sBack').style.display = r.back ? '' : 'none'; $('#sBack').onclick = r.back || null;
-  sTabs.innerHTML = (r.tabs || []).map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === (sideTab[sideName] || r.tabs[0][0])}">${esc(l)}</button>`).join('');
-  sTabs.style.display = r.tabs ? '' : 'none';
-  sBody.innerHTML = r.html; sBody.scrollTop = opts?.keepScroll ? sBody.scrollTop : 0; if (held) [...sBody.querySelectorAll('button,select')].find(e => sig(e) === held)?.focus({ preventScroll: true });
+  sTabs.innerHTML = (r.tabs || []).map(([k, l]) => `<button role="tab" data-tab="${k}" aria-controls="sBody" aria-selected="${k === (sideTab[sideName] || r.tabs[0][0])}">${esc(l)}</button>`).join('');
+  sTabs.style.display = r.tabs ? '' : 'none'; if (r.tabs) sBody.setAttribute('role', 'tabpanel'); else sBody.removeAttribute('role');
+  sBody.innerHTML = r.html; sBody.scrollTop = opts?.keepScroll ? sBody.scrollTop : 0;
   r.after && r.after(sBody);
+  // the panel was drawn anew: whoever is on the keyboard stays on the same button, or goes to the panel's name
+  if (was && (!sideEl.contains(document.activeElement) || (a.id === 'sBack' && !r.back))) ([...sideEl.querySelectorAll('button,input,select,textarea,summary')].find(e => sameAs(e) === was && e.id !== 'sBack') || $('#sTitle')).focus({ preventScroll: true });
 }
+const sameAs = e => e.tagName + [...e.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => x.name + '=' + x.value).join();
+sTabs.addEventListener('keydown', e => { const d = { ArrowRight: 'nextElementSibling', ArrowLeft: 'previousElementSibling' }[e.key], t = d && e.target[d]; if (t) { e.preventDefault(); t.focus(); t.click(); } });
 sTabs.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t) return; sideTab[sideName] = t.dataset.tab; renderSide({}); });
 sBody.addEventListener('click', e => SIDES[sideName]?.click?.(e));
 sBody.addEventListener('input', e => SIDES[sideName]?.input?.(e));
@@ -1144,7 +1155,8 @@ function runSearch() {
     html += res.slice(0, 120).map(i => `<button class="ri" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${snip(T[i], hl)}</button>`).join('');
     if (res.length > 120) html += `<div class="rmore">Showing the first 120, in the order of the Bible.${page.covers() ? ' Add a word to narrow it down.' : ` The ribbon below shows where all ${res.length.toLocaleString()} fall.`}</div>`;
   } else if (!pr && !html) html += `<div class="rhead"><span>No verses match “${esc(q)}”. Try a word, a phrase in quotes, a person or a reference like Psalm 23.</span></div>`;
-  results.innerHTML = html; results.classList.toggle('on', !!html); rIdx = -1;
+  results.innerHTML = html; results.classList.toggle('on', !!html); rIdx = -1; qIn.removeAttribute('aria-activedescendant');
+  results.querySelectorAll('.ri').forEach((el, k) => { el.id = 'ri' + k; el.setAttribute('role', 'option'); el.setAttribute('aria-selected', false); });
 }
 function snip(s, hl) {
   hl.lastIndex = 0; const m = hl.exec(s); let a = 0, b = s.length;
@@ -1153,11 +1165,12 @@ function snip(s, hl) {
   while ((mm = hl.exec(part))) { out += esc(part.slice(last, mm.index)) + '<mark>' + esc(mm[0]) + '</mark>'; last = mm.index + mm[0].length; if (!mm[0].length) hl.lastIndex++; }
   return (a > 0 ? '…' : '') + out + esc(part.slice(last)) + (b < s.length ? '…' : '');
 }
+new window.MutationObserver(() => qIn.setAttribute('aria-expanded', results.classList.contains('on'))).observe(results, { attributes: true, attributeFilter: ['class'] });
 qIn.addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(runSearch, 160); });
 qIn.addEventListener('focus', () => { if (results.innerHTML) results.classList.add('on'); });
 qIn.addEventListener('keydown', e => {
   const items = [...results.querySelectorAll('.ri')];
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rIdx = Math.max(0, Math.min(items.length - 1, rIdx + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((el, k) => el.classList.toggle('on', k === rIdx)); items[rIdx]?.scrollIntoView({ block: 'nearest' }); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rIdx = Math.max(0, Math.min(items.length - 1, rIdx + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((el, k) => { el.classList.toggle('on', k === rIdx); el.setAttribute('aria-selected', k === rIdx); }); if (items[rIdx]) qIn.setAttribute('aria-activedescendant', items[rIdx].id); items[rIdx]?.scrollIntoView({ block: 'nearest' }); }
   if (e.key === 'Enter') { clearTimeout(sT); runSearch(); const it = [...results.querySelectorAll('.ri')][Math.max(0, rIdx)]; if (it) pick(it); }
   if (e.key === 'Escape') { if (qIn.value) { qIn.value = ''; runSearch(); } else qIn.blur(); }
 });
@@ -1374,6 +1387,7 @@ function step(d) {
   App.emit('userSelect'); select(i, { open: on, card: !on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
 }
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && e.target.closest?.('#side :is(input,textarea,select)')) { $('#sTitle').focus({ preventScroll: true }); return; }     // out of the box first; the next Esc closes the panel
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
@@ -1381,8 +1395,8 @@ addEventListener('keydown', e => {
   else if (k === 'Backspace' && trail.length) { e.preventDefault(); App.back(); }
   else if (k === 'Escape' && path) stopPath();
   else if (k === 'Escape') { if (App.speaking) App.emit('stopListen'); else if (journey) stopJourney(); else if (focus) clearFocus(); else if (document.body.classList.contains('reading')) closeBox(); else if (sideName) closeSide(); else if (sel >= 0) clearSel(); }
-  else if ((k === 'ArrowRight' || k === 'ArrowDown') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(1); }
-  else if ((k === 'ArrowLeft' || k === 'ArrowUp') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet')) { e.preventDefault(); step(-1); }
+  else if ((k === 'ArrowRight' || k === 'ArrowDown') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet,#side')) { e.preventDefault(); step(1); }
+  else if ((k === 'ArrowLeft' || k === 'ArrowUp') && sel >= 0 && !e.target.closest('button:not(.pg button),.sheet,#side')) { e.preventDefault(); step(-1); }
   else if (k === ']' && sel >= 0) $('#rNext').click();
   else if (k === '[' && sel >= 0) $('#rPrev').click();
   else if (k === 'r') randomVerse();

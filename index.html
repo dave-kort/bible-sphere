@@ -72,6 +72,7 @@ body.resting #labels *,body.resting #reticle *{animation-play-state:paused}
 .lb.x{display:flex;align-items:center;gap:6px;height:26px;padding:0;cursor:pointer;text-shadow:none;transition:opacity .25s;font:600 12.5px var(--sans);color:#fcf4dd}
 .lb.x i{width:14px;height:14px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 12px var(--c),inset 0 0 6px var(--c);flex:none;animation:ret 2.2s ease-in-out infinite}
 .lb.x span{padding:4px 9px;border-radius:999px;background:rgba(24,15,9,.82);border:1px solid var(--c);transition:background .15s,color .15s}
+.lb.x:not([style*="opacity: 1"]){visibility:hidden;transition:opacity .25s,visibility 0s .25s}   /* one that isn’t showing can’t be reached by the keyboard or VoiceOver */
 .lb.x:focus-visible span{background:var(--c);color:#1a1000}@media (hover:hover) and (pointer:fine){.lb.x:hover span{background:var(--c);color:#1a1000}}
 </style>
 <div id="stage"></div>
@@ -80,7 +81,7 @@ body.resting #labels *,body.resting #reticle *{animation-play-state:paused}
 <button id="facing" inert title="See this book’s chapters"><b></b><span></span></button>
 <div id="ftag" aria-hidden="true" hidden></div>
 <aside id="card" class="panel glass" aria-label="The verse you chose" inert>
-  <div class="ph"><div class="tt"><span class="grp" id="cGrp"></span><h2 id="cRef"></h2></div><button class="ib" data-do="close" aria-label="Close this verse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="ph"><div class="tt"><span class="grp" id="cGrp"></span><h2 id="cRef" tabindex="-1"></h2></div><button class="ib" data-do="close" aria-label="Close this verse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="pb" id="cBody"></div>
 </aside>
 
@@ -144,9 +145,9 @@ body.side.reading .brand{display:none}
   </div>
   <div class="sbox">
     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Search words, people or a verse" aria-label="Search the Bible, a person, a place or a reference">
+    <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Search words, people or a verse" aria-label="Search the Bible, a person, a place or a reference" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
     <button id="sclear" aria-label="Clear search">×</button>
-    <div id="results" class="glass" role="listbox"></div>
+    <div id="results" class="glass" role="listbox" aria-label="Search results"></div>
   </div>
   <button id="bHome" hidden title="Back to the whole sphere" aria-label="Back to the whole sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500c-4 5-4 12 0 17M12 3.500c4 5 4 12 0 17"/></svg><span class="wide">Back to the whole sphere</span><span class="slim">Whole sphere</span></button>
   <button id="bBack" class="glass" hidden title="Ride back the way you came (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to <span></span></button>
@@ -199,7 +200,7 @@ body.reading .tb span,body.side .tb span{display:none}
 @media (min-width:701px){@container dock (max-width:1080px){.tb span{display:none}}@container dock (max-width:660px){#legend{display:none}}@container dock (max-width:560px){.seg{display:none}.tools{flex:1;gap:0}.tb{flex:1;min-width:28px;padding:0}}}
 </style>
 <nav id="dock" class="glass" aria-label="Canon and controls">
-  <div class="rib"><span class="cov">Old Covenant</span><div class="ribc"><canvas id="ribbon" aria-label="The canon from Genesis to Revelation; drag to travel"></canvas><div id="ribtip"></div></div><span class="cov">New Covenant</span></div>
+  <div class="rib"><span class="cov">Old Covenant</span><div class="ribc"><canvas id="ribbon" role="img" aria-label="The canon from Genesis to Revelation; drag to travel"></canvas><div id="ribtip"></div></div><span class="cov">New Covenant</span></div>
   <div class="row">
     <div class="seg" role="group" aria-label="Arrange the sphere by">
       <button data-lay="canon" aria-pressed="true" title="Arrange by canon (Genesis to Revelation)">Canon</button>
@@ -228,7 +229,7 @@ body.reading #reader{transform:none;opacity:1}
 .ph .tt{flex:1}
 .grp{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--mute)}
 .grp i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
-.ph h2{margin:4px 0 0;font:600 clamp(30px,3vw,38px)/1.05 var(--serif)}
+.ph h2{outline:none;margin:4px 0 0;font:600 clamp(30px,3vw,38px)/1.05 var(--serif)}
 .ib{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--mute);flex:none}
 @media (hover:hover) and (pointer:fine){.ib:hover{background:rgba(255,255,255,.07);color:var(--ink)}}
 .ib svg{width:18px;height:18px}
@@ -405,22 +406,22 @@ input[type=date].fin{-webkit-appearance:none;appearance:none;display:block;text-
 .kbd kbd{font:12px var(--sans);padding:2px 6px;border-radius:5px;border:1px solid var(--line);color:var(--ink)}
 .empty{color:var(--mute);font-size:14.5px;margin:16px 0;line-height:1.5}
 </style>
-<aside id="side" class="panel glass" aria-label="Side panel">
+<aside id="side" class="panel glass" aria-labelledby="sTitle" inert>
   <div class="ph">
     <button class="ib" id="sBack" aria-label="Back" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="tt"><span class="grp" id="sGrp"></span><h2 id="sTitle"></h2></div>
+    <div class="tt"><span class="grp" id="sGrp"></span><h2 id="sTitle" tabindex="-1"></h2></div>
     <button class="ib" id="sClose" aria-label="Close panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
-  <div class="tabs" id="sTabs" role="tablist"></div>
-  <div class="pb" id="sBody"></div>
+  <div class="tabs" id="sTabs" role="tablist" aria-labelledby="sTitle"></div>
+  <div class="pb" id="sBody" aria-labelledby="sTitle"></div>
 </aside>
 
 <style>
 #tip{position:fixed;left:0;top:0;z-index:8;max-width:340px;padding:11px 13px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .12s;font-size:14px;line-height:1.45;background:rgba(26,19,13,.88);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #tip b{display:block;font-size:13px;margin-bottom:3px}
 #tip span{font-family:var(--serif);font-size:17px;color:#e9e2d0}
-#caption{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);width:min(820px,calc(100vw - 40px));text-align:center;z-index:5;pointer-events:none;opacity:0;transition:opacity .9s}
-#caption.on{opacity:1}
+#caption{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);width:min(820px,calc(100vw - 40px));text-align:center;z-index:5;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+#caption.on{opacity:1;visibility:visible;transition:opacity .9s}
 #caption::before{content:"";position:absolute;inset:-40px -60px;background:radial-gradient(closest-side,rgba(12,8,5,.72),transparent);z-index:-1}
 #caption .cr{font-size:13.5px;font-weight:600;letter-spacing:.02em}
 #caption .ct{font:italic 500 clamp(22px,3.1vw,34px)/1.32 var(--serif);margin-top:8px;text-wrap:balance}
@@ -435,10 +436,10 @@ input[type=date].fin{-webkit-appearance:none;appearance:none;display:block;text-
 body.covered #plPick{top:auto;bottom:calc(100% + 8px)}
 #player .pr small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
 #player select{height:36px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px;padding:0 6px}
-#hint{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100vw - 16px);font-size:13.5px;color:var(--mute);text-align:center;text-wrap:balance;padding:9px 16px;border-radius:999px;background:rgba(26,19,13,.6);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
-#hint.on{opacity:1}
+#hint{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100vw - 16px);font-size:13.5px;color:var(--mute);text-align:center;text-wrap:balance;padding:9px 16px;border-radius:999px;background:rgba(26,19,13,.6);border:1px solid var(--line);opacity:0;visibility:hidden;transition:opacity 1s,visibility 0s 1s;pointer-events:none}
+#hint.on{opacity:1;visibility:visible;transition:opacity 1s}
 #loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#291b00,#0a0703 70%);transition:opacity 1.4s}
-#loader.done{opacity:0;pointer-events:none}
+#loader.done{opacity:0;visibility:hidden;transition:opacity 1.4s,visibility 0s 1.4s;pointer-events:none}
 #loader .in{text-align:center;padding:24px;max-width:460px}
 #loader h2{margin:0;font:italic 500 clamp(26px,4vw,38px)/1.25 var(--serif);color:#f3ecda}
 #loader p{margin:10px 0 22px;color:var(--mute);font-size:14px}
