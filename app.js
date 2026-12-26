@@ -1662,7 +1662,7 @@ function fromHash() {
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
-  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, link: true, card: !!(history.state?.own && history.state.card), pick: !!m[3] && +m[3] > 1 });
+  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, link: true, card: !history.state?.own || !!history.state.card, pick: !!m[3] && +m[3] > 1 });
   return true;
 }
 cam.tDist = homeDist(); if (RM) cam.dist = cam.tDist;
@@ -1673,7 +1673,8 @@ addEventListener('hashchange', () => {
 App.ready = true;
 // Coming back or following a link? The app marks every address it writes itself (the mark stays with that page of the browser's
 // history, never in the link). So a marked address is a reload or a restored tab, and the site opens fresh with the box closed;
-// an unmarked one was followed, typed or pasted, and opens its verse. A site started from the Home Screen always opens fresh.
+// an unmarked one was followed, typed or pasted: the sphere comes first, turned to that verse with its small card at the side,
+// and Read opens the page. A site started from the Home Screen always opens fresh.
 if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
 try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, changed: () => { vGeo.attributes.aColor.needsUpdate = true; } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
