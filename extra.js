@@ -162,9 +162,10 @@ App.on('hash', h => { if (/^plan-/.test(h)) { plans.open(h); return; } const c =
 // =============== people, places, events ===============
 let PEOPLE = null, PLACES = null, EVENTS = null; const vPeople = new Map(), vPlaces = new Map();
 const vs = n => `${n.toLocaleString()} verse${n === 1 ? '' : 's'}`, there = d => undelta(d).filter(i => T[i]);      // a verse the BSB leaves out isn’t counted
+const other = (n, a) => (a || []).filter(x => !` ${n} `.includes(` ${x} `));      // Philip the Evangelist is not “also Philip”
 const metaReady = Promise.all([App.load('people.json'), App.load('places.json'), App.load('events.json')]).then(([p, l, e]) => {
-  PEOPLE = p.map(r => ({ n: r[0], g: r[1], by: r[2], dy: r[3], d: r[4], v: there(r[5]), fa: r[6], mo: r[7], ch: r[8], sib: r[9], pa: r[10], ev: r[11], aka: r[12] || [] }));
-  PLACES = l.map(r => ({ n: r[0], lat: r[1], lon: r[2], ty: r[3], d: r[4], v: there(r[5]), aka: r[6] || [] }));
+  PEOPLE = p.map(r => ({ n: r[0], g: r[1], by: r[2], dy: r[3], d: r[4], v: there(r[5]), fa: r[6], mo: r[7], ch: r[8], sib: r[9], pa: r[10], ev: r[11], aka: other(r[0], r[12]) }));
+  PLACES = l.map(r => ({ n: r[0], lat: r[1], lon: r[2], ty: r[3], d: r[4], v: there(r[5]), aka: other(r[0], r[6]) }));
   EVENTS = e.map(r => ({ t: r[0], y: r[1], v: r[2], pp: r[3], pl: r[4] }));
   PEOPLE.forEach((p, k) => { if (p.n === 'God' || p.v.length > 3000) return; for (const i of p.v) (vPeople.get(i) || vPeople.set(i, []).get(i)).push(k); });
   PLACES.forEach((p, k) => { for (const i of p.v) (vPlaces.get(i) || vPlaces.set(i, []).get(i)).push(k); });
@@ -277,11 +278,11 @@ App.SIDES.explore = {
     const on = App.focus?.key === 'quotes';
     const groups = new Map(); for (const q of QUOTES) { const b = vb[q[0]]; (groups.get(b) || groups.set(b, []).get(b)).push(q); }
     return { grp: 'Explore', title: 'The Old in the New', tabs,
-      html: `<p class="empty" style="margin-top:6px">${QUOTES.length} New Testament verses share their wording with an Old Testament passage they cross-reference: direct quotations and close echoes, found by matching the BSB’s own words.</p>
+      html: `<p class="empty" style="margin-top:6px">${new Set(QUOTES.map(q => q[0])).size} New Testament verses share their wording with ${QUOTES.length} Old Testament passages they cross-reference: direct quotations and close echoes, found by matching the BSB’s own words. A match in words isn’t always a quotation.</p>
         <button class="chip${on ? ' on' : ''}" data-act="quotes">${on ? 'Hide the amber arcs' : 'Show them all as amber arcs'}</button>
-        <div class="sec"><span><b>Most quoted books</b></span></div>
+        <div class="sec"><span><b>Books most often matched</b></span></div>
         ${topB.map(([b, n]) => `<div style="display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13.5px;margin:6px 0"><span>${esc(BOOKS[b])}</span><span class="bar" style="margin:0"><i style="width:${n / mx * 100}%;background:${bColor(b)};box-shadow:none"></i></span><small style="text-align:right;color:var(--mute)">${n}</small></div>`).join('')}
-        ${[...groups].map(([b, qs]) => `<div class="sec"><span><b>${esc(BOOKS[b])}</b> · ${qs.length}</span></div>${qs.slice(0, 30).map(([nt, ot, sp]) => `<button class="xr" data-i="${nt}"><span class="rf" style="color:${bColor(vb[nt])}">${esc(ref(nt))}</span><span class="rf" style="color:${bColor(vb[ot])}">← ${esc(refR(ot, sp))}</span>${esc(clip(T[nt], 90))}</button>`).join('')}`).join('')}` };
+        ${[...groups].map(([b, qs]) => `<div class="sec"><span><b>${esc(BOOKS[b])}</b> · ${qs.length}</span></div>${qs.map(([nt, ot, sp]) => `<button class="xr" data-i="${nt}"><span class="rf" style="color:${bColor(vb[nt])}">${esc(ref(nt))}</span><span class="rf" style="color:${bColor(vb[ot])}">← ${esc(refR(ot, sp))}</span>${esc(clip(T[nt], 90))}</button>`).join('')}`).join('')}` };
   },
   click(e) {
     const t = e.target;

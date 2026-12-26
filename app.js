@@ -772,7 +772,7 @@ const cardEl = $('#card'), cBody = $('#cBody'); let cAll = false, cardAt = -1;
 function showCard(i, all) {
   cAll = !!all; cardAt = i; const n = off[i + 1] - off[i], q = quoteOf.get(i) || [], seen = new Set(), rows = [];
   const add = (v, sp, note) => { if (seen.has(v)) return; seen.add(v); rows.push(`<button class="xr" data-i="${v}"><span class="rf" style="color:${bColor(vb[v])}">${esc(refR(v, sp))}${note ? ` <small>${note}</small>` : ''}</span>${T[v] ? esc(T[v]) : 'Verse omitted in the BSB.'}</button>`); };
-  for (const [ot, sp] of q) add(ot, sp, 'quoted here');
+  for (const [ot, sp] of q) add(ot, sp, 'quoted or echoed here');
   Array.from({ length: n }, (_, k) => off[i] + k).sort((a, b) => xv[b] - xv[a]).forEach(o => add(xt[o], xs[o]));
   $('#cGrp').innerHTML = `<i style="--c:${bColor(vb[i])}"></i>${esc(GROUPS[groupOf[vb[i]]].n)}`; $('#cRef').textContent = ref(i);
   const show = cAll ? rows : rows.slice(0, 8);
@@ -912,8 +912,8 @@ function renderTop() {
   const xr = [];
   for (let o = off[i]; o < off[i + 1]; o++) xr.push(`<button class="xr" data-i="${xt[o]}"><span class="rf" style="color:${bColor(vb[xt[o]])}">${esc(refR(xt[o], xs[o]))}</span>${esc(clip(T[xt[o]] || '', 120))}</button>`);
   let qb = '';
-  if (quoteOf.has(i)) qb += `<div class="qbox"><div class="k">Quotes the Old Testament</div>${quoteOf.get(i).map(([ot, sp]) => `<button data-i="${ot}"><b>${esc(refR(ot, sp))}</b>${esc(clip(T[ot], 170))}</button>`).join('')}</div>`;
-  if (quotedBy.has(i)) qb += `<div class="qbox"><div class="k">Quoted in the New Testament</div>${quotedBy.get(i).map(nt => `<button data-i="${nt}"><b>${esc(ref(nt))}</b>${esc(clip(T[nt], 170))}</button>`).join('')}</div>`;
+  if (quoteOf.has(i)) qb += `<div class="qbox"><div class="k">Quotes or echoes the Old Testament</div>${quoteOf.get(i).map(([ot, sp]) => `<button data-i="${ot}"><b>${esc(refR(ot, sp))}</b>${esc(clip(T[ot], 170))}</button>`).join('')}</div>`;
+  if (quotedBy.has(i)) qb += `<div class="qbox"><div class="k">Quoted or echoed in the New Testament</div>${quotedBy.get(i).map(nt => `<button data-i="${nt}"><b>${esc(ref(nt))}</b>${esc(clip(T[nt], 170))}</button>`).join('')}</div>`;
   $('#rTop').innerHTML = `<div class="card" style="--c:${gcol}">${words.verse(i)}
     <div class="meta"><span>${esc(ref(i))} · BSB</span><span class="acts">${App.cardActions ? App.cardActions(i) : ''}<button class="chip" data-act="copy">Copy</button></span></div>
     <div id="rCardX">${App.cardExtra ? App.cardExtra(i) : ''}</div></div>

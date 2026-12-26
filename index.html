@@ -102,7 +102,7 @@ body.side.reading .brand{display:none}
 .sbox svg.ic{position:absolute;left:15px;top:13px;width:18px;height:18px;color:var(--mute);pointer-events:none;z-index:1}
 #sclear{position:absolute;right:4px;top:4px;width:40px;height:40px;border-radius:10px;color:var(--mute);display:none;font-size:22px;line-height:1}
 @media (hover:hover) and (pointer:fine){#sclear:hover{color:var(--ink);background:rgba(255,255,255,.06)}}
-#results{position:absolute;left:0;top:100%;width:max(100%,min(400px,100vw - 24px));z-index:2;margin-top:8px;max-height:min(52vh,520px);overflow:auto;padding:6px;display:none;overscroll-behavior:contain}
+#results{overflow-wrap:anywhere;position:absolute;left:0;top:100%;width:max(100%,min(400px,100vw - 24px));z-index:2;margin-top:8px;max-height:min(52vh,520px);overflow:auto;padding:6px;display:none;overscroll-behavior:contain}
 #results.on{display:block}
 .rhead{padding:8px 10px 10px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:10px}
 .rhead b{color:var(--ink);font-weight:600}
