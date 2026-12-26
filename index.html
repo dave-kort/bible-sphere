@@ -512,6 +512,15 @@ button:active:not(:disabled){opacity:.6}
 <link rel="stylesheet" href="read.css">
 <link rel="stylesheet" href="sphere.css">
 <script type="importmap">{"imports":{"three":"./three/three.module.min.js","three/addons/":"./three/jsm/"}}</script>
+<script>
+// If the site's own code never arrives, or this browser can't run it, nothing in it can say so. This does.
+addEventListener('error', function (e) {
+  var n = document.getElementById('lnum'), lost = e.target && e.target.tagName === 'SCRIPT', b;
+  if (window.App || !n || document.getElementById('lTry') || !(lost || e.message)) return;
+  n.style.color = '#ff8a8a'; n.textContent = lost ? 'Part of the site didn’t arrive. Check your signal, then try again.' : 'This browser may be too old for Bible Sphere. Update it, or open the site in another one.';
+  b = document.createElement('button'); b.id = 'lTry'; b.className = 'chip'; b.style.margin = '14px auto 0'; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; n.parentNode.insertBefore(b, n.nextSibling);
+}, true);
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
