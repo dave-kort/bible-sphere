@@ -6,9 +6,10 @@
 // away, this removes itself, but only when the site says so on two different days. One odd answer, like the sign-in page of a
 // public Wi-Fi, never costs anyone their copy.
 // The Hebrew and Greek are kept only for those who ask. keep.js saves those files, each under its fingerprint; here a page is
-// handed one only when the list of its own version names that very fingerprint.
+// handed one only when the list of its own version names that very fingerprint. Recordings are kept the same way, and a player
+// that asks for part of one gets just that part.
 
-const SET = 'bs-set-', MORE = 'bs-more-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json', DAY = 20 * 3600e3;
+const SET = 'bs-set-', MORE = 'bs-more-', SOUND = 'bs-sound-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json', DAY = 20 * 3600e3;
 const base = new URL('./', self.location).href, at = f => new URL(f, base).href;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
@@ -21,7 +22,9 @@ self.addEventListener('message', e => {
   if (e.data?.use) e.waitUntil(tie(e.source?.id, e.data.use));
 });
 self.addEventListener('fetch', e => {
-  const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || !u.href.startsWith(base) || r.headers.has('range')) return;
+  const r = e.request, u = new URL(r.url);
+  if (r.method === 'GET' && u.href.startsWith(base + 'recordings/') && u.searchParams.has('s') && !u.searchParams.has('new')) { e.respondWith(sound(r)); return; }
+  if (r.method !== 'GET' || !u.href.startsWith(base) || r.headers.has('range')) return;
   const f = u.href.slice(base.length).split(/[?#]/)[0];
   if (r.mode === 'navigate') { if (f === '' || f === 'index.html') e.respondWith(open(e)); return; }
   if (f === LIST || f === 'sw.js' || /^preview\//.test(f) || u.searchParams.has('new')) return;
@@ -51,7 +54,7 @@ async function gone(now) {
     const t = was ? +await was.text() : 0, d = Date.now() - t; if (t && d > DAY) { await leave(); return true; } if (!t || d < 0) await p.put(k, new Response(String(Date.now())));
   } catch (e) {}
 }
-async function leave() { for (const n of await caches.keys()) if (n.startsWith(SET + base) || n === PAGES + base || n === MORE + base) await caches.delete(n); await self.registration.unregister(); }
+async function leave() { for (const n of await caches.keys()) if (n.startsWith(SET + base) || n === PAGES + base || n === MORE + base || n === SOUND + base) await caches.delete(n); await self.registration.unregister(); }
 
 const pages = () => caches.open(PAGES + base);
 // A page that came from the site is marked 'net:' and its version. It gets the copy of that version, and never another one's.
@@ -89,6 +92,15 @@ const named = new Map();
 async function extra(name, f) {
   if (!named.has(name)) { const d = await (await caches.open(name)).match(at('_whole')); named.set(name, Object.assign({}, ...Object.values((await d?.json())?.more || {}))); }
   const sum = named.get(name)[f]; return sum && await caches.has(MORE + base) ? (await caches.open(MORE + base)).match(at('_sum/' + sum)) : null;
+}
+
+async function sound(r) {
+  const hit = await caches.has(SOUND + base) && await (await caches.open(SOUND + base)).match(r.url); if (!hit) return fetch(r);
+  const b = await hit.blob(), n = b.size, h = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes' }, m = /^bytes=(\d*)-(\d*)$/.exec(r.headers.get('range') || '');
+  if (!m || (!m[1] && !m[2])) return new Response(b, { headers: { ...h, 'content-length': String(n) } });
+  const from = m[1] ? +m[1] : Math.max(0, n - +m[2]), to = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+  if (from > to) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${n}` } });
+  return new Response(b.slice(from, to + 1, 'audio/mpeg'), { status: 206, headers: { ...h, 'content-range': `bytes ${from}-${to}/${n}`, 'content-length': String(to - from + 1) } });
 }
 
 // makes the copy: files that haven't changed come from the last one, and every file is checked before it counts
