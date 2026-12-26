@@ -121,7 +121,7 @@ body.picked #reader .bar2{display:none}
 #reader .sh h2 small{font-weight:400;font-size:13px;color:var(--mu)}
 #reader .sh .x{width:44px;height:44px;border-radius:11px;font-size:24px;line-height:1;color:var(--mu);flex:none}
 @media (hover:hover) and (pointer:fine){#reader .sh .x:hover{background:var(--press)}}
-#aa{right:10px;top:62px;width:min(340px,calc(100% - 20px));padding:14px 18px 18px}
+#aa{right:10px;top:62px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 72px);overflow:auto;overscroll-behavior:contain;padding:14px 18px 18px}
 #aa .row1{display:flex;align-items:center;gap:6px}
 #aa .row1 input{flex:1;height:44px;accent-color:var(--ac)}
 #aa .row1 .sm{font:500 16px/1 var(--rd)}#aa .row1 .lg1{font:500 25px/1 var(--rd)}
@@ -173,6 +173,7 @@ body.picked #reader .bar2{display:none}
 #stBody .ow.on{background:var(--hl)}@media (hover:hover) and (pointer:fine){#stBody .ow:hover{background:var(--hl)}}
 #stBody .qbox{background:none;border-color:var(--ln)}
 #stBody .qbox button{font:400 16px/1.45 var(--rd)}
+#stBody .qbox .k{display:block;height:auto;padding:0;font:600 13px/1.5 var(--sans)}
 #stBody .lex,#stBody .savebox,#stBody .note,#stBody .savebox input{background:var(--pg);border-color:var(--ln);color:var(--tx)}
 #reader:not([data-look=dark]) #stBody .rf{color:var(--ac)!important}
 
@@ -180,7 +181,8 @@ body.picked #reader .bar2{display:none}
 body.covered #reader{inset:0;width:auto;height:auto;border-radius:0;box-shadow:none;--rsb:env(safe-area-inset-bottom,0px);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 body.covered #reader .bar1{padding-top:calc(6px + var(--sat))}
 body.covered #aa,body.covered #picker{top:calc(58px + var(--sat))}
-body.covered #aa{right:calc(10px + var(--sar))}
+body.covered #aa{right:calc(10px + var(--sar));max-height:calc(100% - 68px - var(--sat) - var(--sab))}
+body.covered #picker{max-height:calc(100% - 68px - var(--sat) - var(--sab))}
 body.covered #top{opacity:0}
 body.covered #top>*{pointer-events:none}
 body.covered #dock,body.covered #labels,body.covered #caption,body.covered #hint{opacity:0;pointer-events:none}
@@ -213,6 +215,7 @@ body.riding.covered #reader{transform:none!important}
 #player{visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
 body:has(#player.on) #sBody{padding-bottom:150px}
 body:has(#player.on) #reader .credit{padding-bottom:110px}
+body.covered:has(#player.on) #stBody{padding-bottom:calc(140px + var(--rsb,0px))}
 #player.on{z-index:9;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
 body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 #plNote{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(440px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:18px;background:rgba(30,22,15,.95);border:1px solid rgba(255,236,206,.18);color:#f4ead7;font-size:14px;line-height:1.4;text-align:left}
@@ -220,6 +223,22 @@ body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0
 #plNote .chip{flex:none;min-height:44px;background:#f59e26;border-color:#f59e26;color:#160e01}
 body.covered #plNote{top:auto;bottom:calc(100% + 8px)}
 @media (max-width:700px){#plNote{top:auto;bottom:calc(100% + 8px)}}
+/* the player keeps off the words, the card and the buttons: over the bar beside an open panel or card, at the foot of an open page */
+#player{width:max-content}
+body.reading #player{background:rgba(30,22,15,.95)}
+@media (min-width:701px){
+  body:is(.card,.side,.reading):not(.covered) #player{top:auto;bottom:calc(128px + var(--sab));transform:translate(-50%,260%)}
+  body:is(.card,.side,.reading):not(.covered) #player.on{transform:translate(-50%,0)}
+  body:is(.card,.side,.reading):not(.covered) :is(#plPick,#plNote){top:auto;bottom:calc(100% + 8px)}
+  body.side:not(.covered) #player{left:calc((100vw + var(--sw) + 16px) / 2)}
+  body.card:not(.covered) #player{left:calc((100vw - 412px) / 2)}
+  body.side.card:not(.covered) #player{left:calc((100vw + var(--sw) - 396px) / 2)}
+  body.reading:not(.covered) #player{left:calc(100vw - 16px - var(--rw) + var(--pw) / 2);bottom:82px}
+}
+@media (max-width:700px){
+  body:not(.side,.card,.covered) #player{bottom:calc(158px + var(--sab))}
+  body:has(#player.on) #facing{bottom:calc(228px + var(--sab))}
+}
 
 /* deep study: the words behind a verse */
 #stBody .wt{margin:12px 0 -6px;font:400 calc(16px*min(var(--fs),1.6))/1.45 var(--rd);color:var(--mu)}
@@ -318,9 +337,10 @@ body.worded #reader :is(.bar2,.vbar){display:none}
   #rChap{padding:18px 22px 16px}
   body.covered #rChap{padding-top:20px}
   #reader .credit{padding:0 22px 30px}
-  #rChap .q1,#rChap .q2{padding-left:2.5em}
-  #rChap .q1{text-indent:-2.5em}
-  #rChap .q2{text-indent:-1.3em}
+  /* the step of a poem's lines stops growing with very large letters, so that more than a word fits beside it */
+  #rChap .q1,#rChap .q2{padding-left:min(2.5em,56px)}
+  #rChap .q1{text-indent:max(-2.5em,-56px)}
+  #rChap .q2{text-indent:max(-1.3em,-30px)}
   #reader .t{display:none}
   #study,body.study #study{position:absolute;left:0;right:0;bottom:0;width:auto;height:min(72%,640px);z-index:4;border:0;border-top:1px solid var(--ln);border-radius:20px 20px 0 0;box-shadow:0 -14px 50px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;--stw:0px}
   body.study #study{transform:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
