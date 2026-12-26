@@ -1,17 +1,17 @@
 {
-"v": "2d6f0b8ad4b54740",
+"v": "1183c24cb022a60f",
 "size": {
 "files": [
-12619908,
-4379640
+12621215,
+4380120
 ],
 "orig": [
 58410390,
 17232979
 ],
 "times": [
-629654,
-285913
+843104,
+345650
 ],
 "paper": [
 38198,
@@ -145,7 +145,7 @@
 "three/jsm/shaders/OutputShader.js": "4944cecd49c0d4d1520a4d927bde8a59",
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
-"voices.js": "62bee121f73b482bc5c6570fd576427c",
+"voices.js": "4efde8ca7cb517a068cf04217afc6c42",
 "words.js": "383ea7e2cde39b3b06d4101ee912d2e2",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"
@@ -499,6 +499,7 @@
 "voices/gilbert/b63.json": "16eedeab729b87f1a48a026a3270ae1c",
 "voices/gilbert/b64.json": "e958464d823f35f513fa9a40749b1e8c",
 "voices/gilbert/b65.json": "e181a37b5b8b7645cbad088f895fe61a",
+"voices/gilbert/land.json": "4e2c4f35442fe459da8e97198a965507",
 "voices/hays/b00.json": "ac915ee5fbeaca0330cb5e2e58c2809b",
 "voices/hays/b01.json": "81a517bb4d43f2146eb943a2e703229c",
 "voices/hays/b02.json": "0181985bd965e2b6a77c193889e3bda1",
@@ -565,6 +566,7 @@
 "voices/hays/b63.json": "35c9d09acf99ed8a048f0d258837bfe9",
 "voices/hays/b64.json": "e0393969213d46159084568873633aa7",
 "voices/hays/b65.json": "3ebe5de67f739d792925236eb8c8876d",
+"voices/hays/land.json": "02ba0a0acc2404405a6553753b7e6a38",
 "voices/souer/b00.json": "a911c793a2d97383a87103a857f47e12",
 "voices/souer/b01.json": "f811f30fe0661dd6a483c53fd301638d",
 "voices/souer/b02.json": "a63dd152f46dd405c14fad68f7465c46",
