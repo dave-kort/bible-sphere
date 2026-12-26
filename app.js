@@ -540,17 +540,15 @@ const posAttr = new THREE.BufferAttribute(P, 3), toAttr = new THREE.BufferAttrib
 vGeo.setAttribute('position', posAttr); vGeo.setAttribute('aTo', toAttr);
 vGeo.setAttribute('aColor', new THREE.BufferAttribute(COL, 3));
 vGeo.setAttribute('aSize', new THREE.BufferAttribute(SZ, 1));
-vGeo.setAttribute('aPhase', new THREE.BufferAttribute(PH, 1));
-vGeo.setAttribute('aGroup', new THREE.BufferAttribute(GR, 1));
-vGeo.setAttribute('aBook', new THREE.BufferAttribute(BK, 1));
-vGeo.setAttribute('aOrd', new THREE.BufferAttribute(ORD, 1));
+{ const f = new Float32Array(N * 4); for (let i = 0; i < N; i++) f.set([PH[i], GR[i], BK[i], ORD[i]], i * 4); vGeo.setAttribute('aFix', new THREE.BufferAttribute(f, 4)); }
 const hiAttr = new THREE.BufferAttribute(HI, 1); hiAttr.setUsage(THREE.DynamicDrawUsage); vGeo.setAttribute('aHi', hiAttr);
 const rdAttr = new THREE.BufferAttribute(RD, 1); vGeo.setAttribute('aRead', rdAttr);
 const svAttr = new THREE.BufferAttribute(SV, 1); vGeo.setAttribute('aSaved', svAttr);
 vGeo.setAttribute('aNum', new THREE.BufferAttribute(Float32Array.from(vv), 1));
-const cenAttr = new THREE.BufferAttribute(CEN, 3), radAttr = new THREE.BufferAttribute(RAD, 1), gapAttr = new THREE.BufferAttribute(GAP, 1);
-vGeo.setAttribute('aCen', cenAttr); vGeo.setAttribute('aRad', radAttr); vGeo.setAttribute('aGap', gapAttr);
-posAttr.setUsage(THREE.DynamicDrawUsage); cenAttr.setUsage(THREE.DynamicDrawUsage); radAttr.setUsage(THREE.DynamicDrawUsage); gapAttr.setUsage(THREE.DynamicDrawUsage);
+const cenAttr = new THREE.BufferAttribute(CEN, 3), ROOM = new Float32Array(N * 2), roomAttr = new THREE.BufferAttribute(ROOM, 2);
+const sendRoom = () => { for (let i = 0; i < N; i++) { ROOM[i * 2] = RAD[i]; ROOM[i * 2 + 1] = GAP[i]; } roomAttr.needsUpdate = true; }; sendRoom();   // radius and gap go to the graphics card as one
+vGeo.setAttribute('aCen', cenAttr); vGeo.setAttribute('aRoom', roomAttr);
+posAttr.setUsage(THREE.DynamicDrawUsage); cenAttr.setUsage(THREE.DynamicDrawUsage); roomAttr.setUsage(THREE.DynamicDrawUsage);
 vGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12);
 const VU = {
   uTime: U.uTime, uScale: { value: 1000 }, uWorld: { value: 0.013 }, uReveal: { value: RM ? 2 : 0 }, uFocus: { value: 0 }, uMorph: { value: 0 },
@@ -845,7 +843,7 @@ function setSpread(to, fromSlider) {
 }
 function settleSpread() {
   SP.moving = false; flat = SP.v > 0.001;
-  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.fill(0.0201); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = gapAttr.needsUpdate = true; calcLL(); }
+  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.fill(0.0201); posAttr.needsUpdate = cenAttr.needsUpdate = true; sendRoom(); calcLL(); }
   buildThread(); buildSel(); buildLens(); bandCache = null;
   if (SP.pending) { const n = SP.pending; SP.pending = null; setLayout(n); }
   App.emit('spread', SP.v);
@@ -1682,7 +1680,7 @@ function frame(now) {
   if (SP.moving) {
     const d = SP.to - SP.v, step = dt * (SP.held ? Math.max(0.9, Math.abs(d) * 6) : Math.max(0.3, Math.abs(d) * 1.5));   // close behind the finger, then an easy settle
     SP.v = Math.abs(d) <= step ? SP.to : SP.v + Math.sign(d) * step;
-    flat = SP.v > 0.001; applySpread(SP.v); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = gapAttr.needsUpdate = true; placeBodies(SP.v);
+    flat = SP.v > 0.001; applySpread(SP.v); posAttr.needsUpdate = cenAttr.needsUpdate = true; sendRoom(); placeBodies(SP.v);
     if (SP.v === SP.to) settleSpread();
   }
   { const w = sstep(0.15, 0.9, SP.v), gw = 1 - sstep(0, 0.5, SP.v);

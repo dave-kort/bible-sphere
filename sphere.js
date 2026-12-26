@@ -62,8 +62,16 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     uNums: { value: numbers(THREE) }, uNum: { value: 0 }, uDPR: { value: 1 }, uPage: { value: new THREE.Vector2(1, 1) }, uBox: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uBoxN: { value: 0 }, uTime: VU.uTime, uSky: { value: sky } };
 
   // ---------- the verses ----------
+  // A device may allow no more than 16 inputs for each verse, and three adds three of its own (position, normal, uv), so several travel together here: 13 in all.
   const VS = `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass,uNum,uDPR,uBoxN;uniform vec2 uPage;uniform vec3 uCam;uniform vec4 uRip,uTouch,uBox[32];uniform float uMask[10];
-    attribute vec3 aColor,aTo,aCen;attribute float aSize,aPhase,aHi,aGroup,aBook,aOrd,aRead,aRad,aSaved,aNum,aGap;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;${RND}
+    attribute vec3 aColor,aTo,aCen;attribute vec4 aFix;attribute vec2 aRoom;attribute float aSize,aHi,aRead,aSaved,aNum;varying vec3 vColor,vNum;
+    #define aPhase aFix.x
+    #define aGroup aFix.y
+    #define aBook aFix.z
+    #define aOrd aFix.w
+    #define aRad aRoom.x
+    #define aGap aRoom.y
+    varying float vA,vS,vG,vE;${RND}
     void main(){
       float m=clamp(uMorph*1.35-aPhase*0.35,0.0,1.0);m=m*m*(3.0-2.0*m);
       vec3 p=position,rn=rnd(aPhase);
