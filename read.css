@@ -103,6 +103,12 @@ body.picked #reader .bar2{display:none}
 #rChap .fns ol{list-style:none;margin:0;padding:0}
 #rChap .fns li{display:flex;gap:.7em;padding:.4em 0}
 #rChap .fns li b{flex:none;width:1.5em;color:var(--ac);font-weight:600}
+.abbr{margin:0;font:400 max(13.5px,calc(13.5px*min(var(--fs,1),1.4)))/1.5 var(--sans);color:var(--mu)}
+.abbr div{display:flex;gap:.8em;padding:.22em 0}
+.abbr dt{flex:none;min-width:2.9em;font-weight:600;color:var(--tx)}
+.abbr dd{margin:0}
+#rChap .fns .abbr{margin-top:.8em;padding-top:.7em;border-top:1px solid var(--ln)}
+#pop .abbr{margin:-6px 18px 16px;padding-top:9px;border-top:1px solid var(--ln)}
 #rChap .fns .go{font:600 1em/1.55 var(--sans);color:var(--tx);padding:0}
 #reader .credit{max-width:calc(34*var(--em));margin:10px auto 0;padding:0 26px 34px;font-size:13px;color:var(--mu)}
 

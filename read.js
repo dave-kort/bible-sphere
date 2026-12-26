@@ -19,6 +19,23 @@ export function noteHtml(parts, esc, books) {
   return out;
 }
 
+// What the short labels in Berean's footnotes stand for, in the names Berean's own list of sources gives them. HF is explained
+// in the front of their Majority Standard Bible. PT is explained in neither, so its line says only what can be seen there.
+const GNT = 'Greek New Testament';
+export const LABELS = {
+  LXX: 'the Septuagint, the Greek Old Testament', MT: 'the Hebrew Masoretic Text', DSS: 'the Dead Sea Scrolls', SP: 'the Samaritan Pentateuch',
+  SBL: `Society of Biblical Literature, ${GNT}`, NA: `Nestle Aland, ${GNT}`, NE: `Eberhard Nestle, ${GNT}`, WH: `Westcott and Hort, ${GNT}`,
+  ECM: `Editio Critica Maior, ${GNT}`, BYZ: `Byzantine Textform, ${GNT}`, TR: 'Textus Receptus, by Scrivener and by Stephanus',
+  HF: `Hodges and Farstad, ${GNT} according to the Majority Text`,
+  PT: 'not explained by Berean. Their Majority Standard Bible has GOC in the same notes, for the Greek Orthodox Church’s New Testament'
+};
+const labelsIn = parts => { const t = parts.filter(p => typeof p === 'string').join(' '); return Object.keys(LABELS).filter(k => new RegExp(`\\b${k}\\b`).test(t)); };
+// a line for each label these footnotes use, or nothing
+export function labelHtml(notes) {
+  const used = new Set(notes.flatMap(labelsIn)); if (!used.size) return '';
+  return `<dl class="abbr">${Object.keys(LABELS).filter(k => used.has(k)).map(k => `<div><dt>${k}</dt><dd>${LABELS[k]}</dd></div>`).join('')}</dl>`;
+}
+
 // One chapter as HTML. C: { s: first verse's index, n: verses, c: chapter }, L: its layout or null, T: every verse
 export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => false }) {
   const head = `<h1 class="ct" id="rHead" tabindex="-1"><span class="nm">${esc(book)}</span> <span class="num">${C.c}</span></h1>`;
@@ -55,7 +72,7 @@ export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => 
     }
     h += `<p class="${kind}${gap ? ' gap' : ''}${after === 'head' ? ' first' : ''}">${line}</p>`; after = 'text'; gap = false;
   }
-  if (L.f.length) h += `<details class="fns"><summary>Footnotes <span>${L.f.length}</span></summary><ol>${L.f.map(([v, , parts], k) => `<li><b>${letter(k)}</b><span>${v ? `<button class="go" data-i="${C.s + v - 1}">${C.c}:${v}</button> ` : ''}${noteHtml(parts, esc, books)}</span></li>`).join('')}</ol></details>`;
+  if (L.f.length) h += `<details class="fns"><summary>Footnotes <span>${L.f.length}</span></summary><ol>${L.f.map(([v, , parts], k) => `<li><b>${letter(k)}</b><span>${v ? `<button class="go" data-i="${C.s + v - 1}">${C.c}:${v}</button> ` : ''}${noteHtml(parts, esc, books)}</span></li>`).join('')}</ol>${labelHtml(L.f.map(f => f[2]))}</details>`;
   return h;
 }
 
@@ -287,7 +304,7 @@ export function makePage(App, api) {
   function note(k, from) {
     const [v, , parts] = L.f[k], C = CH[shown];
     if (!openSheet(pop, from)) return;
-    pop.innerHTML = `<div class="sh"><h2>${v ? `${esc(chRef(shown).replace('Psalms', 'Psalm'))}:${v}` : 'Title'} <small>footnote ${letter(k)}</small></h2><button class="x" data-first aria-label="Close">×</button></div><p>${noteHtml(parts, esc, BOOKS)}</p>`;
+    pop.innerHTML = `<div class="sh"><h2>${v ? `${esc(chRef(shown).replace('Psalms', 'Psalm'))}:${v}` : 'Title'} <small>footnote ${letter(k)}</small></h2><button class="x" data-first aria-label="Close">×</button></div><p>${noteHtml(parts, esc, BOOKS)}</p>${labelHtml([parts])}`;
     pop.querySelector('.x').onclick = () => closeSheet(true);
     pop.style.cssText = '';
     if (innerWidth > 700) { const r = from.getBoundingClientRect(), p = rd.getBoundingClientRect(), w = 360, h = pop.offsetHeight; pop.style.left = Math.max(12, Math.min(p.width - w - 12, r.left - p.left - w / 2)) + 'px'; pop.style.top = (r.bottom - p.top + h + 20 < p.height ? r.bottom - p.top + 10 : Math.max(12, r.top - p.top - h - 10)) + 'px'; pop.style.bottom = 'auto'; }
