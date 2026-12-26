@@ -22,7 +22,7 @@ const NTH = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seve
 const NTH_RX = new RegExp(`\\b(?:the )?((?:(?:one |a )?hundred(?: and)? )?(?:(?:${Object.keys(TENS).join('|')})[ -])?(?:${Object.keys(NTH).join('|')})|\\d*1st|\\d*2nd|\\d*3rd|\\d*(?:[04-9]|1[1-3])th) (chapter|verse|psalm)\\b`, 'g');
 const nth = w => { const d = parseInt(w, 10); if (d) return d; let n = 0; for (const x of w.replace(/-/g, ' ').split(' ')) n += NTH[x] || TENS[x] || (x === 'hundred' ? 100 : 0); return n; };
 const plain = q => {
-  let s = q.toLowerCase().replace(/[“”"'‘’`]/g, '').replace(/[‐‑‒–—―−]/g, '-').replace(/\s+/g, ' ').trim().replace(/([a-z])-(?=\d)/g, '$1 ').replace(/ ?\bcolon\b ?/g, ':');
+  let s = q.toLowerCase().replace(/[“”"'‘’`]/g, '').replace(/[‐‑‒–—―−]/g, '-').replace(/\s+/g, ' ').trim().replace(/([a-z])-(?=\d)/g, '$1 ').replace(/ ?\bcolon\b ?|：/g, ':').replace(/(\d) ?v(?:v|s)?\.? ?(?=\d)/g, '$1:');
   s = s.replace(NTH_RX, (m, w, what) => `${what} ${nth(w)}`);
   // "chapter 3 of Ruth, verse 8" → "Ruth chapter 3 verse 8"; "verse 8 of Ruth 3" → "Ruth 3 verse 8"
   s = s.replace(/\bchapter (\d+|[a-z]+(?:[ -][a-z]+)?) (?:of|in|from) (?:the book of )?((?:[1-3] |first |second |third |1st |2nd |3rd )?(?:song of (?:solomon|songs)|[a-z]+))/, '$2 chapter $1');
@@ -52,11 +52,11 @@ export function makeRefParser({ books, findBook, chapters, verses }) {
     name = name.replace(/ (?:chapters?|chap|ch)\.?$/, '');
     if (/ (?:chapters?|chap|ch)\.? /.test(' ' + rest)) rest = rest.replace(/\b(?:chapters?|chap|ch)\.? /g, '');
     const b = findBook((m[1] || '') + name); if (b < 0) return [];
-    const nC = chapters(b), nV = c => verses(b, c), single = nC === 1;
+    const nC = chapters(b), nV = c => verses(b, c), single = nC === 1, one = books[b] === 'Psalms' ? 'Psalm' : books[b];
     const ref = (c, v) => ({ b, c, v });
     const at = (c, v, c2, v2) => {
-      const o = { b, c, v: v || 1, chapterOnly: !v, label: `${books[b]} ${c}${v ? ':' + v : ''}` };
-      if (v2) { const C2 = c2 || c; if (C2 >= c && C2 <= nC && (C2 > c || v2 > (v || 1))) { o.end = ref(C2, Math.min(v2, nV(C2))); o.label = `${books[b]} ${c}:${v}–${C2 > c ? C2 + ':' : ''}${o.end.v}`; } }
+      const o = { b, c, v: v || 1, chapterOnly: !v, label: `${one} ${c}${v ? ':' + v : ''}` };
+      if (v2) { const C2 = c2 || c; if (C2 >= c && C2 <= nC && (C2 > c || Math.min(v2, nV(c)) > (v || 1))) { o.end = ref(C2, Math.min(v2, nV(C2))); o.label = `${one} ${c}:${v}–${C2 > c ? C2 + ':' : ''}${o.end.v}`; } }
       return o;
     };
     if (!rest) return [at(1)];
@@ -66,13 +66,13 @@ export function makeRefParser({ books, findBook, chapters, verses }) {
     if (!/^[\d :,-]+$/.test(r)) return [];
     // Psalm one nineteen, one twenty one, one fifty: "1 19" is 119 when Psalm 1 has no such verse
     if (nC > 100) r = r.replace(/^1 (\d\d)(?!\d)/, (m, d) => +d <= nV(1) ? m : 100 + +d <= nC ? String(100 + +d) : +d % 10 && 100 + +d - +d % 10 <= nC ? `${100 + +d - +d % 10}:${+d % 10}` : m);
-    const miss = why => [{ b, none: why }];
+    const miss = why => [{ b, none: why }], whole = nC > 100 ? `Psalms ends at Psalm ${nC}` : `${books[b]} has ${nC} chapter${nC > 1 ? 's' : ''}`;
     const good = (c, v) => c >= 1 && c <= nC && v >= 1 && v <= nV(c);
     let x;
     // John 3:16 · John 3 16 · John 3:16-18 · John 3:16-4:2 · with ", 21" or ", 4:1" after it
-    if ((x = r.match(/^(\d+)[: ](\d+)(?:-(?:(\d+)[: ])?(\d+))?((?:,[\d:-]+)*)$/)) && !(single && +x[1] !== 1)) {
+    if ((x = r.match(/^(\d+)[: ](\d+)(?:-(?:(\d+)[: ])?(\d+))?((?:,[\d:-]+)*)$/))) {
       const c = +x[1], v = +x[2];
-      if (c < 1 || c > nC) return miss(`${books[b]} has ${nC} chapter${nC > 1 ? 's' : ''}`);
+      if (c < 1 || c > nC) return miss(whole);
       if (!good(c, v)) return [{ ...at(c), note: `chapter ${c} has ${nV(c)} verses` }];
       const out = [at(c, v, +x[3] || 0, +x[4] || 0)]; let cc = x[3] ? +x[3] : c;
       for (const part of x[5].split(',').filter(Boolean)) {
@@ -90,12 +90,13 @@ export function makeRefParser({ books, findBook, chapters, verses }) {
         const o = at(n); if (n2 > n && n2 <= nC) { o.end = ref(n2, nV(n2)); o.label = `${books[b]} ${n}–${n2}`; } return [o];
       }
       const out = []; for (let k = x[1].length - 1; k > 0; k--) { const c = +x[1].slice(0, k), v = x[1].slice(k); if (v[0] !== '0' && good(c, +v)) out.push(at(c, +v, 0, n2)); }
-      return out.length ? out : miss(`${books[b]} has ${nC} chapter${nC > 1 ? 's' : ''}`);
+      if (out.length && n <= nC + 50) for (const o of out) o.note = whole;      // typed as a chapter: say there is no such one
+      return out.length ? out : miss(whole);
     }
     // John 3 and 4 · Rom 8,9 · 1 Cor 13, 4-7
     if ((x = r.match(/^(\d+)((?:,\d+(?:-\d+)?)+)$/))) {
       const c = +x[1], list = x[2].slice(1).split(',').map(p => p.split('-').map(Number));
-      if (single || c < 1 || c > nC) return single ? strict(`${books[b]} 1:${r}`) : miss(`${books[b]} has ${nC} chapters`);
+      if (single || c < 1 || c > nC) return single ? strict(`${books[b]} 1:${r}`) : miss(whole);
       let last = c; const up = list.every(([a, z]) => { const y = a > last && (z || a) <= nC; last = z || a; return y; });
       const vs = list.filter(([a]) => good(c, a)).map(([a, z]) => at(c, a, 0, z));
       if (!up) return vs.length === list.length ? vs : [at(c)];

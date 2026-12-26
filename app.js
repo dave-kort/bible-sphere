@@ -16,7 +16,7 @@ const fail = msg => { lnum.textContent = msg; lnum.style.color = '#ff8a8a'; };
 addEventListener('error', e => { if (!$('#loader').classList.contains('done')) fail('Something went wrong: ' + (e.message || 'unknown error')); });
 
 const BOOKS = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
-const ALIAS = 'gen ge gn|ex exo exod|lev lv le|num nm nu nb|deut dt de deu|josh jos jsh|judg jdg jg jdgs|ru rut rth|1sam 1sa 1sm 1s|2sam 2sa 2sm 2s|1kgs 1ki 1kin 1k 1kings|2kgs 2ki 2kin 2k 2kings|1chr 1ch 1chron|2chr 2ch 2chron|ezr|neh ne|est esth|jb|ps psa psalm pss psm|pr prov prv pro|ecc eccl ec qoh eccles|song sos ss songofsongs canticles sng|isa is|jer je jr|lam la|ezek eze ezk|dan dn da|hos ho|joe jl|am amo|ob obad oba|jon jnh|mic mi|nah na|hab hb|zeph zep zp|hag hg|zech zec zc|mal ml|mt matt mat|mk mrk mar mr|lk luk lu|jn jhn joh jo|ac act|ro rom rm|1cor 1co|2cor 2co|gal ga|eph ephes|phil php pp|col co|1thess 1th 1thes|2thess 2th 2thes|1tim 1ti 1tm|2tim 2ti 2tm|tit ti|phlm phm philem|heb he|jas jm jam|1pet 1pe 1pt 1p|2pet 2pe 2pt 2p|1jn 1jo 1jhn 1joh|2jn 2jo 2jhn 2joh|3jn 3jo 3jhn 3joh|jud jde|rev re rv revelations apocalypse'.split('|');
+const ALIAS = 'gen ge gn|ex exo exod|lev lv le|num nm nu nb|deut dt de deu|josh jos jsh|judg jdg jg jdgs|ru rut rth|1sam 1sa 1sm 1s|2sam 2sa 2sm 2s|1kgs 1ki 1kin 1k 1kings|2kgs 2ki 2kin 2k 2kings|1chr 1ch 1chron|2chr 2ch 2chron|ezr|neh ne|est esth|jb|ps psa psalm pss psm|pr prov prv pro|ecc eccl ec qoh eccles|song sos ss songofsongs canticles sng|isa is|jer je jr|lam la|ezek eze ezk|dan dn da|hos ho|joe jl|am amo|ob obad oba|jon jnh|mic mi|nah na|hab hb|zeph zep zp|hag hg|zech zec zc|mal ml|mt matt mat|mk mrk mar mr|lk luk lu|jn jhn joh jo|ac act actsoftheapostles|ro rom rm|1cor 1co|2cor 2co|gal ga|eph ephes|phil php pp|col co|1thess 1th 1thes|2thess 2th 2thes|1tim 1ti 1tm|2tim 2ti 2tm|tit ti|phlm phm philem|heb he|jas jm jam|1pet 1pe 1pt 1p|2pet 2pe 2pt 2p|1jn 1jo 1jhn 1joh|2jn 2jo 2jhn 2joh|3jn 3jo 3jhn 3joh|jud jde|rev re rv revelations apocalypse revelationofjohn revelationofstjohn'.split('|');
 const GROUPS = [
   { n: 'Torah', a: 0, b: 4 }, { n: 'History', a: 5, b: 16 }, { n: 'Wisdom & Poetry', a: 17, b: 21 },
   { n: 'Major Prophets', a: 22, b: 26 }, { n: 'Minor Prophets', a: 27, b: 38 }, { n: 'Gospels', a: 39, b: 42 },
@@ -1108,13 +1108,14 @@ function runSearch() {
   let html = '';
   for (const p of found.slice(0, 8)) {
     if (p.none) { html += `<div class="rhead"><span>${esc(p.none)}.</span></div>`; continue; }
-    html += `<button class="ri go" data-i="${verseIdx(p.b, p.c, p.v)}"${p.end ? ` data-e="${verseIdx(p.end.b, p.end.c, p.end.v)}" data-l="${esc(p.label)}"` : ''}><span>Go to</span>${esc(p.label)}${p.note ? ` <small>· ${esc(p.note)}</small>` : ''}</button>`;
+    html += `<button class="ri go" data-i="${verseIdx(p.b, p.c, p.v)}"${p.chapterOnly ? ' data-ch="1"' : ''}${p.end ? ` data-e="${verseIdx(p.end.b, p.end.c, p.end.v)}" data-l="${esc(p.label)}"` : ''}><span>Go to</span>${esc(p.label)}${p.note ? ` <small>· ${esc(p.note)}</small>` : ''}</button>`;
   }
   if (App.searchExtra) html += App.searchExtra(q);
   if (App.topicSearch) html += App.topicSearch(q);
-  const phrase = /^".+"$/.test(q);
-  const terms = phrase ? [q.slice(1, -1)] : q.split(/\s+/).filter(Boolean);
-  const pats = terms.map(w => escRx(w).replace(/'/g, "['’]"));
+  // an iPhone types curly quotes, and a sentence often ends in a mark the verse has elsewhere
+  const phrase = /^["“”„«].+["“”»]$/.test(q), bare = q.replace(/^['‘]([^]*)['’]$/, '$1').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}’']+$/gu, '') || q;
+  const terms = phrase ? [bare] : bare.split(/\s+/).map(w => w.replace(/[,;:!?“”"]+$|^[“”"]+/g, '')).filter(Boolean);
+  const pats = terms.map(w => escRx(w).replace(/['‘’]/g, "['’]").replace(/(\\?-|[‐‑])/g, '[-\\s]'));
   let res = [], mode = 'phrase', hl = null;
   if (q.length >= 2 && !(pr && /\d/.test(q))) {
     const ph = new RegExp('\\b' + pats.join('[\\s,;:—–-]+'), 'i');
@@ -1126,12 +1127,12 @@ function runSearch() {
       hl = new RegExp('\\b(' + pats.join('|') + ')', 'gi');
     }
   }
-  if (res.length) setFocus({ key: 'search', set: res, label: `“${esc(q.replace(/"/g, ''))}” · <b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''}`, fly: false });
+  if (res.length) setFocus({ key: 'search', set: res, label: `“${esc(bare)}” · <b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''}`, fly: false });
   else clearFocus('search');
-  lastRes = res; lastQ = q.replace(/"/g, '');
+  lastRes = res; lastQ = bare;
   if (res.length >= 4) html += `<button class="ri path" data-path="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 17c3-8 6-8 9-3s6 5 9-3"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><circle cx="21" cy="11" r="1.6" fill="currentColor"/></svg>Ride the path of “${esc(lastQ)}” <small>· ${Math.min(12, res.length)} stops, Genesis to Revelation</small></button>`;
   if (res.length) {
-    html += `<div class="rhead"><span><b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''} ${mode === 'all' ? 'contain all of' : res.length > 1 ? 'contain' : 'contains'} “${esc(q.replace(/"/g, ''))}”</span><span>lit on the sphere</span></div>`;
+    html += `<div class="rhead"><span><b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''} ${res.length > 1 ? 'contain' : 'contains'}${mode === 'all' ? ' all of' : ''} “${esc(bare)}”</span><span>lit on the sphere</span></div>`;
     html += res.slice(0, 120).map(i => `<button class="ri" data-i="${i}"><span class="rf" style="color:${bColor(vb[i])}">${esc(ref(i))}</span>${snip(T[i], hl)}</button>`).join('');
     if (res.length > 120) html += `<div class="rmore">Showing the first 120 in canonical order. The ribbon below shows where all ${res.length.toLocaleString()} fall.</div>`;
   } else if (!pr && !html) html += `<div class="rhead"><span>No verses match “${esc(q)}”. Try a word, a phrase in quotes, a person or a reference like Psalm 23.</span></div>`;
@@ -1159,7 +1160,7 @@ function pick(it) {
   if (it.dataset.person) { App.emit('openPerson', +it.dataset.person); return; }
   if (it.dataset.place) { App.emit('openPlace', +it.dataset.place); return; }
   if (it.dataset.topic) { App.emit('openTopic', +it.dataset.topic); return; }
-  App.emit('userSelect'); select(+it.dataset.i, { card: true, pick: !/^\D+ \d+$/.test(it.querySelector('.rf')?.textContent || it.textContent.replace(/^Go to/, '').trim()) });
+  App.emit('userSelect'); select(+it.dataset.i, { card: true, pick: !it.dataset.ch });       // a whole chapter opens at its top, with no verse marked
   if (it.dataset.e) { const a = +it.dataset.i, z = Math.min(+it.dataset.e, a + 400); setFocus({ key: 'range', set: Array.from({ length: z - a + 1 }, (_, k) => a + k), label: `<b>${esc(it.dataset.l)}</b>`, fly: false }); }
 }
 results.addEventListener('click', e => { const it = e.target.closest('.ri'); if (it) pick(it); });
