@@ -4,8 +4,10 @@
 // the site as usual, and a new copy is made after it has opened. Once that copy is whole, and its version equals that of the
 // open page, the page may use it too, so a signal lost on the very first visit costs nothing. If files.json is ever taken
 // away, this removes itself.
+// The Hebrew and Greek are kept only for those who ask. keep.js saves those files, each under its fingerprint; here a page is
+// handed one only when the list of its own version names that very fingerprint.
 
-const SET = 'bs-set-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json';
+const SET = 'bs-set-', MORE = 'bs-more-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json';
 const base = new URL('./', self.location).href, at = f => new URL(f, base).href;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
@@ -19,7 +21,7 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || !u.href.startsWith(base) || r.headers.has('range')) return;
   const f = u.href.slice(base.length).split(/[?#]/)[0];
   if (r.mode === 'navigate') { if (f === '' || f === 'index.html') e.respondWith(open(e)); return; }
-  if (f === LIST || f === 'sw.js' || /^(preview|orig)\//.test(f)) return;
+  if (f === LIST || f === 'sw.js' || /^preview\//.test(f) || u.searchParams.has('new')) return;
   e.respondWith(file(e, f));
 });
 
@@ -38,7 +40,7 @@ async function list(ms) {
     return j?.v && j.files ? j : null;
   } catch (e) { return null; } finally { clearTimeout(t); }
 }
-async function leave() { for (const n of await caches.keys()) if (n.startsWith(SET + base) || n === PAGES + base) await caches.delete(n); await self.registration.unregister(); }
+async function leave() { for (const n of await caches.keys()) if (n.startsWith(SET + base) || n === PAGES + base || n === MORE + base) await caches.delete(n); await self.registration.unregister(); }
 
 const pages = () => caches.open(PAGES + base);
 // A page that came from the site is marked 'net:' and its version. It gets the copy of that version, and never another one's.
@@ -58,8 +60,13 @@ async function open(e) {
 }
 async function file(e, f) {
   const p = await pages(), m = (e.clientId && await p.match(at('_page/' + e.clientId))) || await p.match(at('_page/last')), from = m ? await m.text() : '';
-  if (from && await caches.has(from)) { const hit = await (await caches.open(from)).match(at(f)); if (hit) return hit; }
+  if (from && await caches.has(from)) { const hit = await (await caches.open(from)).match(at(f)) || await extra(from, f); if (hit) return hit; }
   return fetch(e.request);
+}
+const named = new Map();
+async function extra(name, f) {
+  if (!named.has(name)) { const d = await (await caches.open(name)).match(at('_whole')); named.set(name, Object.assign({}, ...Object.values((await d?.json())?.more || {}))); }
+  const sum = named.get(name)[f]; return sum && await caches.has(MORE + base) ? (await caches.open(MORE + base)).match(at('_sum/' + sum)) : null;
 }
 
 // makes the copy: files that haven't changed come from the last one, and every file is checked before it counts
@@ -78,7 +85,7 @@ async function make() {
     await c.put(at(f), new Response(b, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream' } })); bytes += b.byteLength;
   };
   await Promise.all(Array.from({ length: 4 }, async () => { while (todo.length) await one(todo.shift()); }));
-  const t = Date.now(); await c.put(at('_whole'), new Response(JSON.stringify({ v: now.v, files: now.files, bytes, t })));
+  const t = Date.now(); await c.put(at('_whole'), new Response(JSON.stringify({ v: now.v, files: now.files, more: now.more, size: now.size, bytes, t })));
   // older copies go, unless a page that is still open came from one
   const p = await pages(), live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map(x => x.id)), used = new Set([name]);
   for (const k of await p.keys()) { const id = k.url.split('_page/')[1]; if (live.has(id)) used.add(await (await p.match(k)).text()); else if (id !== 'last') await p.delete(k); }
