@@ -763,7 +763,7 @@ App.setReadChapters = (set, heat) => { RD.fill(0); for (const ci of set) { const
 App.setSaved = list => { SV.fill(0); for (const i of list) if (i >= 0 && i < N) SV[i] = 1; svAttr.needsUpdate = true; };
 App.setHeat = on => { App.heat = on; wake(); };
 // a caption over the sphere, for the verse of the day
-App.showCaption = (r, t, col, ms = 9000) => { wake(); capR.textContent = r; capR.style.color = col || ''; capT.textContent = t; capBar.style.width = '0'; capEl.classList.add('on'); clearTimeout(App._capT); App._capT = setTimeout(() => { if (!journey && !path) { capEl.classList.remove('on'); wake(); } }, ms); };
+App.showCaption = (r, t, col, ms = 9000) => { wake(); $('#hint').classList.remove('on'); capR.textContent = r; capR.style.color = col || ''; capT.textContent = t; capBar.style.width = '0'; capEl.classList.add('on'); clearTimeout(App._capT); App._capT = setTimeout(() => { if (!journey && !path) { capEl.classList.remove('on'); wake(); } }, ms); };
 App.on('userSelect', () => { if (!journey && !path) capEl.classList.remove('on'); });
 App.setLight = on => { App.light = on; wake(); };
 Object.assign(App, { select, clearSel, setFocus, clearFocus, applyHi, sel: -1 });
@@ -1701,7 +1701,7 @@ addEventListener('resize', () => { refit = true; wake(); });      // a new size 
 resize();
 requestAnimationFrame(frame);
 setTimeout(() => $('#loader').classList.add('done'), 60);
-setTimeout(() => { if (sel < 0 && !journey) $('#hint').classList.add('on'); }, 4600);
+setTimeout(() => { if (sel < 0 && !journey && !capEl.classList.contains('on')) $('#hint').classList.add('on'); }, 1800);   // gone again before the verse of the day needs its place
 setTimeout(() => $('#hint').classList.remove('on'), 13000);
 if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to turn · Pinch to zoom · Tap any dot';
 
