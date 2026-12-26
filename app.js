@@ -177,7 +177,7 @@ function faces(i, m) {
 // ---------- renderer ----------
 const stage = $('#stage');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ antialias: innerWidth > 700, powerPreference: 'high-performance' }); }
 catch (e) {                                                  // no 3D here: the reading page, search, plans and notes still work
   App.no3d = true; document.body.classList.add('no3d'); console.warn('3D is off; opening the reading page', e);
   const none = () => {}; renderer = { domElement: document.createElement('canvas'), setPixelRatio: none, setClearColor: none, setSize: none, render: none };
@@ -358,7 +358,7 @@ const ribMesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = fa
 const LINK = { uGrow: { value: 1 }, uOp: { value: 0 } };
 const linkMat = (w, frag) => { const m = ribMat(w, 0.34, `
   float hd=fract(uTime*0.16+vPh)*1.35-0.15,d=vT-hd,sp=exp(-d*d*1400.0)*step(d,0.01);
-  float grown=1.0-smoothstep(uGrow-0.03,uGrow+0.005,vT),tip=exp(-pow((vT-uGrow)*26.0,2.0))*step(uGrow,0.995);
+  float grown=1.0-smoothstep(uGrow-0.03,uGrow+0.005,vT),tip=exp(-676.0*(vT-uGrow)*(vT-uGrow))*step(uGrow,0.995);
   float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
 const inMat = linkMat(3.6, `float near=smoothstep(-0.9,0.7,vDeep);a=(c*(0.42+1.3*sp+tip)+g*(0.13+0.4*sp+0.4*tip))*mix(0.5,1.0,near)*k;gl_FragColor=vec4(mix(col*mix(0.75,1.1,near),vec3(1.000,0.941,0.792),c*0.7*max(sp,tip)),a);`);
 const outMat = linkMat(3.0, `a=(c*(0.5+1.2*sp+tip)+g*(0.08+0.35*sp+0.35*tip))*(1.0-vHid)*k;if(a<0.002)discard;gl_FragColor=vec4(mix(col,vec3(1.000,0.971,0.893),c*0.7*max(sp,tip)),a);`);
@@ -541,7 +541,7 @@ for (const m of look.parts) scene.add(m);
 // planet bodies (one per section and one per book), the central light, and the orbits
 const bodies = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 40, 28), new THREE.ShaderMaterial({
   vertexShader: `varying vec3 vN,vV,vC;void main(){vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.0);vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);vC=instanceColor;gl_Position=projectionMatrix*mv;}`,
-  fragmentShader: `varying vec3 vN,vV,vC;void main(){float f=1.0-max(dot(vN,vV),0.0);vec3 c=vC*0.03+vC*0.5*pow(f,2.6);gl_FragColor=vec4(c,1.0);
+  fragmentShader: `varying vec3 vN,vV,vC;void main(){float f=clamp(1.0-dot(vN,vV),0.0,1.0);vec3 c=vC*0.03+vC*0.5*pow(f,2.6);gl_FragColor=vec4(c,1.0);
     #include <colorspace_fragment>
   }`
 }), 76);
@@ -570,6 +570,8 @@ try {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.44, 0.45, 0.6);
+  // one bad pixel must stay one pixel: only sound values reach the glow, whose blur would make it screen-wide
+  const hp = bloom.materialHighPassFilter, sound = 'vec4 texel = clamp( texture2D( tDiffuse, vUv ), 0.0, 60.0 );'; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', sound);
   composer.addPass(bloom); composer.addPass(new OutputPass());
 } catch (e) { console.warn('bloom off', e); composer = null; }
 
@@ -641,11 +643,12 @@ function flyCentroid(list, sphereDist) {
 const range = (a, n) => ({ *[Symbol.iterator]() { for (let i = a; i < a + n; i++) yield i; } });
 Object.assign(App, { flyTo, flyVerse, flyCentroid, cam });
 
+let refit = false, fitted = '';
 function resize() {
-  wake();
-  W = innerWidth; H = innerHeight;
+  wake(); refit = false;
+  W = innerWidth; H = innerHeight; const fit = [W, H, DPR].join(); if (fit === fitted) return; fitted = fit;
   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
-  if (composer) { composer.setPixelRatio(DPR); composer.setSize(W, H); }
+  if (composer) { composer._pixelRatio = DPR; composer.setSize(W, H); }
   camera.aspect = W / H;
   RIB.uRes.value.set(W * DPR, H * DPR); RIB.uDPR.value = DPR;
   VU.uScale.value = H * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
@@ -1195,7 +1198,7 @@ function zoomAt(x, y, f) {
 // a light tick as the middle of the view crosses from one book into the next
 function bookTick() {
   const now = performance.now(); if (now - tickT < 140 || flat || cam.dist > 2.6) return; tickT = now;
-  const c = App.centerVerse(); if (c < 0) return;
+  const c = layout === 'canon' ? verseOn(camDir(CD)) : App.centerVerse(); if (c < 0) return;
   if (tickBook >= 0 && vb[c] !== tickBook) App.emit('crossBook', vb[c]);
   tickBook = vb[c];
 }
@@ -1260,6 +1263,7 @@ cv.addEventListener('pointermove', e => {
 });
 const endPtr = e => {
   ptrs.delete(e.pointerId); if (ptrs.size < 2) { pinch0 = 0; pinchM = null; }
+  if (drag && ptrs.size === 1) { const [q] = ptrs.values(); drag.x = q.x; drag.y = q.y; cam.vYaw = cam.vPitch = 0; }   // one finger up after a pinch: carry on from the finger still down, without a jump
   if (drag && ptrs.size === 0) {
     cv.classList.remove('drag'); fingerTag(null);
     const tapNow = performance.now();
@@ -1516,8 +1520,11 @@ function updateLabels(now) {
     if (now - vLabT > 90 && (!inBead || tOp > 0)) {
       vLabT = now; vLabCache = [];
       ME.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = ME.elements;
-      for (let i = 0; i < N; i++) {
-        const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
+      // on the spiral only the turns of the thread in view are gone through, not all 31,102 verses
+      const seq = inBead ? SEQ[layout] : null, near = Math.min(Math.acos(1 / Math.max(cd, 1.0001)), (cd - 1) * 2 + 0.05), tilt = q => PA.set(Math.sin(Math.min(Math.PI, Math.max(0, q))), Math.cos(Math.min(Math.PI, Math.max(0, q))), 0), pol = Math.PI / 2 - cam.lat;
+      const k1 = seq ? Math.min(N, verseOn(tilt(pol + near)) + 400) : N;
+      for (let k = seq ? Math.max(0, verseOn(tilt(pol - near)) - 400) : 0; k < k1; k++) {
+        const i = seq ? seq[k] : k, px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
         if (!faces(i, 0.02) || (vv[i] === 1 && layout !== 'theme' && !inBead) || !mask[groupOf[vb[i]]]) continue;
         const w = e[3] * px + e[7] * py + e[11] * pz + e[15];
         const sx = ((e[0] * px + e[4] * py + e[8] * pz + e[12]) / w + 1) * 0.5 * W, sy = (1 - (e[1] * px + e[5] * py + e[9] * pz + e[13]) / w) * 0.5 * H;
@@ -1565,6 +1572,7 @@ for (const ev of ['pointermove', 'wheel']) cv.addEventListener(ev, wake, { captu
 for (const ev of ['select', 'ride', 'layoutStart', 'layout', 'spread', 'journey', 'focusCleared', 'userSelect', 'stopListen']) App.on(ev, wake);
 document.addEventListener('visibilitychange', wake); addEventListener('focus', wake); addEventListener('pageshow', wake);
 function frame(now) {
+  if (refit) resize();
   if (moving()) wokeAt = now;
   const quiet = now - wokeAt > REST_AFTER, dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now;
   pace = quiet ? Math.max(0, pace - dt / SETTLE) : Math.min(1, pace + dt * 4);
@@ -1574,7 +1582,7 @@ function frame(now) {
   // adaptive quality: if frames run slow for a few seconds, ease off
   if (App.quality === 'auto' && VU.uReveal.value >= 2 && !document.hidden) {
     perf.t += dt; perf.n++;
-    if (perf.t > 3) { if (perf.t / perf.n > 1 / 28) { perf.slow++; if (perf.slow >= 2 && DPR > 1) { DPR = 1; resize(); toast('Smoothing things out on this device'); } else if (perf.slow >= 3 && view.bloom) { view.bloom = false; } } else perf.slow = 0; perf.t = 0; perf.n = 0; }
+    if (perf.t > 3) { if (perf.t / perf.n > 1 / 28) { perf.slow++; if (perf.slow >= 2 && DPR > 1) { DPR = DPR > 1.5 ? 1.5 : 1; perf.slow = 0; resize(); } else if (perf.slow >= 3 && view.bloom) { view.bloom = false; } } else perf.slow = 0; perf.t = 0; perf.n = 0; }
   }
   if (VU.uReveal.value < 2) { if (!revealStart) revealStart = now; VU.uReveal.value = Math.min(2, (now - revealStart) / 4200 * 1.02); }
   const rev = Math.min(1, VU.uReveal.value);
@@ -1645,7 +1653,7 @@ function frame(now) {
 }
 
 document.addEventListener('touchstart', () => {}, { passive: true });     // an iPhone shows a button being pressed only when the page listens for touches
-addEventListener('resize', resize);
+addEventListener('resize', () => { refit = true; wake(); });      // a new size wipes the picture, so it is taken up in the same step that draws the next one
 resize();
 requestAnimationFrame(frame);
 setTimeout(() => $('#loader').classList.add('done'), 60);

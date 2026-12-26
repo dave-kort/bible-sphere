@@ -20,7 +20,7 @@ export function makeSky(THREE, renderer, size) {
   const paint = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: VSKY, fragmentShader: `varying vec3 vP;${NOISE}
     void main(){vec3 d=normalize(vP);
       vec3 w=vec3(fbm(d*2.1+3.1),fbm(d*2.1+11.7),fbm(d*2.1+7.4))-0.5;float a=fbm(d*1.7+w*1.6),b=fbm(d*3.6-w*2.4+5.0),fine=fbm(d*8.0+w*3.0);
-      float band=exp(-pow(dot(d,normalize(vec3(.35,.8,-.45)))*1.9,2.0)),cloud=smoothstep(.42,.82,a)*(0.25+0.9*band),lane=smoothstep(.62,.36,b);
+      float bd=dot(d,normalize(vec3(.35,.8,-.45)))*1.9,band=exp(-bd*bd),cloud=smoothstep(.42,.82,a)*(0.25+0.9*band),lane=smoothstep(.62,.36,b);
       vec3 c=mix(vec3(0.0048,0.0028,0.0004),vec3(0.0082,0.0048,0.0008),d.y*0.5+0.5);
       c+=vec3(0.0807,0.0359,0.0062)*cloud*(0.35+fine)*(1.0-0.75*lane);
       c+=vec3(0.1229,0.0596,0.0153)*pow(smoothstep(.50,.86,b),2.0)*band*(0.3+fine);
@@ -73,9 +73,9 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       if(come>0.0){float s=come*(1.4+aPhase*1.6),cs=cos(s),sn=sin(s);p=(p+rn*0.35*come)*(1.0+come*(0.5+1.3*aPhase));p.xz=mat2(cs,-sn,sn,cs)*p.xz;}
       vec3 nn=normalize(p-aCen+vec3(1e-6)),dc=uCam-aCen;float cl=length(dc),rr=max(aRad,0.001),hz=rr/cl;
       // a touch sends one ring of light around the globe; the pointer lifts the verses under it
-      float ra=acos(clamp(dot(nn,uRip.xyz),-1.0,1.0)),ring=exp(-pow((ra-uRip.w*1.75)*9.0,2.0))*exp(-uRip.w*0.9)*step(uRip.w,4.0)*uGlass;
+      float ra=acos(clamp(dot(nn,uRip.xyz),-1.0,1.0)),rd0=(ra-uRip.w*1.75)*9.0,ring=exp(-rd0*rd0)*exp(-uRip.w*0.9)*step(uRip.w,4.0)*uGlass;
       float th=uTouch.w*exp(-pow(acos(clamp(dot(nn,uTouch.xyz),-1.0,1.0))*8.5,2.0))*uGlass;
-      // from afar they rise off the glass; close in they rise straight toward you, so a verse never slides away from its own place on the page
+      // from afar they rise off the glass; close in they rise straight toward you, so a verse keeps its place on the page
       float eye=length(uCam-p);p+=normalize(mix((uCam-p)/max(eye,0.001),nn,smoothstep(0.6,1.3,cl-rr)))*min((ring*0.035+th*0.022)*rr,eye*0.12);
       vec4 mv=modelViewMatrix*vec4(p,1.0);
       float face=(dot(nn,dc)/cl-hz)/max(1.0-hz,0.001);                 // 1 where it faces you squarely, 0 at the rim, below 0 on the far side
@@ -97,7 +97,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       vec3 e=normalize(normalMatrix*nn),v=normalize(-mv.xyz);float key=max(dot(e,${KEY}),0.0);
       // each verse is cut a little differently, so as the globe turns one after another flashes
       vec3 cut=normalize(normalMatrix*normalize(nn+rn*0.42));float fl=pow(max(dot(reflect(-v,cut),${KEY}),0.0),70.0);
-      float sweep=exp(-pow((aOrd-(fract(uTime/16.0)*1.5-0.25))*13.0,2.0))*uLive;                                            // while it turns by itself, light runs down the thread
+      float sw=(aOrd-(fract(uTime/16.0)*1.5-0.25))*13.0,sweep=exp(-sw*sw)*uLive;                                            // while it turns by itself, light runs down the thread
       float life=ring*1.7+th*1.1+sweep*0.55+flare*1.6;
       float fill=aSize<0.5?0.30:mix(0.36,0.62,clamp((aSize-0.75)/0.94,0.0,1.0));
       float w=mix(0.0201*fill,aSize*uWorld*pow(rr,0.8),uFlat);
@@ -124,7 +124,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       // the number: as big as fits its bead at rest, so it doesn't swell when the bead flashes; it comes once it can be read
       vNum=vec3(0.0);
       if(uNum>0.0&&uFar<0.5&&!far){
-        float em=min(calm*uScale/dist*0.5*(aNum>99.5?0.80:0.95),20.0*uDPR),show=uNum*smoothstep(8.0,9.5,em/uDPR)*smoothstep(0.02,0.10,face)*(hi>0.5?1.0:mix(1.0,0.6,max(uSel,step(0.01,uFocus))));
+        float em=min(calm*uScale/dist*0.5*(aNum>99.5?0.80:0.95),20.0*uDPR),show=uNum*smoothstep(8.0,9.5,em/uDPR)*smoothstep(0.02,0.10,face)*(hi>0.5?1.0:mix(1.0,0.82,max(uSel,step(0.01,uFocus))));
         if(show>0.01){vec2 at=(gl_Position.xy/gl_Position.w*vec2(0.5,-0.5)+0.5)*uPage;for(int k=0;k<32;k++){if(float(k)>=uBoxN)break;vec4 b=uBox[k];if(at.x>b.x&&at.x<b.x+b.z&&at.y>b.y&&at.y<b.y+b.w)show=0.0;}}
         vNum=vec3(aNum,em,show);
       }
@@ -141,7 +141,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
         float h=vG*exp(-r*r*0.85)*(1.0-smoothstep(vE*0.7,vE,r));if(a+h<0.006)discard;
         vec3 n=vec3(q.x,-q.y,sqrt(max(0.0,1.0-min(r*r,1.0))));float d=max(0.0,dot(n,${KEY})),big=smoothstep(4.0,14.0,vS);
         // a polished bead: a lamp inside it, the light above on its shoulder
-        vec2 o=q-vec2(0.16,0.20);float lamp=exp(-dot(o,o)*2.6),edge=pow(1.0-n.z,2.5),win=smoothstep(0.945,0.995,d);
+        vec2 o=q-vec2(0.16,0.20);float lamp=exp(-dot(o,o)*2.6),edge=pow(max(1.0-n.z,0.0),2.5),win=smoothstep(0.945,0.995,d);
         vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,vec3(1.0,0.66,0.26),0.35)*lamp*0.95+vColor*vec3(1.0,0.60,0.28)*edge*0.55+vec3(1.0,0.93,0.80)*win*0.75)*big;
       float ink=0.0;if(vNum.z>0.01){vec2 e=q*vS*0.5/vNum.y*${NUM.em.toFixed(1)};if(abs(e.x)<62.0&&abs(e.y)<30.0){float n=floor(vNum.x-0.5);vec2 tile=vec2(mod(n,${NUM.cols.toFixed(1)}),floor(n/${NUM.cols.toFixed(1)}))+0.5;
         ink=vNum.z*textureLod(uNums,(tile*vec2(${NUM.w.toFixed(1)},${NUM.h.toFixed(1)})+e)/vec2(${(NUM.cols * NUM.w).toFixed(1)},${(NUM.rows * NUM.h).toFixed(1)}),max(0.0,log2(${NUM.em.toFixed(1)}/vNum.y)-0.5)).a;}}
@@ -157,7 +157,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   // inside the globe: a deep, warm room that bends the sky behind it, lit on the wall across from the light
   const room = new THREE.Mesh(new THREE.SphereGeometry(1.004, 96, 64), new THREE.ShaderMaterial({
     uniforms: G, side: THREE.BackSide, transparent: true, depthWrite: false, vertexShader: BALLV,
-    fragmentShader: `uniform float uGlass;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=1.0-abs(dot(n,v));
+    fragmentShader: `uniform float uGlass;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
       vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2c1804')},${lin('#0b0500')},f)+textureCube(uSky,bent).rgb*0.4;
       float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=${lin('#b0640e')}*(0.16*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,0.95*uGlass);
       ${OUT}
@@ -167,12 +167,13 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   // the outer skin: a bright rim, a mirror of nebula and lamp, plus the fine sheen that the thread of verses gives the glass
   const skin = new THREE.Mesh(new THREE.SphereGeometry(1.004, 128, 96), new THREE.ShaderMaterial({
     uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: BALLV,
-    fragmentShader: `uniform float uGlass,uLive;uniform vec4 uRip;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=1.0-max(dot(n,v),0.0);vec3 r=reflect(-v,n);
+    fragmentShader: `uniform float uGlass,uLive;uniform vec4 uRip;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=clamp(1.0-dot(n,v),0.0,1.0);vec3 r=reflect(-v,n);   // never below zero: a power of that is no number at all, and the glow blurs it into black patches
+     
       float lit=0.35+0.65*max(dot(n,${KEY}),0.0),bx=smoothstep(0.80,0.84,dot(r,normalize(vec3(-0.55,0.62,0.56)))),low=smoothstep(0.90,0.99,dot(r,normalize(vec3(0.72,-0.5,0.48))));
-      vec3 h=normalize(v+${KEY}),t=normalize(vec3(-vP.z,0.0001,vP.x)),tv=normalize((viewMatrix*vec4(t,0.0)).xyz);float sheen=pow(max(1.0-pow(dot(tv,h),2.0),0.0),60.0)*max(dot(n,h),0.0)*smoothstep(1.0,0.8,abs(vP.y));
+      vec3 h=normalize(v+${KEY}),t=normalize(vec3(-vP.z,0.0001,vP.x)),tv=normalize((viewMatrix*vec4(t,0.0)).xyz);float th=dot(tv,h),sheen=pow(max(1.0-th*th,0.0),60.0)*max(dot(n,h),0.0)*smoothstep(1.0,0.8,abs(vP.y));
       vec3 c=${lin('#ffa73a')}*(pow(fr,3.2)*0.80*lit+pow(fr,14.0)*1.3*lit)+textureCube(uSky,r*mat3(viewMatrix)).rgb*(0.15+2.2*pow(fr,2.0));
       c+=${lin('#ffe8ac')}*(bx*0.016*(0.5+0.5*smoothstep(0.80,1.0,dot(r,normalize(vec3(-0.7,0.4,0.56)))))+low*0.018)+${lin('#feb966')}*sheen*0.05;
-      float ra=acos(clamp(dot(normalize(vP),uRip.xyz),-1.0,1.0));c+=${lin('#f5d06a')}*exp(-pow((ra-uRip.w*1.75)*14.0,2.0))*exp(-uRip.w*1.1)*step(uRip.w,4.0)*0.28;
+      float ra=acos(clamp(dot(normalize(vP),uRip.xyz),-1.0,1.0));c+=${lin('#f5d06a')}*exp(-196.0*(ra-uRip.w*1.75)*(ra-uRip.w*1.75))*exp(-uRip.w*1.1)*step(uRip.w,4.0)*0.28;
       gl_FragColor=vec4(c*uGlass,1.0);
       ${OUT}
     }`
@@ -185,7 +186,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   const dust = new THREE.Points(dg, new THREE.ShaderMaterial({
     uniforms: { ...G, uScale: VU.uScale, uReveal: VU.uReveal }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `uniform float uTime,uScale,uReveal,uGlass;attribute float aS;varying float vA;${HID}void main(){float t=uTime*(0.02+0.03*aS)+aS*6.0,c=cos(t),s=sin(t);vec3 p=position;p.xz=mat2(c,-s,s,c)*p.xz;p.y+=0.03*sin(uTime*0.4+aS*40.0);
-      vec4 mv=modelViewMatrix*vec4(p,1.0);float z=max(-mv.z,0.01);vA=(0.25+0.55*pow(0.5+0.5*sin(uTime*0.9+aS*60.0),3.0))*(1.0-hidden(p,cameraPosition))*smoothstep(0.25,0.7,z)*smoothstep(0.6,1.4,uReveal)*uGlass;gl_PointSize=clamp((0.0035+0.006*aS*aS)*uScale/z,1.5,26.0);gl_Position=projectionMatrix*mv;}`,
+      vec4 mv=modelViewMatrix*vec4(p,1.0);float z=max(-mv.z,0.01);vA=(0.25+0.55*pow(max(0.5+0.5*sin(uTime*0.9+aS*60.0),0.0),3.0))*(1.0-hidden(p,cameraPosition))*smoothstep(0.25,0.7,z)*smoothstep(0.6,1.4,uReveal)*uGlass;gl_PointSize=clamp((0.0035+0.006*aS*aS)*uScale/z,1.5,26.0);gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `varying float vA;void main(){float r=length(gl_PointCoord*2.0-1.0);gl_FragColor=vec4(${lin('#f6d16a')},exp(-r*r*3.5)*(1.0-smoothstep(0.7,1.0,r))*vA);
       ${OUT}
     }`
