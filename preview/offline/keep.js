@@ -61,7 +61,7 @@ export function initKeep(App, { S, save }) {
         <p class="px">For looking at the word behind a word, its meaning, and everywhere it’s used.</p><p class="px" data-more>${moreWords()}</p>
         <div class="plc">${more.st === 'none' ? '<button class="chip gold" data-h="more">Keep it on this device</button>' : more.st === 'ok' ? '<button class="chip" data-h="less">Take it off</button>' : more.st === 'busy' ? '<button class="chip" data-h="less">Stop</button>' : '<button class="chip gold" data-h="more">Try again</button><button class="chip" data-h="less">Take it off</button>'}</div>`;
   async function start() {
-    if (!can) return; list.then(j => { if (j?.more?.orig && j.size) { more.size = j.size.orig; again(); } });
+    if (!can) return; list.then(j => { if (j?.bytes) bytes ||= j.bytes; if (j?.more?.orig && j.size) { more.size = j.size.orig; again(); } });
     try {
       navigator.serviceWorker.addEventListener('message', async e => {
         if (!e.data || !('kept' in e.data)) return; const k = e.data.kept; st = k ? 'ok' : 'off'; bytes = k?.bytes || bytes; again();
@@ -88,8 +88,8 @@ export function initKeep(App, { S, save }) {
     } catch (e) { console.error('copy', e); dl.st = 'off'; }
     again();
   }
-  const dlWords = () => ({ busy: `Putting it together: ${Math.floor((dl.n || 0) * 100)}%`, ok: '“Bible Sphere.zip” is in your downloads. Unzip it, open the folder, and double-click “Bible Sphere”.', off: 'It couldn’t be put together just now. Reload the site and try again.', old: 'This browser is too old to make it. Update it, or use another one.' })[dl.st] || '';
-  const dlBox = () => { const z = more.size && sizes, big = z && mb(z.files[1] * 1.04 + z.orig[1] * 1.02), small = z && mb(z.files[1] * 1.04); return !can || !computer || !z ? '' : `<div class="sec"><span><b>A copy to keep on a computer</b></span></div>
+  const dlWords = () => ({ busy: `Putting it together: ${Math.floor((dl.n || 0) * 100)}%`, ok: '“Bible Sphere.zip” is in your downloads. Unzip it, open the folder, and double-click “Bible Sphere”.', off: navigator.onLine === false ? 'It takes a signal to put it together. Try again when you have one.' : 'It couldn’t be put together just now. Reload the site and try again.', old: 'This browser is too old to make it. Update it, or use another one.' })[dl.st] || '';
+  const dlBox = () => { const z = more.size && sizes, big = z && mb((z.files[1] + z.times[1]) * 1.05 + z.orig[1] * 1.01), small = z && mb((z.files[1] + z.times[1]) * 1.05); return !can || !computer || !z ? '' : `<div class="sec"><span><b>A copy to keep on a computer</b></span></div>
         <p class="px">All of Bible Sphere in one download. Unzip it, double-click it, and it opens in your browser with no internet at all, on Linux, Mac and Windows. Put it on a USB stick, or give it away.</p>
         <div class="opt"><span>With the Hebrew and Greek<small>${big}, or ${small} without</small></span><button class="sw" role="switch" aria-checked="${dl.all}" data-h="words" aria-label="With the Hebrew and Greek"></button></div>
         <div class="plc"><button class="chip gold" data-h="copy"${dl.st === 'busy' ? ' disabled' : ''}>Download the copy</button></div><p class="px" data-dl role="status">${dlWords()}</p>`; };
