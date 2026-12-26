@@ -1781,7 +1781,7 @@ function fromHash() {
   h = h.replace(/[^\p{L}\d_-]+$/u, ''); if (!h) return false;                                                    // nor a full stop or bracket caught up in a link
   if (/^plan-/.test(h)) { App.emit('hash', h); cleanAddress(); return true; }
   if (/^c-/.test(h)) { App.emit('hash', h); history.replaceState({ own: 1 }, '', location.href); return true; }
-  const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
+  const m = h.toLowerCase().replace(/^psalm-/, 'psalms-').match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
   select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, link: true, card: !history.state?.own || !!history.state.card, pick: !!m[3] && +m[3] > 1 });
