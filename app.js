@@ -920,7 +920,7 @@ function renderTop() {
     ${words.section()}
     ${App.tagsHtml ? App.tagsHtml(i) : ''}${App.topicsHtml ? App.topicsHtml(i) : ''}
     ${qb}
-    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>${page.covers() ? 'tap one to open it' : 'tap one to ride its beam'}</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
+    ${nx ? `<div class="sec"><span><b>Cross-references</b> · ${nx}</span><span>${page.covers() ? 'tap one to open it' : 'tap one to go there'}</span></div>${xr.slice(0, xAll ? 99 : 5).join('')}${nx > 5 && !xAll ? `<button class="xmore" data-act="xall">Show all ${nx}</button>` : ''}` : `<div class="sec"><span><b>Cross-references</b> · none recorded</span></div>`}`;
   words.fill(i); words.moved();
 }
 // the Hebrew and Greek behind the words
@@ -1049,6 +1049,7 @@ $('#sGrp').className = 'grp';
 // ---------- legend ----------
 const legend = $('#legend');
 legend.innerHTML = GROUPS.map((gr, k) => `<button class="lg" data-g="${k}" aria-pressed="false" style="--c:${gr.c}" title="Show only ${esc(gr.n)}"><i></i>${esc(gr.n)}</button>`).join('');
+legend.addEventListener('wheel', e => { if (!e.deltaX && legend.scrollWidth > legend.clientWidth) { e.preventDefault(); legend.scrollLeft += e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY; } }, { passive: false });   // a mouse wheel runs along the parts that don't fit
 legend.addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const k = +b.dataset.g, solo = mask.every((m, j) => (j === k) === !!m);
@@ -1524,7 +1525,7 @@ function placeWords(now, near, free, proj, op, pc) {
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList; LG.uNum.value = 0;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };
