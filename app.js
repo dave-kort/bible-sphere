@@ -4,6 +4,7 @@ import { makeRefParser } from './refs.js';
 import { makePage } from './read.js';
 import { SOLO, initBeside } from './beside.js';               // two screens: SOLO is the window that shows only the sphere
 import { makeWords } from './words.js';
+import { initPairs } from './pairs.js';
 import { GOLDS, WORDS, makeSky, makeLook, through, HID } from './sphere.js';
 
 const $ = s => document.querySelector(s);
@@ -903,6 +904,7 @@ function renderTop() {
 }
 // the Hebrew and Greek behind the words
 const words = App.words = makeWords(App, { setFocus, openReader, page });
+App.pairs = initPairs(App, { page, words, select });
 $('#reader').addEventListener('click', async e => {
   const act = e.target.closest('[data-act]');
   if (act) {

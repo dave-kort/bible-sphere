@@ -10,7 +10,7 @@ const PART = 30;
 export function makeWords(App, { setFocus, openReader, page }) {
   const $ = s => document.querySelector(s), { T, vb, chOf, BOOKS, bookFirst, bookN, ref, esc, titleOf } = App;
   const books = new Map(), shards = new Map(), plain = new Map();
-  let lex = null, i = -1, W = null, at = -1, list = null, follow = 0, own = false;
+  let lex = null, i = -1, W = null, at = -1, list = null, follow = 0, own = false, want = null;
   try { own = localStorage.getItem('bsb-orig') === '1'; } catch (e) {}
   const get = (map, k, url) => { if (!map.has(k)) map.set(k, App.load(url).catch(e => { map.delete(k); throw e; })); return map.get(k); };
   const two = n => String(n).padStart(2, '0');
@@ -54,8 +54,10 @@ export function makeWords(App, { setFocus, openReader, page }) {
   }
   const verse = v => `${T[v] && titleOf(chOf[v]) && v === App.CH[chOf[v]].s ? `<p class="wt">${esc(titleOf(chOf[v]))}</p>` : ''}<q>${T[v] ? esc(T[v]) : '<span class="omit">This verse is not part of the BSB text; it is absent from the earliest manuscripts.</span>'}</q>`;
   const name = () => W?.g.startsWith('~') ? 'Aramaic' : vb[i] < 39 ? 'Hebrew' : 'Greek';
-  const section = () => T[App.sel] ? `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div><div class="sec"><span><b id="wLang">${vb[App.sel] < 39 ? 'Hebrew' : 'Greek'}</b> · every word in its own order</span><button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button></div><div id="wOwn"></div>` : '';
+  const section = () => T[App.sel] ? `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div>${App.pairs?.door() || ''}<div class="sec"><span><b id="wLang">${vb[App.sel] < 39 ? 'Hebrew' : 'Greek'}</b> · every word in its own order</span><button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button></div><div id="wOwn"></div>` : '';
+  const needs = () => globalThis.BS_FILE ? 'This copy was made without the Hebrew and Greek.' : `The Hebrew and Greek need a signal, unless you keep them on this device: Settings, then ${App.keep?.name}.`;
   async function fill(v) {
+    if (want && want[0] !== v) want = null;
     i = v; at = -1; W = null; if (!T[v]) return;
     const hint = $('#wHint'); if (!hint) return;
     try {
@@ -65,8 +67,9 @@ export function makeWords(App, { setFocus, openReader, page }) {
       q.closest('.card').classList.add('tap'); $('#rTop .card .w')?.setAttribute('tabindex', '0');
       $('#wHint').textContent = `Tap a word to see the ${name()} behind it.`; $('#wLang').textContent = name();
       if (follow) { const k = ws.findIndex(w => w[2] === follow); if (k >= 0) open(k); }
+      if (want?.[0] === v && ws[want[1]]) { at = -1; open(want[1]); }
       if (own) drawOwn();
-    } catch (e) { if (App.sel === v && $('#wHint')) $('#wHint').textContent = globalThis.BS_FILE ? 'This copy was made without the Hebrew and Greek.' : `The Hebrew and Greek need a signal, unless you keep them on this device: Settings, then ${App.keep?.name}.`; }
+    } catch (e) { if (App.sel === v && $('#wHint')) $('#wHint').textContent = needs(); }
   }
 
   // ----- every word of the verse in the order it was written
@@ -78,14 +81,24 @@ export function makeWords(App, { setFocus, openReader, page }) {
     $('#wOwn').innerHTML = `<div class="orig${vb[v] < 39 ? ' rtl' : ''}">${ws.map(([w, k]) => `<button class="ow" data-k="${k}"><span class="s" lang="${lang(v)}">${esc(w[0])}</span><span class="x">${say(w[1])}</span><span class="g">${w[8] >= 0 && st[w[8]] ? esc(st[w[8]][2]) : '<i>not matched</i>'}</span></button>`).join('')}</div><p class="wn">${vb[v] < 39 ? 'Read from right to left. ' : ''}Under each word: how it sounds, then a word for word sense from STEPBible.</p>`;
     mark();
   }
-  function mark() { document.querySelectorAll('#rTop .w,#wOwn .ow').forEach(b => { const on = +b.dataset.k === at; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  function mark() { App.emit('word', { v: i, k: at }); document.querySelectorAll('#rTop .w,#wOwn .ow').forEach(b => { const on = +b.dataset.k === at; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+
+  function hereOf(v, [, , , , a, n]) { return n ? `Here the BSB has “${esc(english(v, a, n))}”.` : a === 0 ? 'The BSB leaves this word without an English word of its own here.' : a === 3 ? 'Its English could not be matched with certainty here.' : a === 4 ? 'The BSB has no English word of its own for it here. The translators supplied the wording at this place.' : 'Here the BSB puts this word and the one beside it into English together.'; }
+  // the same word in one line, for the side by side view: its meaning only where it is certain
+  async function brief(v, k) {
+    const B = await bookWords(vb[v]), w = B.v[v - bookFirst[vb[v]]][k], [form, sound, num, p, , , , li] = w, x = { form, sound, here: hereOf(v, w), mean: '', none: 'Meaning not matched' };
+    if (!num) { if (li >= 0) x.mean = (await dict())[li][3]; else x.none = 'A small word with no number of its own'; return x; }
+    const d = await wordOf(L(v), num), e = li >= 0 ? d.e.find(y => y[0] === li) : li === -1 ? d.e[0] : null;
+    if (e) { x.mean = /^\[.*\]$/.test(e[4]) ? B.p[p].replace(/^~/, '').replace(/ \| /g, ' + ').replace(/ - /g, ', ') : head(e); x.form = e[2]; x.sound = e[3]; }
+    return x;
+  }
 
   // ----- one word: meaning first, then how the BSB puts it, then the rest for whoever wants it
   async function open(k) {
     const box = $('#wCard'); if (!box || !W) return;
     if (at === k) { at = -1; mark(); box.innerHTML = ''; return; }
     at = k; mark(); const v = i, w = W.ws[k], [form, sound, num, p, a, n, , li] = w, g = W.p[p], tongue = g.startsWith('~') ? 'Aramaic' : vb[v] < 39 ? 'Hebrew' : 'Greek';
-    const here = n ? `Here the BSB has “${esc(english(v, a, n))}”.` : a === 0 ? 'The BSB leaves this word without an English word of its own here.' : a === 3 ? 'Its English could not be matched with certainty here.' : a === 4 ? 'The BSB has no English word of its own for it here. The translators supplied the wording at this place.' : 'Here the BSB puts this word and the one beside it into English together.';
+    const here = hereOf(v, w);
     const formLine = `<dt>In this verse</dt><dd><span lang="${lang(v)}">${esc(form)}</span> ${say(sound)}</dd><dt>Grammar</dt><dd>${grammar(g)}</dd>`;
     const from = (m = true) => `<p class="wn">${tongue}, grammar and English: Berean Bible translation tables.${m ? ' Meaning and dictionary: STEPBible.' : ''}</p>`;
     if (!num && li >= 0) {                                                       // a pronoun joined to a small word: a meaning, but no list of uses
@@ -152,7 +165,7 @@ export function makeWords(App, { setFocus, openReader, page }) {
   const study = $('#stBody');
   study.addEventListener('click', e => {
     const b = e.target.closest('[data-w]'), k = e.target.closest('.w,.ow');
-    if (k && k.dataset.k) { e.stopPropagation(); open(+k.dataset.k); return; }
+    if (k && k.dataset.k) { e.stopPropagation(); want = null; open(+k.dataset.k); return; }
     if (!b || b.tagName === 'SELECT') return; e.stopPropagation(); const w = b.dataset.w, again = f => { f(); list.shown = PART; const y = study.scrollTop; drawList(); study.scrollTop = y; };
     if (w === 'own') { own = !own; try { localStorage.setItem('bsb-orig', own ? '1' : '0'); } catch (err) {} b.textContent = own ? 'Hide' : 'Show'; b.setAttribute('aria-expanded', own); drawOwn(); }
     else if (w === 'dict') fullEntry(); else if (w === 'uses') openList(b.dataset.r); else if (w === 'close') closeList();
@@ -165,11 +178,11 @@ export function makeWords(App, { setFocus, openReader, page }) {
   // one stop for the Tab key in the verse; the arrows go from word to word
   study.addEventListener('keydown', e => {
     const w = e.target.closest?.('.w'); if (!w) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(+w.dataset.k); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); want = null; open(+w.dataset.k); return; }
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation();
     const all = [...study.querySelectorAll('#rTop .w')], n = all[all.indexOf(w) + d]; if (n) { w.tabIndex = -1; n.tabIndex = 0; n.focus(); }
   });
   $('#stX').addEventListener('click', () => closeList(true), true);
-  return { verse, section, fill, open, get at() { return at; }, get list() { return list; },
+  return { verse, section, fill, open, brief, needs, book: bookWords, line: literal, want(v, k) { closeList(true); want = [v, k]; }, show() { if (App.sel >= 0) fill(App.sel); $('#stBody').scrollTop = 0; }, get at() { return at; }, get list() { return list; },
     moved() { if (list && $('#wUses')) { document.querySelectorAll('#wUses .xr').forEach(x => x.classList.toggle('cur', +x.dataset.i === App.sel)); $('#wUses [data-w=close]').textContent = `‹ Back to ${ref(App.sel)}`; } } };
 }

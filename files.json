@@ -1,9 +1,9 @@
 {
-"v": "468b3f6342185d29",
+"v": "9e805382466abfb2",
 "size": {
 "files": [
-12580800,
-4365923
+12599189,
+4372390
 ],
 "orig": [
 58410390,
@@ -19,8 +19,8 @@
 ]
 },
 "files": {
-"./": "92fbac807e12350cd1f66f2c5bcb9c3b",
-"app.js": "7b21d4a2c4f32116c4ce385700e796dc",
+"./": "3768b4274f6f1095985e260ff112819c",
+"app.js": "cf66c45d9da1bc4f92c985dfdeedbd17",
 "backup.js": "b62148cdee4160f30be0f74d87e9389e",
 "beside.js": "0e9254ed3158a39f994c2c743fa2b74d",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
@@ -115,6 +115,7 @@
 "layout/b65.json": "09fbca4405e6462da7c61f9e59377e3b",
 "manifest.webmanifest": "7e7bda9cfda40c6d9dd185f109d23b10",
 "opening.json": "b847a0903a80aa0de05c8ff4d2857793",
+"pairs.js": "17e771cbc6a4944cae7c85f5e9b29241",
 "pdf/pdf.min.mjs": "522ad2c83bc8a0010e7f0cc60d0892b7",
 "pdf/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0",
 "people.json": "db17f62f89b62a82c3d3a64313792c0d",
@@ -123,8 +124,8 @@
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
 "plans.js": "b23874bfba624438bfc3211a01af30f6",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
-"read.css": "b96bf14646d2a470e240fcce9b6799e4",
-"read.js": "f787f572bbe519b02f27cbf77cbc240f",
+"read.css": "d2a02821f7c0ca7c4b6449e1e7abc852",
+"read.js": "25275fd0663721d1382bd5a233e6b310",
 "readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "fe579ab3efe91d2ee0b5fe0935e355f6",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
@@ -145,7 +146,7 @@
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
 "voices.js": "2b1476f8420284540102a5cfe1b34259",
-"words.js": "853dc76fa63baddfe2ee27f10781849d",
+"words.js": "7367682d4ae5237c63d50b7a6403239f",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"
 },

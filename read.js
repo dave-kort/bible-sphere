@@ -1,7 +1,7 @@
 // The reading page: a chapter set like a printed Bible, with the study tools one tap away.
 // Every word of a verse comes from bsb.json. The layout files only say where a paragraph, a line of poetry, a heading or a footnote goes.
 
-const letter = k => (k >= 26 ? String.fromCharCode(96 + Math.floor(k / 26)) : '') + String.fromCharCode(97 + k % 26);
+export const letter = k => (k >= 26 ? String.fromCharCode(96 + Math.floor(k / 26)) : '') + String.fromCharCode(97 + k % 26);
 const HEADS = { ms: 'h2', s1: 'h3', s2: 'h4', qa: 'h4', dd: 'p', r: 'p' };
 
 const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
@@ -96,8 +96,8 @@ export function makePage(App, api) {
   };
   function draw(ci, lay) {
     const C = CH[ci]; L = lay ? lay.chapters[C.c - 1] : null;
-    chap.innerHTML = chapterHtml({ C, L, T, book: C.b === 18 ? 'Psalm' : BOOKS[C.b], books: BOOKS, title: titleOf(ci), esc, hasNote: App.hasNote });
-    chap.lang = 'en'; whenLine(); marks();
+    chap.innerHTML = App.pairs?.on ? App.pairs.html(ci, L) : chapterHtml({ C, L, T, book: C.b === 18 ? 'Psalm' : BOOKS[C.b], books: BOOKS, title: titleOf(ci), esc, hasNote: App.hasNote });
+    chap.lang = 'en'; whenLine(); marks(); if (App.pairs?.on) App.pairs.drawn(ci);
   }
   // with Time on, the page says so: the chapter's most likely date over its name, and the arrows follow Time order
   function whenLine() {
@@ -120,7 +120,14 @@ export function makePage(App, api) {
   }
   let handAt = -1e9; for (const ev of ['touchmove', 'wheel']) rBody.addEventListener(ev, () => { handAt = performance.now(); }, { passive: true });
   const verseEl = i => chap.querySelector(`.v[data-i="${i}"]`);
+  // draw again, or change something, with the same verse kept at the same height
+  function steady(fn) {
+    const p = rBody.getBoundingClientRect(), top = p.top + 80, all = [...chap.querySelectorAll('.v')], seen = r => r.top >= p.top + 40 && r.top < p.bottom - 90;
+    const mine = picked >= 0 && all.find(e => +e.dataset.i === picked), e = mine && seen(mine.getBoundingClientRect()) ? mine : rBody.scrollTop > 60 ? all.find(e => e.getBoundingClientRect().bottom > top) : null, y = e?.getBoundingClientRect().top;
+    fn(); const n = e && verseEl(e.dataset.i); still = performance.now() + 900; if (n) rBody.scrollTop += n.getBoundingClientRect().top - y; top1();
+  }
   function toVerse(i, how) {
+    if (App.pairs?.holding) return;                                // a word was tapped: its line is where the eyes are
     const el = verseEl(i); if (!el) return;
     const r = el.getBoundingClientRect(), p = rBody.getBoundingClientRect(), up = body.classList.contains('study') && !wide(), top = p.top + (up ? 50 : 70), end = up ? rd.getBoundingClientRect().bottom - $('#study').offsetHeight - 50 : p.bottom - 90;   // up: Study covers the lower part of the page
     if (how === 'new' || r.top < top || r.top > end) { still = performance.now() + 900; bare(false); rBody.scrollTo({ top: rBody.scrollTop + r.top - p.top - (up ? 62 : p.height * 0.28), behavior: how === 'new' || RM ? 'auto' : 'smooth' }); }
@@ -237,9 +244,9 @@ export function makePage(App, api) {
     const top = rBody.getBoundingClientRect().top + 80, at = [...chap.querySelectorAll('.v')].find(e => e.getBoundingClientRect().bottom > top), y = at?.getBoundingClientRect().top;
     set('fs', clampFs(fs)); if (at) rBody.scrollTop += at.getBoundingClientRect().top - y;
   }
-  $('#rAa').onclick = e => openSheet(aa, e.currentTarget);
+  $('#rAa').onclick = e => { aa.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.view === 'pairs') === !!App.pairs?.on)); openSheet(aa, e.currentTarget); };
   $('#aaFs').oninput = e => resize(e.target.value / 100);
-  aa.addEventListener('click', e => { const b = e.target.closest('[data-set]'), f = e.target.closest('[data-fs]'); if (b) set(...b.dataset.set.split(':')); if (f) resize((pref.fs || 1) + f.dataset.fs * 0.1); });
+  aa.addEventListener('click', e => { const b = e.target.closest('[data-set]'), f = e.target.closest('[data-fs]'), w = e.target.closest('[data-view]'); if (w) { closeSheet(true); App.pairs.set(w.dataset.view === 'pairs'); } if (b) set(...b.dataset.set.split(':')); if (f) resize((pref.fs || 1) + f.dataset.fs * 0.1); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => apply({}));
   // the iPhone's own text size, from Settings, on top of the size chosen here
   function deviceText() {
@@ -290,6 +297,7 @@ export function makePage(App, api) {
     closeSheet(); App.emit('userSelect'); api.jump(App.verseIdx(f.b, f.c, f.v), { pick: true });
   }
   rd.addEventListener('click', e => {
+    if (App.pairs?.tap(e)) { e.stopPropagation(); return; }
     const fn = e.target.closest('.fn'), pr = e.target.closest('[data-ref]'), mn = e.target.closest('.mn'), n = e.target.closest('.n');
     if (fn) { e.stopPropagation(); note(+fn.dataset.fn, fn); }
     else if (pr) { e.stopPropagation(); openRef(pr.dataset.ref); }
@@ -319,7 +327,7 @@ export function makePage(App, api) {
     if (e.key === 'Escape') {
       const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
       if (sheet) { stop(); closeSheet(true); } else if (body.classList.contains('psearch')) { stop(); body.classList.remove('psearch'); cover(); $('#rSearch').focus(); }
-      else if (body.classList.contains('study') && !wide()) { stop(); $('#stX').click(); } else if (picked >= 0) { stop(); unpick(); }
+      else if (body.classList.contains('study') && !wide()) { stop(); $('#stX').click(); } else if (App.pairs?.open) { stop(); App.pairs.close(); } else if (picked >= 0) { stop(); unpick(); }
       return;
     }
     if (e.target.closest?.('input,textarea,select')) return;
@@ -331,6 +339,6 @@ export function makePage(App, api) {
   let mine = {}; try { mine = JSON.parse(localStorage.getItem('bsb-sphere-v2') || '{}')?.prefs || {}; } catch (e) {}
   apply(mine); cover();
   return App.page = { show, opened, cover, covers: pageCovers, study, apply, resize, unpick, goTo, last, layoutOf,
-    speak: i => { speakAt = i; marks(); App.emit('speak', i); }, redraw: () => { if (shown >= 0) { const l = layouts.get(CH[shown].b); draw(shown, l && !l.then ? l : null); } },
+    speak: i => { speakAt = i; marks(); App.emit('speak', i); }, steady, redraw: keep => { const again = () => { if (shown >= 0) { const l = layouts.get(CH[shown].b); draw(shown, l && !l.then ? l : null); } }; if (keep) steady(again); else again(); },
     looking, leaving, mark, get picked() { return picked; }, get shown() { return shown; } };
 }
