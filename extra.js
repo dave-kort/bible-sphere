@@ -591,7 +591,7 @@ function verseOfDay() {
 }
 App.verseOfDay = verseOfDay;
 if (S.prefs.votd !== false && !location.hash && !App.solo) setTimeout(() => {
-  const i = verseOfDay(); if (i < 0 || App.sel >= 0 || App.speaking) return;
+  const i = verseOfDay(); if (i < 0 || App.sel >= 0 || L) return;
   App.select(i, { open: false, links: true, dur: 3000 });
   setTimeout(() => { if (App.sel === i) App.showCaption(`Verse of the day · ${ref(i)}`, T[i], bColor(vb[i]), 10000); }, 3500);
 }, 4600);
