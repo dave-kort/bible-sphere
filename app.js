@@ -1004,12 +1004,14 @@ const sideLit = () => { document.querySelectorAll('[data-side]').forEach(b => { 
 function closeSide() { sideName = null; document.body.classList.remove('side'); sideLit(); VU.uPrev.value = -1; App.emit('sideClosed'); }
 function renderSide(opts) {
   const S = SIDES[sideName]; if (!S) return;
+  // the button or list that was in use stays in use when the panel is drawn again under it
+  const sig = e => e.id + e.tagName + JSON.stringify(e.dataset), at = document.activeElement, held = opts?.keepScroll && at?.matches('button,select') && sBody.contains(at) ? sig(at) : '';
   const r = S.render(opts || {}, sideTab[sideName]);
   $('#sGrp').innerHTML = r.grp || ''; $('#sTitle').textContent = r.title || '';
   $('#sBack').style.display = r.back ? '' : 'none'; $('#sBack').onclick = r.back || null;
   sTabs.innerHTML = (r.tabs || []).map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === (sideTab[sideName] || r.tabs[0][0])}">${esc(l)}</button>`).join('');
   sTabs.style.display = r.tabs ? '' : 'none';
-  sBody.innerHTML = r.html; sBody.scrollTop = opts?.keepScroll ? sBody.scrollTop : 0;
+  sBody.innerHTML = r.html; sBody.scrollTop = opts?.keepScroll ? sBody.scrollTop : 0; if (held) [...sBody.querySelectorAll('button,select')].find(e => sig(e) === held)?.focus({ preventScroll: true });
   r.after && r.after(sBody);
 }
 sTabs.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t) return; sideTab[sideName] = t.dataset.tab; renderSide({}); });
