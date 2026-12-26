@@ -566,7 +566,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     const st = state(p), { w, have, idx, open, n } = st, home = Math.max(0, Math.min(open, Math.max(idx, 0), n - 1)), k = Math.max(0, Math.min(n - 1, peek[p.id] ?? home)), d = w.days[k], unit = p.unit === 'week' ? 'Week' : 'Day';
     const todo = d.it.some(x => !have.has(x.key)), late = open < idx, isToday = p.unit === 'week' ? k === idx : w.at[k] === now();
     const when = isToday ? (p.unit === 'week' ? 'this week' : 'today') : fmt(w.at[k]);
-    const status = st.over ? 'All read' : idx < 0 ? `Starts ${fmt(w.at[0])}` : open > idx ? 'Up to date' : '';
+    const status = st.over ? (st.done < w.total ? 'Finished' : 'All read') : idx < 0 ? `Starts ${fmt(w.at[0])}` : open > idx ? 'Up to date' : '';
     return `<div class="today" data-plan-card="${p.id}">
       <div class="plh"><button class="pn" data-act="plan" data-p="${p.id}">${esc(nameOf(p))} <i>›</i></button><small>${status}</small></div>
       <div class="pd"><button class="ib" data-act="peek" data-p="${p.id}" data-by="-1" aria-label="The day before"${k ? '' : ' disabled'}>‹</button><span><b>${unit} ${k + 1} of ${n}</b><small>${esc(when)}</small></span><button class="ib" data-act="peek" data-p="${p.id}" data-by="1" aria-label="The next day"${k < n - 1 ? '' : ' disabled'}>›</button></div>
@@ -617,7 +617,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
     ['From a PDF, Word file or spreadsheet', `<ol><li>Save the file on this device.</li><li>Tap <b>Open a file or photos</b> and choose it.</li><li>Look over what was read, and fix any line it asks about.</li></ol><p>It opens PDF, Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods), CSV and text files. For anything else, copy the list and paste it.</p>`],
     ['From a website, an email or a plan’s link', '<p>Copy the list, or the link someone shared from Bible Sphere, and paste it in the box.</p>'],
     ['What the list can look like', `<p>One reading to a line works best. Any of these is fine:</p><p class="eg">Jan 1: Genesis 1-3; Matthew 1<br>Week 2, Monday: Luke 5:27-39<br>Day 12 Psalms 23, 24<br>1 John 2</p><p>A week’s heading, like “January 10-16”, can stand above its readings. Memory verses are kept with their week: “Memory verse: John 3:16”.</p>`],
-    ['More than one plan', '<p>There’s no limit. Each one keeps its own dates and check marks, and a chapter you read counts in every plan that has it today.</p>'],
+    ['More than one plan', '<p>There’s no limit. Each one keeps its own dates and check marks, and a chapter you read counts in every plan that has it.</p>'],
   ];
   function ownPage(page) {
     const n = pics.length, q = pics[pic];
