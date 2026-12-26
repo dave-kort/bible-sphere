@@ -379,13 +379,18 @@ const V = App.voices = initVoices(App, { S, aud, on: {
   verse(i) { if (!L) return; L.i = i; L.name = ref(i); if (L.pick === i) L.pick = -1; shown(); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
   done(ci) { markRead(ci, true); },
   pause(p) { if (L) { L.paused = p; if (!p) L.fresh = false; shown(); } },
+  // nothing has been heard: it says why, as far as that can be known, with one tap to try again
+  quiet(w) {
+    const n = $('#plNote'); n.hidden = !w; if (!w || !V.now) return; const who = V.READERS[V.now.k].n, m = navigator.onLine === false && w !== 'taken' ? (window.BS_FILE ? 'Listening needs the internet, or the recordings beside this copy. See Settings.' : 'Listening needs a signal. The page still reads without one.')
+      : { taken: 'No sound yet. Something else on this device may be holding it, like a call. End that first, then try again.', still: `No sound yet. ${who}’s recording opened, but hasn’t started.`, shut: `No sound yet. ${who}’s recording hasn’t opened.`, none: `${who}’s recording can’t be reached right now.` }[w];
+    if ($('#plSay').textContent !== m) $('#plSay').textContent = m;
+  },
   slept() { toast('Sleep timer: your place is saved'); },
   stop() { stopListen(); },
   fail(why) {
     if (!L) return;
     if (why === 'tap') { toast('Tap Listen again to start'); stopListen(); return; }
-    if (why === 'wait') { toast('The signal dropped. It goes on by itself when it’s back.'); return; }
-    toast(navigator.onLine === false ? window.BS_FILE ? 'Listening needs the internet, or the recordings beside this copy. See Settings.' : 'Listening needs a signal. The page still reads without one.' : `${V.READERS[V.now.k].n}’s recording can’t be reached right now. Please try again soon.`, 5000); stopListen();
+    if (why === 'wait') toast('The signal dropped. It goes on by itself when it’s back.');
   }
 } });
 // the verse asked for has no sure start in this recording, and hasn't been reached yet
@@ -422,6 +427,7 @@ App.on('userSelect', () => { tapped = true; if (L && App.sel < 0) { L.pick = -1;
 // going on after a pause: from a verse chosen in another chapter meanwhile, or else from where it stopped
 const goOn = () => { if (L?.pick >= 0) { startListen(L.pick); return true; } };
 App.on('journey', on => { if (on && L) stopListen(); });
+$('#plAgain').onclick = () => { if (L) V.afresh(); };
 $('#plStop').onclick = () => stopListen(); $('#plPick').onclick = () => goOn();
 $('#plPause').onclick = () => { if (L) L.paused ? goOn() || V.resume() : V.pause(); };
 $('#plRate').onchange = () => { V.rate(+$('#plRate').value); };

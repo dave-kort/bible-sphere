@@ -214,6 +214,11 @@ body:has(#player.on) #sBody{padding-bottom:150px}
 body:has(#player.on) #reader .credit{padding-bottom:110px}
 #player.on{z-index:9;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
 body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+#plNote{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(440px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:18px;background:rgba(30,22,15,.95);border:1px solid rgba(255,236,206,.18);color:#f4ead7;font-size:14px;line-height:1.4;text-align:left}
+#plNote[hidden]{display:none}
+#plNote .chip{flex:none;min-height:44px;background:#f59e26;border-color:#f59e26;color:#160e01}
+body.covered #plNote{top:auto;bottom:calc(100% + 8px)}
+@media (max-width:700px){#plNote{top:auto;bottom:calc(100% + 8px)}}
 
 /* deep study: the words behind a verse */
 #stBody .wt{margin:12px 0 -6px;font:400 calc(16px*min(var(--fs),1.6))/1.45 var(--rd);color:var(--mu)}
