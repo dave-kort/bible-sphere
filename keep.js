@@ -61,8 +61,45 @@ export function initKeep(App, { S, save }) {
   const moreBox = () => !more.size ? '' : `<div class="sec"><span><b>Hebrew and Greek with no signal</b></span></div>
         <p class="px">For looking at the word behind a word, its meaning, and everywhere it’s used.</p><p class="px" data-more>${moreWords()}</p>
         <div class="plc">${more.st === 'none' ? '<button class="chip gold" data-h="more">Keep it on this device</button>' : more.st === 'ok' ? '<button class="chip" data-h="less">Take it off</button>' : more.st === 'busy' ? '<button class="chip" data-h="less">Stop</button>' : '<button class="chip gold" data-h="more">Try again</button><button class="chip" data-h="less">Take it off</button>'}</div>`;
+  // ---------- recordings, a reader at a time ----------
+  // recordings/list.json names every chapter with its fingerprint. With no list there is no storage behind the site, and nothing of this shows.
+  const SND = 'bs-sound-' + here, PICK = 'bsb-sound', kept = new Map(), snd = { list: undefined, st: '', k: '' };
+  const picks = () => { try { return JSON.parse(localStorage.getItem(PICK)) || {}; } catch (e) { return {}; } }, setPick = (k, w) => { const p = picks(); if (w) p[k] = w; else delete p[k]; try { localStorage.setItem(PICK, JSON.stringify(p)); } catch (e) {} };
+  const NT = n => +n.slice(4, 6) > 39, wanted = k => Object.entries(snd.list?.readers[k]?.files || {}).filter(([n]) => picks()[k] === 'all' || (picks()[k] === 'nt' && NT(n))), url = (k, n, sum) => `recordings/${k}/${n}?s=${sum}`;
+  if (can) globalThis.BS_KEPT = { sound: (k, n) => kept.get(k + '/' + n) || null };
+  async function seen() { kept.clear(); if (!await caches.has(SND)) return; for (const r of await (await caches.open(SND)).keys()) { const u = r.url.slice(here.length); if (u !== '_list') kept.set(u.slice(11).split('?')[0], u); } }
+  const soundList = () => snd.asked ||= fetch('recordings/list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(async j => {
+    const was = await caches.has(SND) && await (await (await caches.open(SND)).match(here + '_list'))?.json(); if (!j?.readers) j = was;
+    for (const x of Object.keys(picks())) if (j && !j.readers[x] && was?.readers?.[x]) j.readers[x] = was.readers[x];          // a reader who drops out of the list is never taken off a device by it
+    snd.list = j?.readers ? j : null; if (!snd.list) snd.asked = null; });
+  let run = null, turn = 0; const sounds = () => { turn++; return run ||= (async () => { let t; do { t = turn; await soundFill().catch(() => { snd.st = 'off'; }); } while (t !== turn); run = null; again(); })(); };
+  async function soundFill() {
+    await soundList(); if (!snd.list) { snd.st = Object.keys(picks()).length ? 'off' : ''; return; }
+    const c = await caches.open(SND), t = turn, all = Object.keys(picks()).flatMap(k => wanted(k).map(([n, [sum, size]]) => ({ k, n, sum, size, u: url(k, n, sum) }))), use = new Set([here + '_list', ...all.map(x => here + x.u)]);
+    for (const r of await c.keys()) if (!use.has(r.url)) await c.delete(r); await seen(); if (!all.length) { await caches.delete(SND); snd.st = ''; return; }
+    await c.put(here + '_list', new Response(JSON.stringify(snd.list)));
+    const todo = all.filter(x => kept.get(x.k + '/' + x.n) !== x.u); if (!todo.length) { snd.st = ''; return; }
+    snd.st = 'busy'; again(); navigator.storage?.persist?.().catch(() => {}); const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    const room = await navigator.storage?.estimate?.().catch(() => null); let stop = room?.quota && room.quota - room.usage < todo.reduce((a, x) => a + x.size, 0) * 1.05 ? 'full' : null;
+    await Promise.all(Array.from({ length: 3 }, async () => {
+      while (todo.length && !stop && t === turn) {
+        const x = todo.shift(); try {
+          const r = await fetch(x.u + '&new=1'); if (!r.ok) throw new Error(x.n); const b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32) !== x.sum) throw new Error('Not the same: ' + x.n);
+          await c.put(here + x.u, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })); kept.set(x.k + '/' + x.n, x.u); const e = document.querySelector(`[data-snd="${x.k}"]`); if (e) e.textContent = soundWords(x.k);
+        } catch (e) { stop = noRoom(e) ? 'full' : 'off'; }
+      }
+    })); lock?.release?.().catch(() => {}); snd.st = stop || '';
+  }
+  const soundWords = k => {
+    const w = picks()[k], what = w === 'all' ? 'The whole Bible' : 'The New Testament', all = wanted(k), n = all.filter(([x, [sum]]) => kept.get(k + '/' + x) === url(k, x, sum)).length, size = mb(all.reduce((a, [, x]) => a + x[1], 0));
+    if (!w) return 'Not on this device'; if (n === all.length) return `${what} is on this device, ${size}`; const p = `${Math.floor(n / all.length * 100)}% of ${size}`;
+    return { busy: `Saving: ${p}`, full: `Stopped at ${p}. This device has no more room`, off: `Stopped at ${p}. The rest comes the next time you open the site with a signal` }[snd.st] || `${p} is on this device`;
+  };
+  const soundBox = () => { if (!can) return ''; if (snd.list === undefined) soundList().then(() => { if (snd.list) again(); }); return !snd.list ? '' : `<div class="sec"><span><b>Listening with no signal</b></span></div>
+        <p class="px">Pick a reader. While it’s saving, leave the site open, with the phone on its charger and on Wi-Fi.</p>${apple && !onHome() ? '<p class="px">Put Bible Sphere on your Home Screen first, and save the recordings from there. An iPhone may clear what a website has saved when you haven’t opened it for a week.</p>' : ''}
+        ${Object.entries(snd.list.readers).map(([k, r]) => { const w = picks()[k]; return `<div class="opt"><span>${esc(r.n)}<small data-snd="${k}" role="status">${soundWords(k)}</small></span></div><div class="plc">${w ? '' : `<button class="chip gold" data-h="snd" data-k="${k}" data-w="nt">New Testament, ${mb(r.nt)}</button>`}${w === 'all' ? '' : `<button class="chip" data-h="snd" data-k="${k}" data-w="all">Whole Bible, ${mb(r.all)}</button>`}${w ? `${/off|full/.test(snd.st) ? `<button class="chip gold" data-h="snd" data-k="${k}" data-w="${w}">Try again</button>` : ''}<button class="chip" data-h="snd" data-k="${k}" data-w="">Take it off</button>` : ''}</div>`; }).join('')}`; };
   async function start() {
-    if (!can) return; list.then(j => { if (j?.bytes) bytes ||= j.bytes; if (j?.more?.orig && j.size) { more.size = j.size.orig; again(); } });
+    if (!can) return; if (Object.keys(picks()).length) seen().then(() => list).then(sounds).catch(() => {}); list.then(j => { if (j?.bytes) bytes ||= j.bytes; if (j?.more?.orig && j.size) { more.size = j.size.orig; again(); } });
     try {
       navigator.serviceWorker.addEventListener('message', async e => {
         if (!e.data || !('kept' in e.data)) return; const k = e.data.kept; st = k ? 'ok' : e.data.full ? 'full' : 'off'; bytes = k?.bytes || bytes; again();
@@ -118,13 +155,15 @@ export function initKeep(App, { S, save }) {
         : ask ? '<div class="plc"><button class="chip gold" data-h="add">Add it to this device</button></div>' : '<p class="px">Look in your browser’s menu for “Install” or “Add to Home screen”.</p>';
       return { grp: 'Settings', title: name, back: () => App.openSide('settings'), html: `
         <div class="sec"><span><b>With no signal</b></span></div><p class="px" data-kept="${st}">${words()}</p>
-        <p class="px">Listening and maps still need a signal. A podcast app can save chapters to play without one: look under Listening.</p>
+        <p class="px">${snd.list ? 'Maps still need a signal, and so does listening, unless you save a reader below.' : 'Listening and maps still need a signal. A podcast app can save chapters to play without one: look under Listening.'}</p>
         ${moreBox()}
+        ${soundBox()}
         ${dlBox()}
         <div class="sec"><span><b>${computer ? 'As an app of its own' : 'On your Home Screen'}</b></span></div>${steps}` };
     },
     click(e) {
-      const h = e.target.closest('[data-h]')?.dataset.h;
+      const d = e.target.closest('[data-h]')?.dataset, h = d?.h;
+      if (h === 'snd') { setPick(d.k, d.w); snd.st = 'busy'; again(); sounds(); }
       if (h === 'backup') App.backup.open();
       if (h === 'copy') make(); if (h === 'words') { dl.all = !dl.all; again(); } if (h === 'look') F.look().then(again);
       if (h === 'more') keepMore(); if (h === 'less') dropMore();
