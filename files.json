@@ -1,9 +1,9 @@
 {
-"v": "92eeb170b88bc767",
+"v": "0e41d87acebdaafc",
 "size": {
 "files": [
-12608180,
-4375978
+12609040,
+4376285
 ],
 "orig": [
 58410390,
@@ -46,7 +46,7 @@
 "hold.js": "8c30cbd141229edf9150f3259a81c53c",
 "icons/icon-180.png": "8b9e4117bb967935b421effb58c4fab0",
 "icons/icon-192.png": "1cc0d94594ba27913739ccfdae5b8881",
-"keep.js": "ccb6057874af0ac2aff9279c8f703525",
+"keep.js": "9504b39846f90bd511131f907905c29c",
 "layout/b00.json": "db90c405093d0ee1b35a98bcf4f5854a",
 "layout/b01.json": "27f520ca20bf76530420cfff42c0910a",
 "layout/b02.json": "ddacef448323f1c26e7c9d2a638127ea",
@@ -115,7 +115,7 @@
 "layout/b65.json": "09fbca4405e6462da7c61f9e59377e3b",
 "manifest.webmanifest": "7e7bda9cfda40c6d9dd185f109d23b10",
 "opening.json": "b847a0903a80aa0de05c8ff4d2857793",
-"pairs.js": "17e771cbc6a4944cae7c85f5e9b29241",
+"pairs.js": "577b220e47ec6b03e4344f8d47a80cc1",
 "pdf/pdf.min.mjs": "522ad2c83bc8a0010e7f0cc60d0892b7",
 "pdf/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0",
 "people.json": "db17f62f89b62a82c3d3a64313792c0d",
@@ -146,7 +146,7 @@
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
 "voices.js": "2b1476f8420284540102a5cfe1b34259",
-"words.js": "7367682d4ae5237c63d50b7a6403239f",
+"words.js": "383ea7e2cde39b3b06d4101ee912d2e2",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"
 },

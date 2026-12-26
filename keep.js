@@ -22,6 +22,7 @@ export function initKeep(App, { S, save }) {
   const WANT = 'bsb-more', here = F ? '' : new URL('./', location.href).href, STORE = 'bs-more-' + here, slot = sum => here + '_sum/' + sum, mb = n => `${Math.max(1, Math.round(n / 1048576))} MB`;
   const more = { st: 'none', n: 0, of: 0, size: null }, wants = () => { try { return localStorage.getItem(WANT) === '1'; } catch (e) { return false; } };
   const tell = () => { const p = document.querySelector('[data-more]'); if (p) p.innerHTML = moreWords(); };
+  const noRoom = e => /Quota|NO_DEVICE_SPACE/i.test(`${e?.name} ${e?.message}`);      // Firefox has a name of its own for a full disk
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   let going = null; const bring = () => going ||= fill().catch(() => 'off').then(x => { more.st = x; going = null; again(); });
   async function fill() {
@@ -38,7 +39,7 @@ export function initKeep(App, { S, save }) {
           const r = await fetch(`${f}?new=${sum}`); if (!r.ok) throw new Error(f); const b = await r.arrayBuffer();
           if (hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32) !== sum) throw new Error('Not the same: ' + f);
           await c.put(slot(sum), new Response(b, { headers: { 'content-type': 'application/json' } })); more.n++; tell();
-        } catch (e) { stop = e?.name === 'QuotaExceededError' ? 'full' : 'off'; }
+        } catch (e) { stop = noRoom(e) ? 'full' : 'off'; }
       }
     }));
     if (!wants()) { await caches.delete(STORE); return 'none'; } if (stop) return stop; await tidy(c, all); return 'ok';
@@ -64,7 +65,7 @@ export function initKeep(App, { S, save }) {
     if (!can) return; list.then(j => { if (j?.bytes) bytes ||= j.bytes; if (j?.more?.orig && j.size) { more.size = j.size.orig; again(); } });
     try {
       navigator.serviceWorker.addEventListener('message', async e => {
-        if (!e.data || !('kept' in e.data)) return; const k = e.data.kept; st = k ? 'ok' : 'off'; bytes = k?.bytes || bytes; again();
+        if (!e.data || !('kept' in e.data)) return; const k = e.data.kept; st = k ? 'ok' : e.data.full ? 'full' : 'off'; bytes = k?.bytes || bytes; again();
         const j = await list; if (k?.v && k.v === j?.v) e.source?.postMessage({ use: k.v });          // the page may lean on the copy at once, if it is the very same version
         if (more.st === 'none' && wants()) bring();
       });
@@ -97,7 +98,7 @@ export function initKeep(App, { S, save }) {
 
   // ---------- inside that copy ----------
   const RD = { souer: 'Bob Souer', hays: 'Barry Hays', gilbert: 'Jordan Gilbert' }; 
-  const hasOf = k => { const d = F.found[k] || {}; return d.ot && d.nt ? 'The whole Bible is here' : d.nt ? 'The New Testament is here' : d.ot ? 'The Old Testament is here' : 'Not here. Plays over the internet'; };
+  const hasOf = k => { const d = F.found[k] || {}; return d.ot && d.nt ? 'The whole Bible is here' : d.nt ? 'The New Testament is here' : d.ot ? 'The Old Testament is here' : k === 'gilbert' ? 'Plays over the internet. The publisher has no single download of his' : 'Not here. Plays over the internet'; };
   const copyBox = () => `<div class="sec"><span><b>This copy</b></span></div><p class="px">Everything on these pages is inside this one file and works with no internet: the Bible, the sphere${F.words ? ', plans, and the Hebrew and Greek' : ' and plans'}. Made ${esc(F.day)}.</p>
         <p class="px">Your notes and check marks belong to this copy, in this browser. Backup brings them over from the website, or takes them with you.</p><div class="plc"><button class="chip" data-h="backup">Backup</button></div>
         <div class="sec"><span><b>Recordings on this computer</b></span></div>${Object.keys(RD).map(k => `<div class="opt"><span>${RD[k]}<small>${hasOf(k)}</small></span></div>`).join('')}
@@ -107,6 +108,7 @@ export function initKeep(App, { S, save }) {
   const words = () => ({
     ok: `<b>Ready.</b> The whole Bible, the reading page and the sphere are kept on this device${bytes ? `, ${(bytes / 1048576).toFixed(0)} MB` : ''}. They open with no signal, and every file was checked when it was saved.`,
     busy: 'Saving a copy on this device. It carries on while you read.', wait: 'A copy is saved on this device a few seconds after the site opens.',
+    full: 'There isn’t enough free room on this device for the copy. Make some room, and it tries again the next time you open the site.',
     off: 'The copy couldn’t be finished just now. It tries again the next time you open the site with a signal.', no: 'This browser can’t keep a copy.' })[st];
   App.SIDES.home = {
     render() {

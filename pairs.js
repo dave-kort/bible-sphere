@@ -6,6 +6,7 @@ import { letter } from './read.js';
 export function initPairs(App, { page, words, select }) {
   const $ = s => document.querySelector(s), body = document.body, chap = $('#rChap'), { T, CH, vb, BOOKS, bookFirst, ref, esc, titleOf } = App;
   const kept = new Map(), plain = new Map();                       // book → its words, and STEPBible's word for word line
+  if (globalThis.BS_FILE?.words === false) { const g = $('[data-view=pairs]')?.parentNode; if (g) { g.remove(); $('#aaP').remove(); } }       // a copy for a computer, made without the Hebrew and Greek
   let on = false, at = null, holding = false, turn = 0, under = 'sound';
   try { under = localStorage.getItem('bsb-under') || under; } catch (e) {} if (!['none', 'sound', 'sense'].includes(under)) under = 'sound';
   const say = s => esc(s.replace(/[.](?=\S)/g, '·').replace(/-$/, '')), lang = b => b < 39 ? 'he' : 'grc', row = v => chap.querySelector(`.pv[data-v="${v}"]`);

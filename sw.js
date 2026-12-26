@@ -3,18 +3,21 @@
 // that opened from the copy gets all its files from that same copy. When the site has changed, the page comes from
 // the site as usual, and a new copy is made after it has opened. Once that copy is whole, and its version equals that of the
 // open page, the page may use it too, so a signal lost on the very first visit costs nothing. If files.json is ever taken
-// away, this removes itself.
+// away, this removes itself, but only when the site says so on two different days. One odd answer, like the sign-in page of a
+// public Wi-Fi, never costs anyone their copy.
 // The Hebrew and Greek are kept only for those who ask. keep.js saves those files, each under its fingerprint; here a page is
 // handed one only when the list of its own version names that very fingerprint.
 
-const SET = 'bs-set-', MORE = 'bs-more-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json';
+const SET = 'bs-set-', MORE = 'bs-more-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json', DAY = 20 * 3600e3;
 const base = new URL('./', self.location).href, at = f => new URL(f, base).href;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+
+const noRoom = e => /Quota|NO_DEVICE_SPACE/i.test(`${e?.name} ${e?.message}`);      // Firefox has a name of its own for a full disk
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', e => {
-  if (e.data === 'keep') e.waitUntil(keep().then(r => e.source?.postMessage({ kept: r }), () => e.source?.postMessage({ kept: false })));
+  if (e.data === 'keep') e.waitUntil(keep().then(r => e.source?.postMessage({ kept: r }), x => e.source?.postMessage({ kept: false, full: noRoom(x) })));
   if (e.data?.use) e.waitUntil(tie(e.source?.id, e.data.use));
 });
 self.addEventListener('fetch', e => {
@@ -31,14 +34,22 @@ async function copy() {
   for (const n of await caches.keys()) if (n.startsWith(SET + base)) { const d = await (await caches.open(n)).match(at('_whole')); if (d) { const j = await d.json(); if (!best || j.t > best.t) best = { ...j, name: n }; } }
   return best;
 }
-// the site's list: null when it can't be reached, 'gone' when the site no longer has one
+// the site's list: null when it can't be had, 'gone' when the site itself says that it has none. For a file it doesn't have, this
+// site may answer with its own front page. Any other page in its place comes from something in between, and says nothing.
 async function list(ms) {
   const stop = new AbortController(), t = ms && setTimeout(() => stop.abort(), ms);
   try {
-    const r = await fetch(at(LIST), { cache: 'no-cache', signal: stop.signal }); if (r.status === 404) return 'gone'; if (!r.ok) return null;
-    const x = await r.text(); let j = null; try { j = JSON.parse(x); } catch (e) { return /^\s*</.test(x) ? 'gone' : null; }
+    const r = await fetch(at(LIST), { cache: 'no-cache', signal: stop.signal }); if (r.redirected) return null; if (r.status === 404) return 'gone'; if (!r.ok) return null;
+    const x = await r.text(); let j = null; try { j = JSON.parse(x); } catch (e) { return /^\s*</.test(x) && /<title>[^<]*Bible Sphere/.test(x) ? 'gone' : null; }
     return j?.v && j.files ? j : null;
   } catch (e) { return null; } finally { clearTimeout(t); }
+}
+// told that the list is gone: the first time only the hour is noted. Told again on another day, with no list seen in between, it goes.
+async function gone(now) {
+  try {
+    const p = await pages(), k = at('_page/_gone'), was = await p.match(k); if (now !== 'gone') { if (now && was) await p.delete(k); return; }
+    const t = was ? +await was.text() : 0, d = Date.now() - t; if (t && d > DAY) { await leave(); return true; } if (!t || d < 0) await p.put(k, new Response(String(Date.now())));
+  } catch (e) {}
 }
 async function leave() { for (const n of await caches.keys()) if (n.startsWith(SET + base) || n === PAGES + base || n === MORE + base) await caches.delete(n); await self.registration.unregister(); }
 
@@ -50,16 +61,27 @@ async function tie(id, v) {
   if ((await of(id) ?? last ?? net) !== net) return;
   await p.put(at('_page/' + id), new Response(name)); if ((last ?? net) === net) await p.put(at('_page/last'), new Response(name));
 }
+// Which copy a page came from is written down under its id. '_room' stands there as long as such notes can be written. On a device
+// with no room left even for that, the notes and '_room' go, every page then comes from the newest copy, and so do all its files.
+const ROOM = at('_page/_room');
+async function note(ids, name) {
+  let p = null; try { p = await pages(); for (const k of ids) await p.put(at('_page/' + k), new Response(name)); if (!await p.match(ROOM)) await p.put(ROOM, new Response('')); return true; }
+  catch (e) { try { for (const k of [...ids, '_room']) await p.delete(at('_page/' + k)); } catch (x) {} return false; }
+}
+async function noted(id) {
+  let p = null; try { p = await pages(); } catch (e) {} const m = p && ((id && await p.match(at('_page/' + id))) || await p.match(at('_page/last')));
+  return m ? m.text() : p && await p.match(ROOM) ? '' : (await copy())?.name || '';
+}
 async function open(e) {
   const have = await copy(); if (!have) return fetch(e.request);
-  const now = await list(WAIT); if (now === 'gone') { await leave(); return fetch(e.request); }
+  const now = await list(WAIT); if (await gone(now)) return fetch(e.request);
   let from = !now || now.v === have.v ? have.name : '', page = null;
-  if (!from) try { page = await fetch(e.request); } catch (err) { from = have.name; }
-  const p = await pages(); for (const k of ['last', e.resultingClientId]) if (k) await p.put(at('_page/' + k), new Response(from || 'net:' + now.v));
+  if (!from) try { page = await fetch(e.request); if (now === 'gone' && !page.ok) from = have.name; } catch (err) { from = have.name; }
+  if (!await note(['last', e.resultingClientId].filter(Boolean), from || 'net:' + (now.v || now))) from = have.name;
   return from ? (await (await caches.open(from)).match(at('./'))) || fetch(e.request) : page;
 }
 async function file(e, f) {
-  const p = await pages(), m = (e.clientId && await p.match(at('_page/' + e.clientId))) || await p.match(at('_page/last')), from = m ? await m.text() : '';
+  const from = await noted(e.clientId);
   if (from && await caches.has(from)) { const hit = await (await caches.open(from)).match(at(f)) || await extra(from, f); if (hit) return hit; }
   return fetch(e.request);
 }
@@ -73,7 +95,7 @@ async function extra(name, f) {
 let busy = null;
 const keep = () => busy ||= make().finally(() => { busy = null; });
 async function make() {
-  const now = await list(); if (now === 'gone') { await leave(); return false; } if (!now) return !!await copy();
+  const now = await list(); if (await gone(now)) return false; if (!now?.v) return !!await copy();
   const had = await copy(); if (had?.v === now.v) return { v: now.v, bytes: had.bytes, t: had.t };
   const name = SET + base + now.v, c = await caches.open(name), old = had && await caches.open(had.name), todo = Object.entries(now.files); let bytes = 0;
   const one = async ([f, sum]) => {
@@ -87,8 +109,9 @@ async function make() {
   await Promise.all(Array.from({ length: 4 }, async () => { while (todo.length) await one(todo.shift()); }));
   const t = Date.now(); await c.put(at('_whole'), new Response(JSON.stringify({ v: now.v, files: now.files, more: now.more, size: now.size, bytes, t })));
   // older copies go, unless a page that is still open came from one
-  const p = await pages(), live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map(x => x.id)), used = new Set([name]);
-  for (const k of await p.keys()) { const id = k.url.split('_page/')[1]; if (live.has(id)) used.add(await (await p.match(k)).text()); else if (id !== 'last') await p.delete(k); }
+  const p = await pages(); await p.put(ROOM, new Response('')).catch(() => {});
+  const live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map(x => x.id)), used = new Set([name]);
+  for (const k of await p.keys()) { const id = k.url.split('_page/')[1]; if (live.has(id)) used.add(await (await p.match(k)).text()); else if (id !== 'last' && !/^_/.test(id)) await p.delete(k); }
   for (const n of await caches.keys()) if (n.startsWith(SET + base) && !used.has(n)) await caches.delete(n);
   return { v: now.v, bytes, t };
 }

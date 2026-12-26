@@ -10,7 +10,7 @@ const PART = 30;
 export function makeWords(App, { setFocus, openReader, page }) {
   const $ = s => document.querySelector(s), { T, vb, chOf, BOOKS, bookFirst, bookN, ref, esc, titleOf } = App;
   const books = new Map(), shards = new Map(), plain = new Map();
-  let lex = null, i = -1, W = null, at = -1, list = null, follow = 0, own = false, want = null;
+  let lex = null, i = -1, W = null, at = -1, list = null, follow = 0, own = false, lost = false, want = null;
   try { own = localStorage.getItem('bsb-orig') === '1'; } catch (e) {}
   const get = (map, k, url) => { if (!map.has(k)) map.set(k, App.load(url).catch(e => { map.delete(k); throw e; })); return map.get(k); };
   const two = n => String(n).padStart(2, '0');
@@ -54,11 +54,12 @@ export function makeWords(App, { setFocus, openReader, page }) {
   }
   const verse = v => `${T[v] && titleOf(chOf[v]) && v === App.CH[chOf[v]].s ? `<p class="wt">${esc(titleOf(chOf[v]))}</p>` : ''}<q>${T[v] ? esc(T[v]) : '<span class="omit">This verse is not part of the BSB text; it is absent from the earliest manuscripts.</span>'}</q>`;
   const name = () => W?.g.startsWith('~') ? 'Aramaic' : vb[i] < 39 ? 'Hebrew' : 'Greek';
-  const section = () => T[App.sel] ? `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div>${App.pairs?.door() || ''}<div class="sec"><span><b id="wLang">${vb[App.sel] < 39 ? 'Hebrew' : 'Greek'}</b> · every word in its own order</span><button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button></div><div id="wOwn"></div>` : '';
+  const without = globalThis.BS_FILE?.words === false;             // a copy for a computer, made without the Hebrew and Greek
+  const section = () => !T[App.sel] ? '' : without ? `<p class="wh" id="wHint"></p>` : `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div>${App.pairs?.door() || ''}<div class="sec"><span><b id="wLang">${vb[App.sel] < 39 ? 'Hebrew' : 'Greek'}</b> · every word in its own order</span><button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button></div><div id="wOwn"></div>`;
   const needs = () => globalThis.BS_FILE ? 'This copy was made without the Hebrew and Greek.' : `The Hebrew and Greek need a signal, unless you keep them on this device: Settings, then ${App.keep?.name}.`;
   async function fill(v) {
     if (want && want[0] !== v) want = null;
-    i = v; at = -1; W = null; if (!T[v]) return;
+    i = v; at = -1; W = null; lost = false; if (!T[v]) return;
     const hint = $('#wHint'); if (!hint) return;
     try {
       const B = await bookWords(vb[v]); if (App.sel !== v || !$('#wHint')) return;
@@ -69,12 +70,12 @@ export function makeWords(App, { setFocus, openReader, page }) {
       if (follow) { const k = ws.findIndex(w => w[2] === follow); if (k >= 0) open(k); }
       if (want?.[0] === v && ws[want[1]]) { at = -1; open(want[1]); }
       if (own) drawOwn();
-    } catch (e) { if (App.sel === v && $('#wHint')) $('#wHint').textContent = needs(); }
+    } catch (e) { if (App.sel === v && $('#wHint')) { $('#wHint').textContent = needs(); lost = true; if (own) drawOwn(); } }
   }
 
   // ----- every word of the verse in the order it was written
   async function drawOwn() {
-    const box = $('#wOwn'), v = i; if (!box) return; if (!own || !W) { box.innerHTML = ''; return; }
+    const box = $('#wOwn'), v = i; if (!box) return; if (!own || !W) { box.innerHTML = own && lost ? `<div class="empty">${needs()}</div>` : ''; return; }
     box.innerHTML = '<div class="empty">Loading…</div>'; let st = []; try { st = (await literal(vb[v]))[v - bookFirst[vb[v]]] || []; } catch (e) {}
     if (App.sel !== v || !$('#wOwn') || !own) return;
     const ws = W.ws.map((w, k) => [w, k]).sort((a, b) => a[0][6] - b[0][6]);
