@@ -4,12 +4,12 @@
 const CSS = `
 #sTabs{overflow-x:auto;scrollbar-width:none}
 #sTabs button{flex:none;white-space:nowrap}
-.lb.th.tp{font-size:14px;width:130px;margin-left:-65px;color:#e2d8c3}
+.lb.th.tp{font-size:14px;width:130px;margin-left:-65px;color:#e1d8c1}
 .lb.th.tp small{font-size:11.5px;margin-top:1px}
 .tops{display:flex;flex-wrap:wrap;gap:6px}
 .tops .tag{height:auto;min-height:38px;padding:5px 12px;text-align:left}
 .own{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mute);white-space:nowrap}
-.tv{display:block;width:calc(100% + 20px);margin:0 -10px;padding:9px 10px;border-radius:10px;text-align:left;font:500 17px/1.45 var(--serif);color:#e6dfcf}
+.tv{display:block;width:calc(100% + 20px);margin:0 -10px;padding:9px 10px;border-radius:10px;text-align:left;font:500 17px/1.45 var(--serif);color:#e6dfcd}
 @media (hover:hover) and (pointer:fine){.tv:hover{background:rgba(255,255,255,.06)}}
 .tv .rf{display:block;margin-bottom:2px;font:600 13px/1.3 var(--sans)}`;
 const BOOK = 'The New Topical Text Book (1897)';

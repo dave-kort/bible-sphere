@@ -1,11 +1,11 @@
 /* The reading page. Three looks (cream, white, dark) and two letterings (clear, classic), set on #reader. */
 :root{--ds:1;--pw:clamp(480px,40vw,660px);--stw:380px}
-#reader{--pg:#120d08;--tx:#ebe1cd;--mu:#b39f86;--ac:#f2a45c;--ln:rgba(242,164,92,.2);--hl:rgba(242,153,74,.17);--sp:rgba(242,153,74,.26);--card:#1d150d;--press:rgba(242,164,92,.13);--on:#1a0f06;--veil:rgba(0,0,0,.45);
+#reader{--pg:#120d05;--tx:#eae2cb;--mu:#aea181;--ac:#f7a848;--ln:rgba(247,168,72,.2);--hl:rgba(245,158,38,.17);--sp:rgba(245,158,38,.26);--card:#1d1506;--press:rgba(247,168,72,.13);--on:#1a1000;--veil:rgba(0,0,0,.45);
   --rd:"Source Serif 4",Georgia,"Times New Roman",serif;--rs:19px;--lh:1.62;--em:calc(var(--rs)*var(--fs)*var(--ds));
   background:var(--pg);color:var(--tx);border:0;overflow:hidden;overflow:clip;display:flex;flex-direction:row;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:18px;backdrop-filter:none;-webkit-backdrop-filter:none;visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s .5s}
-#reader[data-look=cream]{color-scheme:light;--pg:#f6eddb;--tx:#2c2117;--mu:#6d5943;--ac:#94490f;--ln:rgba(120,78,34,.22);--hl:rgba(224,142,52,.24);--sp:rgba(224,142,52,.36);--card:#fdf7ea;--press:rgba(148,73,15,.1);--on:#fff8ec;--veil:rgba(60,38,16,.28)}
+#reader[data-look=cream]{color-scheme:light;--pg:#f6eddb;--tx:#2c2117;--mu:#6d5943;--ac:#8a4b08;--ln:rgba(124,79,22,.22);--hl:rgba(230,144,5,.24);--sp:rgba(230,144,5,.36);--card:#fdf7ea;--press:rgba(136,84,8,.1);--on:#fff8ec;--veil:rgba(54,41,6,.28)}
 /* white: black type on white paper, with the one deep red that printed Bibles have long used for numbers and notes */
-#reader[data-look=white]{color-scheme:light;--pg:#fff;--tx:#111;--hd:#111;--mu:#655d56;--ac:#7f1d1d;--ln:rgba(38,28,22,.17);--hl:rgba(196,150,74,.24);--sp:rgba(196,150,74,.36);--card:#fbfaf8;--press:rgba(127,29,29,.07);--on:#fff;--veil:rgba(30,24,20,.3)}
+#reader[data-look=white]{color-scheme:light;--pg:#fff;--tx:#111;--hd:#111;--mu:#655d56;--ac:#7a3d08;--ln:rgba(37,29,14,.17);--hl:rgba(212,147,70,.24);--sp:rgba(212,147,70,.36);--card:#fbfaf8;--press:rgba(98,59,2,.07);--on:#fff;--veil:rgba(29,25,15,.3)}
 #reader[data-face=classic]{--rd:"EB Garamond",Garamond,Georgia,serif;--rs:21.5px;--lh:1.5}
 body.reading #reader{visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s}
 body.reading{--rw:var(--pw)}
@@ -126,7 +126,7 @@ body.picked #reader .bar2{display:none}
 #aa [data-set]{min-height:52px;border-radius:12px;border:1.5px solid var(--ln);font-size:14.5px}
 #aa [data-set][aria-pressed=true]{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
 #aa [data-set][aria-pressed=true]::after{content:"  ✓";content:"  ✓"/"";font-family:var(--sans);font-size:.85em}
-#aa [data-set="look:dark"]{background:#120d08;color:#ebe1cd!important}
+#aa [data-set="look:dark"]{background:#120d05;color:#eae2cb!important}
 #aa [data-set="look:cream"]{background:#f6eddb;color:#2c2117!important}
 #aa [data-set="look:white"]{background:#fff;color:#111!important}
 #aa [data-set="look:auto"]{width:100%;min-height:44px;margin:8px 0 2px}
@@ -181,17 +181,17 @@ body.covered #rChap{padding-top:34px}
 body.covered.psearch #top{opacity:1;z-index:8;left:50%!important;right:auto!important;transform:translateX(-50%);top:calc(58px + var(--sat));width:min(560px,calc(100vw - 20px))}
 body.covered.psearch #top>:not(.sbox){display:none}
 body.covered.psearch #top>.sbox{pointer-events:auto;flex:1 0 100%}
-body.covered.psearch #q{background:#1d150d;height:52px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-body.covered.psearch #results{background:#1d150d}
+body.covered.psearch #q{background:#1d1506;height:52px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+body.covered.psearch #results{background:#1d1506}
 /* on a light page the search is light too */
-body:not([data-look=dark]).covered.psearch #q{background:#fffdf9;color:#211a14;border-color:rgba(38,28,22,.25)}
+body:not([data-look=dark]).covered.psearch #q{background:#fffdf9;color:#211a14;border-color:rgba(37,29,14,.25)}
 body:not([data-look=dark]).covered.psearch .sbox svg.ic,body:not([data-look=dark]).covered.psearch #sclear,body:not([data-look=dark]).covered.psearch #q::placeholder{color:#6b5f54}
-body:not([data-look=dark]).covered.psearch #results{background:#fffdf9;color:#211a14;border-color:rgba(38,28,22,.2)}
+body:not([data-look=dark]).covered.psearch #results{background:#fffdf9;color:#211a14;border-color:rgba(37,29,14,.2)}
 body:not([data-look=dark]).covered.psearch #results :is(.ri,.rhead b,.ri.go){color:#211a14}
 body:not([data-look=dark]).covered.psearch #results :is(.rhead,.rmore,.ri.go span){color:#6b5f54}
-body:not([data-look=dark]).covered.psearch #results :is(.rf,.ri.path){color:#7f3a12!important}
-body:not([data-look=dark]).covered.psearch #results mark{color:#111;text-shadow:none;background:rgba(224,142,52,.28)}
-body:not([data-look=dark]).covered.psearch #results .ri.on{background:rgba(120,70,30,.09)}@media (hover:hover) and (pointer:fine){body:not([data-look=dark]).covered.psearch #results .ri:hover{background:rgba(120,70,30,.09)}}
+body:not([data-look=dark]).covered.psearch #results :is(.rf,.ri.path){color:#7a4208!important}
+body:not([data-look=dark]).covered.psearch #results mark{color:#111;text-shadow:none;background:rgba(230,144,5,.28)}
+body:not([data-look=dark]).covered.psearch #results .ri.on{background:rgba(120,73,3,.09)}@media (hover:hover) and (pointer:fine){body:not([data-look=dark]).covered.psearch #results .ri:hover{background:rgba(120,73,3,.09)}}
 #rSearch{display:none!important}
 body.covered #rSearch{display:inline-flex!important}
 @media (max-width:1099px){#rFocus{display:none!important}}

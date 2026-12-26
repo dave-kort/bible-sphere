@@ -79,7 +79,7 @@ export function makePage(App, api) {
   }
   function setBar() {                                             // the phone's status bar takes the page's color
     let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
-    m.content = body.classList.contains('covered') ? { cream: '#f6eddb', white: '#ffffff', dark: '#120d08' }[rd.dataset.look] : '#0a0705';
+    m.content = body.classList.contains('covered') ? { cream: '#f6eddb', white: '#ffffff', dark: '#120d05' }[rd.dataset.look] : '#0a0703';
   }
   // turning the phone or opening Study beside the page keeps the line you were on
   let hold = null, holdT = 0;

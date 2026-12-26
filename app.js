@@ -4,6 +4,7 @@ import { makeRefParser } from './refs.js';
 import { makePage } from './read.js';
 import { SOLO, initBeside } from './beside.js';               // two screens: SOLO is the window that shows only the sphere
 import { makeWords } from './words.js';
+import { GOLDS, WORDS, makeSky, makeLook, through, HID } from './sphere.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,9 +17,10 @@ addEventListener('error', e => { if (!$('#loader').classList.contains('done')) f
 const BOOKS = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
 const ALIAS = 'gen ge gn|ex exo exod|lev lv le|num nm nu nb|deut dt de deu|josh jos jsh|judg jdg jg jdgs|ru rut rth|1sam 1sa 1sm 1s|2sam 2sa 2sm 2s|1kgs 1ki 1kin 1k 1kings|2kgs 2ki 2kin 2k 2kings|1chr 1ch 1chron|2chr 2ch 2chron|ezr|neh ne|est esth|jb|ps psa psalm pss psm|pr prov prv pro|ecc eccl ec qoh eccles|song sos ss songofsongs canticles sng|isa is|jer je jr|lam la|ezek eze ezk|dan dn da|hos ho|joe jl|am amo|ob obad oba|jon jnh|mic mi|nah na|hab hb|zeph zep zp|hag hg|zech zec zc|mal ml|mt matt mat|mk mrk mar mr|lk luk lu|jn jhn joh jo|ac act|ro rom rm|1cor 1co|2cor 2co|gal ga|eph ephes|phil php pp|col co|1thess 1th 1thes|2thess 2th 2thes|1tim 1ti 1tm|2tim 2ti 2tm|tit ti|phlm phm philem|heb he|jas jm jam|1pet 1pe 1pt 1p|2pet 2pe 2pt 2p|1jn 1jo 1jhn 1joh|2jn 2jo 2jhn 2joh|3jn 3jo 3jhn 3joh|jud jde|rev re rv revelations apocalypse'.split('|');
 const GROUPS = [
-  { n: 'Torah', c: '#ffb547', a: 0, b: 4 }, { n: 'History', c: '#ec7a3c', a: 5, b: 16 }, { n: 'Wisdom & Poetry', c: '#f6a8a0', a: 17, b: 21 },
-  { n: 'Major Prophets', c: '#cf4a2e', a: 22, b: 26 }, { n: 'Minor Prophets', c: '#d6935a', a: 27, b: 38 }, { n: 'Gospels', c: '#fff0cc', a: 39, b: 42 },
-  { n: 'Acts', c: '#f3d26b', a: 43, b: 43 }, { n: 'Pauline Epistles', c: '#ff8462', a: 44, b: 56 }, { n: 'General Epistles', c: '#e8bd8f', a: 57, b: 64 }, { n: 'Revelation', c: '#e8436a', a: 65, b: 65 }];
+  { n: 'Torah', a: 0, b: 4 }, { n: 'History', a: 5, b: 16 }, { n: 'Wisdom & Poetry', a: 17, b: 21 },
+  { n: 'Major Prophets', a: 22, b: 26 }, { n: 'Minor Prophets', a: 27, b: 38 }, { n: 'Gospels', a: 39, b: 42 },
+  { n: 'Acts', a: 43, b: 43 }, { n: 'Pauline Epistles', a: 44, b: 56 }, { n: 'General Epistles', a: 57, b: 64 }, { n: 'Revelation', a: 65, b: 65 }];
+GROUPS.forEach((gr, k) => { gr.c = WORDS[k]; });
 const groupOf = BOOKS.map((_, b) => GROUPS.findIndex(g => b >= g.a && b <= g.b));
 const bColor = b => GROUPS[groupOf[b]].c;
 const norm = s => s.toLowerCase().replace(/[\s.]/g, '');
@@ -124,11 +126,11 @@ function loadThemes(quiet) {
 }
 
 // ---------- colours and attributes ----------
-const GC = GROUPS.map(gr => new THREE.Color(gr.c));
+const GC = GROUPS.map((gr, k) => new THREE.Color(GOLDS[k]));
 const SV = new Float32Array(N), COL = new Float32Array(N * 3), SZ = new Float32Array(N), PH = new Float32Array(N), GR = new Float32Array(N), BK = new Float32Array(N), ORD = new Float32Array(N), HI = new Float32Array(N), RD = new Float32Array(N);
 let avg = 0; for (let i = 0; i < N; i++) avg += T[i].length; avg /= N;
 for (let i = 0; i < N; i++) {
-  const c = GC[groupOf[vb[i]]], j = 0.9 + Math.random() * 0.2;
+  const c = GC[groupOf[vb[i]]], j = 0.94 + Math.random() * 0.12;
   COL[i * 3] = c.r * j; COL[i * 3 + 1] = c.g * j; COL[i * 3 + 2] = c.b * j;
   SZ[i] = T[i] ? 0.75 + 0.55 * Math.min(1.7, Math.sqrt(T[i].length / avg)) : 0.45;
   PH[i] = Math.random(); GR[i] = groupOf[vb[i]]; BK[i] = vb[i]; ORD[i] = i / N;
@@ -182,39 +184,21 @@ catch (e) {                                                  // no 3D here: the 
 }
 let DPR = Math.min(devicePixelRatio || 1, 2);
 renderer.setPixelRatio(DPR);
-renderer.setClearColor(0x0a0705, 1);
+renderer.setClearColor(0x0a0703, 1);
 stage.appendChild(renderer.domElement);
 const cv = renderer.domElement;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 300);
 const U = { uTime: { value: 0 } };
-const NOISE = `float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
-return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.03+1.7;a*=.5;}return s;}`;
-const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 32), new THREE.ShaderMaterial({
-  uniforms: U, side: THREE.BackSide, depthWrite: false,
-  vertexShader: `varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-  fragmentShader: `uniform float uTime;varying vec3 vP;${NOISE}
-  void main(){vec3 d=vP;float t=uTime*0.004;
-    float n=fbm(d*1.6+vec3(t,0.,-t));float m=fbm(d*3.4+vec3(4.0)-t);
-    float band=exp(-pow(dot(d,normalize(vec3(.35,.8,-.45)))*2.2,2.0));
-    vec3 c=vec3(0.0046,0.0026,0.0014);
-    c+=vec3(0.040,0.018,0.008)*smoothstep(.38,.9,n)*(0.4+band);
-    c+=vec3(0.042,0.010,0.006)*pow(smoothstep(.45,1.,m),2.0)*band;
-    c+=vec3(0.030,0.020,0.006)*pow(smoothstep(.5,1.,n*m*1.6),2.0);
-    gl_FragColor=vec4(c,1.0);
-    #include <colorspace_fragment>
-  }`
-}));
-sky.renderOrder = -10; scene.add(sky);
+const sky = App.no3d ? null : makeSky(THREE, renderer, innerWidth <= 700 ? 512 : 1024);
+if (sky) { scene.add(sky.mesh); cv.addEventListener('webglcontextrestored', () => setTimeout(() => { sky.bake(); wake(); }, 50)); }
 {
-  const n = 4200, p = new Float32Array(n * 3), s = new Float32Array(n), c = new Float32Array(n * 3);
+  const n = 3600, p = new Float32Array(n * 3), s = new Float32Array(n), c = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 60, q = Math.sqrt(1 - u * u);
     p.set([r * q * Math.cos(a), r * u, r * q * Math.sin(a)], i * 3);
     s[i] = Math.pow(Math.random(), 3) * 2.2 + 0.4;
-    const w = Math.random(); c.set(w < .3 ? [1, .78, .55] : w < .6 ? [1, .88, .72] : [1, .95, .88], i * 3);
+    const w = Math.random(); c.set(w < .3 ? [1, .74, .42] : w < .6 ? [1, .86, .62] : [1, .95, .84], i * 3);
   }
   const g2 = new THREE.BufferGeometry();
   g2.setAttribute('position', new THREE.BufferAttribute(p, 3)); g2.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g2.setAttribute('aC', new THREE.BufferAttribute(c, 3));
@@ -228,19 +212,10 @@ sky.renderOrder = -10; scene.add(sky);
   }));
   st.renderOrder = -9; scene.add(st);
 }
-const globe = new THREE.Mesh(new THREE.SphereGeometry(0.972, 128, 96), new THREE.ShaderMaterial({
-  vertexShader: `varying vec3 vN,vV,vP;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vP=position;gl_Position=projectionMatrix*mv;}`,
-  fragmentShader: `varying vec3 vN,vV,vP;${NOISE}void main(){float f=1.0-max(dot(vN,vV),0.0);float n=fbm(vP*5.0);
-    vec3 c=vec3(0.003,0.0016,0.0008)+vec3(0.010,0.005,0.0025)*n+vec3(0.17,0.075,0.025)*pow(f,3.2);
-    gl_FragColor=vec4(c,1.0);
-    #include <colorspace_fragment>
-  }`
-}));
-scene.add(globe);
 const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), new THREE.ShaderMaterial({
   uniforms: { uK: { value: 1 } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform float uK;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.2)*uK;vec3 c=mix(vec3(0.85,0.36,0.12),vec3(1.0,0.78,0.45),pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.2,1.0);
+  fragmentShader: `uniform float uK;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.6)*uK;vec3 c=mix(vec3(0.850,0.371,0.073),vec3(1.000,0.789,0.359),pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.3,1.0);
     #include <colorspace_fragment>
   }`
 }));
@@ -267,19 +242,20 @@ const chMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, 
 const chLine = new THREE.Line(chGeo, chMat); chLine.visible = false; scene.add(chLine);
 
 // arcs
+const BALL = { value: 1 };                                   // 1 while there is one globe to be behind
 const arcMat = (base, pulse, speed) => new THREE.ShaderMaterial({
-  uniforms: { uTime: U.uTime, uBase: { value: base }, uPulse: { value: pulse }, uSpeed: { value: speed }, uOp: { value: 0 } },
+  uniforms: { uTime: U.uTime, uBase: { value: base }, uPulse: { value: pulse }, uSpeed: { value: speed }, uOp: { value: 0 }, uBall: BALL },
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `attribute vec3 aC;attribute float aT,aPh;varying vec3 vC;varying float vT,vPh;void main(){vC=aC;vT=aT;vPh=aPh;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform float uTime,uBase,uPulse,uSpeed,uOp;varying vec3 vC;varying float vT,vPh;
+  vertexShader: `${HID}uniform float uBall;attribute vec3 aC;attribute float aT,aPh;varying vec3 vC;varying float vT,vPh,vHid;void main(){vC=aC;vHid=hidden(position,cameraPosition)*uBall;vT=aT;vPh=aPh;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `uniform float uTime,uBase,uPulse,uSpeed,uOp;varying vec3 vC;varying float vT,vPh,vHid;
     void main(){float hd=fract(uTime*uSpeed+vPh)*1.3-0.15;float d=vT-hd;float p=exp(-d*d*140.0)*step(d,0.04);
-      float body=0.3+0.7*sin(3.14159*vT);float a=(uBase*body+uPulse*p)*uOp;
+      float body=0.3+0.7*sin(3.14159*vT);float a=(uBase*body+uPulse*p)*uOp*mix(1.0,0.16,vHid);
       gl_FragColor=vec4(vC*(1.0+p*1.5),a);
       #include <colorspace_fragment>
     }`
 });
 const A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), Q3 = new THREE.Vector3();
-const GOLD = new THREE.Color('#f2994a');
+const GOLD = new THREE.Color('#f59e26');
 const M3 = new THREE.Vector3();
 // the curve every beam follows: a great-circle arc over the sphere, or a lifted bow between planets
 function curve(a, b, t, out, fixed) {
@@ -290,7 +266,7 @@ function curve(a, b, t, out, fixed) {
     return out.copy(A3).multiplyScalar(u * u).addScaledVector(M3, 2 * u * t).addScaledVector(B3, t * t);
   }
   const th = Math.acos(Math.max(-1, Math.min(1, A3.dot(B3)))), st = Math.sin(th) || 1e-6;
-  const h = (fixed ? 0.012 : 0.02) + (fixed ? 0.3 : 0.42) * Math.pow(th / Math.PI, 0.85), r = 1.004 + h * Math.sin(Math.PI * t);
+  const h = (fixed ? 0.012 : 0.02) + (fixed ? 0.22 : 0.25) * Math.pow(th / Math.PI, 0.85), r = 1.004 + h * Math.sin(Math.PI * t);
   if (th < 1e-4) return out.copy(A3).multiplyScalar(r);
   return out.copy(A3).multiplyScalar(Math.sin((1 - t) * th) / st).addScaledVector(B3, Math.sin(t * th) / st).normalize().multiplyScalar(r);
 }
@@ -318,29 +294,18 @@ function arcGeo(list, segs, fixed) {
   geo.setAttribute('aT', new THREE.BufferAttribute(tt, 1)); geo.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
   return geo;
 }
-const top = [];
-for (let i = 0; i < N; i++) for (let o = off[i]; o < off[i + 1]; o++) if (xt[o] > i && xv[o] >= 24) top.push([i, xt[o], xv[o]]);
-top.sort((a, b) => b[2] - a[2]);
-const latMat = arcMat(0.034, 0.26, 0.05);
-const latMesh = new THREE.LineSegments(new THREE.BufferGeometry(), latMat); scene.add(latMesh);
-function buildLattice() {
-  const lat = top.filter(([a, b]) => { A3.fromArray(P, a * 3); B3.fromArray(P, b * 3); return flat ? A3.distanceTo(B3) > 0.08 : A3.dot(B3) < 0.995; }).slice(0, App.quality === 'low' ? 1400 : 2600);
-  latMesh.geometry.dispose(); latMesh.geometry = arcGeo(lat, 20);
-}
-buildLattice();
-const selMat = arcMat(0.3, 1.0, 0.32);
-const selMesh = new THREE.LineSegments(new THREE.BufferGeometry(), selMat); scene.add(selMesh);
 
 // a point along the beam from verse a to verse b: the same curve the arcs draw
 const arcPt = (a, b, t, out) => curve(a, b, t, out, false);
 // ---------- light beams ----------
 // Every beam is a ribbon drawn at a fixed width on screen: a hairline core with a soft halo.
 // It stays crisp whether it runs across the far side of the sphere or right under the camera.
-const RIB = { uRes: { value: new THREE.Vector2(1, 1) }, uDPR: { value: 1 } };
+const RIB = { uBall: BALL, uRes: { value: new THREE.Vector2(1, 1) }, uDPR: { value: 1 } };
 const RIB_VS = `uniform vec2 uRes;uniform float uDPR,uW;
   attribute vec3 aPrev,aNext,aC;attribute float aSide,aT,aPh;
-  varying vec3 vC;varying float vT,vPh,vX,vOk;
+  varying vec3 vC;varying float vT,vPh,vX,vOk,vHid,vDeep;${HID}uniform float uBall;
   void main(){
+    vHid=hidden(position,cameraPosition)*uBall;vDeep=dot(position,normalize(cameraPosition));
     mat4 m=projectionMatrix*modelViewMatrix;
     vec4 c=m*vec4(position,1.0),p=m*vec4(aPrev,1.0),n=m*vec4(aNext,1.0);
     vOk=step(0.004,c.w);
@@ -360,47 +325,50 @@ const ribMat = (w, core, frag, extra = {}) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: RIB_VS,
   fragmentShader: `uniform float uTime,uOp,uCore;${Object.keys(extra).map(k => `uniform float ${k};`).join('')}
-    varying vec3 vC;varying float vT,vPh,vX,vOk;${RIB_PROF}
+    varying vec3 vC;varying float vT,vPh,vX,vOk,vHid,vDeep;${RIB_PROF}
     void main(){if(vOk<0.5)discard;float c=coreOf(vX,uCore),g=haloOf(vX);${frag}
       #include <colorspace_fragment>
     }`
 });
-function ribbonGeo(pts, col, ph, closed) {
-  const n = pts.length, pos = new Float32Array(n * 6), pv = new Float32Array(n * 6), nx = new Float32Array(n * 6);
-  const sd = new Float32Array(n * 2), tt = new Float32Array(n * 2), cc = new Float32Array(n * 6), pp = new Float32Array(n * 2).fill(ph);
-  const ext = (a, b) => [2 * a.x - b.x, 2 * a.y - b.y, 2 * a.z - b.z];
-  for (let i = 0; i < n; i++) {
-    const p = pts[i];
-    const a = i > 0 ? pts[i - 1] : closed ? pts[n - 2] : null, b = i < n - 1 ? pts[i + 1] : closed ? pts[1] : null;
-    const A = a ? [a.x, a.y, a.z] : ext(p, b), B = b ? [b.x, b.y, b.z] : ext(p, a);
-    for (let s = 0; s < 2; s++) {
-      const v = i * 2 + s;
-      pos.set([p.x, p.y, p.z], v * 3); pv.set(A, v * 3); nx.set(B, v * 3);
-      sd[v] = s ? 1 : -1; tt[v] = i / (n - 1); cc.set([col.r, col.g, col.b], v * 3);
+function ribbonGeo(pts, col, ph) { return ribbons([{ pts, col, ph }]); }
+// many ribbons in one drawing: [{ pts, col, ph }]
+function ribbons(list) {
+  let nv = 0; for (const r of list) nv += r.pts.length * 2;
+  const pos = new Float32Array(nv * 3), pv = new Float32Array(nv * 3), nx = new Float32Array(nv * 3), cc = new Float32Array(nv * 3), sd = new Float32Array(nv), tt = new Float32Array(nv), pp = new Float32Array(nv), idx = []; let v = 0;
+  for (const { pts, col, ph } of list) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], a = pts[i - 1], b = pts[i + 1];
+      for (let s = 0; s < 2; s++, v++) {
+        const o = v * 3; pos[o] = p.x; pos[o + 1] = p.y; pos[o + 2] = p.z;
+        pv[o] = a ? a.x : 2 * p.x - b.x; pv[o + 1] = a ? a.y : 2 * p.y - b.y; pv[o + 2] = a ? a.z : 2 * p.z - b.z;
+        nx[o] = b ? b.x : 2 * p.x - a.x; nx[o + 1] = b ? b.y : 2 * p.y - a.y; nx[o + 2] = b ? b.z : 2 * p.z - a.z;
+        sd[v] = s ? 1 : -1; tt[v] = i / (n - 1); pp[v] = ph; cc[o] = col.r; cc[o + 1] = col.g; cc[o + 2] = col.b;
+      }
+      if (i < n - 1) { const k = v - 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     }
   }
-  const idx = [];
-  for (let i = 0; i < n - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPrev', new THREE.BufferAttribute(pv, 3));
-  g.setAttribute('aNext', new THREE.BufferAttribute(nx, 3)); g.setAttribute('aSide', new THREE.BufferAttribute(sd, 1));
-  g.setAttribute('aT', new THREE.BufferAttribute(tt, 1)); g.setAttribute('aC', new THREE.BufferAttribute(cc, 3));
-  g.setAttribute('aPh', new THREE.BufferAttribute(pp, 1)); g.setIndex(idx);
+  const g = new THREE.BufferGeometry(), at = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(a, k));
+  at('position', pos, 3); at('aPrev', pv, 3); at('aNext', nx, 3); at('aSide', sd, 1); at('aT', tt, 1); at('aC', cc, 3); at('aPh', pp, 1); g.setIndex(idx);
   return g;
 }
 const ribMesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o; };
-// resting beams from the selected verse: quiet hairlines in the colour of where they land,
-// with a single small spark travelling out along each one
-const tubeMat = ribMat(3.2, 0.34, `
-  float hd=fract(uTime*0.2+vPh)*1.3-0.15;float d=vT-hd;float sp=exp(-d*d*1400.0)*step(d,0.01);
-  float rise=smoothstep(0.0,0.08,vT);
-  float body=0.34+0.2*smoothstep(0.75,1.0,vT);
-  float a=(c*(body+1.3*sp)+g*(0.09+0.35*sp))*rise*uOp*uBright;
-  gl_FragColor=vec4(mix(vC,vec3(1.0,0.95,0.86),c*(0.2+0.6*sp)),a);`, { uBright: { value: 1 } });
-const tubes = new THREE.Group(); scene.add(tubes);
+// The links of the chosen verse, each drawn twice: an amber line through the globe, and a pale gold line around it.
+// They shoot out from the verse, then a small spark travels along each. What runs behind the globe is drawn first and dimly.
+const LINK = { uGrow: { value: 1 }, uOp: { value: 0 } };
+const linkMat = (w, frag) => { const m = ribMat(w, 0.34, `
+  float hd=fract(uTime*0.16+vPh)*1.35-0.15,d=vT-hd,sp=exp(-d*d*1400.0)*step(d,0.01);
+  float grown=1.0-smoothstep(uGrow-0.03,uGrow+0.005,vT),tip=exp(-pow((vT-uGrow)*26.0,2.0))*step(uGrow,0.995);
+  float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
+const inMat = linkMat(3.6, `float near=smoothstep(-0.9,0.7,vDeep);a=(c*(0.42+1.3*sp+tip)+g*(0.13+0.4*sp+0.4*tip))*mix(0.5,1.0,near)*k;gl_FragColor=vec4(mix(col*mix(0.75,1.1,near),vec3(1.000,0.941,0.792),c*0.7*max(sp,tip)),a);`);
+const outMat = linkMat(3.0, `a=(c*(0.5+1.2*sp+tip)+g*(0.08+0.35*sp+0.35*tip))*(1.0-vHid)*k;if(a<0.002)discard;gl_FragColor=vec4(mix(col,vec3(1.000,0.971,0.893),c*0.7*max(sp,tip)),a);`);
+const hidMat = linkMat(2.4, `a=c*0.2*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(vec3(0.550,0.261,0.072),a);`);
+const NOGEO = new THREE.BufferGeometry(), inMesh = ribMesh(NOGEO, inMat), outMesh = ribMesh(NOGEO, outMat), hidMesh = ribMesh(NOGEO, hidMat);
+hidMesh.renderOrder = 1; inMesh.renderOrder = 5; outMesh.renderOrder = 12; scene.add(hidMesh, inMesh, outMesh);
+const AMBER = new THREE.Color('#ff8a1c'), PALE = new THREE.Color('#fee8ab');
+let growAt = 0;
 const C3 = new THREE.Color();
 function beamPts(a, b, n = 72) { const pts = []; for (let k = 0; k <= n; k++) pts.push(arcPt(a, b, k / n, new THREE.Vector3())); return pts; }
-function beamTube(a, b, rad, col, ph) { return ribbonGeo(beamPts(a, b), col, ph, false); }
 function clearGroup(gr) { for (const m of [...gr.children]) { m.geometry.dispose(); gr.remove(m); } }
 
 // ---------- riding a beam ----------
@@ -413,21 +381,21 @@ const rideMat = ribMat(3.4, 0.34, `
   float aA=(c*0.3+g*0.05)*smoothstep(uHead+0.004,uHead+0.05,vT);
   float wake=exp(-max(uHead-vT,0.0)*7.0)*(1.0-ahead);
   float aW=(c*1.0+g*0.3)*wake;
-  gl_FragColor=vec4(mix(vC,vec3(1.0,0.97,0.9),c*0.75),(aA+aW)*uOp);`, { uHead: HEAD });
+  gl_FragColor=vec4(mix(vC,vec3(1.000,0.971,0.893),c*0.75),(aA+aW)*uOp);`, { uHead: HEAD });
 const rideGroup = new THREE.Group(); scene.add(rideGroup);
 const RP = new THREE.Vector3(), RL = new THREE.Vector3(), RN = new THREE.Vector3(), RE = new THREE.Vector3(), RQ = new THREE.Vector3(), ORIGIN = new THREE.Vector3(), YUP = new THREE.Vector3(0, 1, 0);
 const glowTex = (stops, sz = 64) => { const c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d'), h = sz / 2, g2 = x.createRadialGradient(h, h, 0, h, h, h); for (const [o, col] of stops) g2.addColorStop(o, col); x.fillStyle = g2; x.fillRect(0, 0, sz, sz); return new THREE.CanvasTexture(c); };
 // the comet: a pin-sharp white heart with a tight warm halo
-const comet = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, 'rgba(255,255,250,1)'], [0.08, 'rgba(255,248,230,1)'], [0.2, 'rgba(255,205,130,.55)'], [0.5, 'rgba(255,150,60,.12)'], [1, 'rgba(255,120,40,0)']], 128), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+const comet = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, 'rgba(255,255,253,1)'], [0.08, 'rgba(255,248,230,1)'], [0.2, 'rgba(248,214,118,.55)'], [0.5, 'rgba(250,159,23,.12)'], [1, 'rgba(228,143,13,0)']], 128), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 comet.scale.setScalar(0.03); comet.visible = false; scene.add(comet);
 // the comet's tail: small embers that trail the dot along the beam
-const tailTex = glowTex([[0, 'rgba(255,236,200,1)'], [0.25, 'rgba(255,170,80,.5)'], [1, 'rgba(255,110,40,0)']]);
+const tailTex = glowTex([[0, 'rgba(253,237,196,1)'], [0.25, 'rgba(255,175,81,.5)'], [1, 'rgba(220,139,22,0)']]);
 const tail = Array.from({ length: 8 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tailTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; scene.add(m); return m; });
 // the landing: a crisp ring of light that blooms where you arrive, then a fainter second wave
-const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const g2 = x.createRadialGradient(128, 128, 96, 128, 128, 126); g2.addColorStop(0, 'rgba(255,200,120,0)'); g2.addColorStop(0.62, 'rgba(255,226,170,.95)'); g2.addColorStop(0.72, 'rgba(255,170,80,.45)'); g2.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g2; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
+const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const g2 = x.createRadialGradient(128, 128, 96, 128, 128, 126); g2.addColorStop(0, 'rgba(246,209,105,0)'); g2.addColorStop(0.62, 'rgba(254,232,171,.95)'); g2.addColorStop(0.72, 'rgba(255,175,81,.45)'); g2.addColorStop(1, 'rgba(228,143,13,0)'); x.fillStyle = g2; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
 const burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); burst.visible = false; scene.add(burst);
 const burst2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); burst2.visible = false; scene.add(burst2);
-const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, 'rgba(255,252,240,1)'], [0.12, 'rgba(255,230,180,.9)'], [0.35, 'rgba(255,180,90,.3)'], [1, 'rgba(255,140,50,0)']], 128), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); flash.visible = false; scene.add(flash);
+const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, 'rgba(255,252,243,1)'], [0.12, 'rgba(255,236,184,.9)'], [0.35, 'rgba(254,185,106,.3)'], [1, 'rgba(242,153,24,0)']], 128), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); flash.visible = false; scene.add(flash);
 let burstT = 0, burstS = 1;
 function landBurst(i, s) { burst.position.fromArray(P, i * 3); burst2.position.copy(burst.position); flash.position.copy(burst.position); burstT = performance.now(); burstS = s; burst.visible = burst2.visible = flash.visible = true; App.emit('land', i); }
 function burstFrame(now) {
@@ -443,14 +411,14 @@ const hud = document.createElement('div'); hud.id = 'rideHud'; hud.setAttribute(
 hud.innerHTML = '<div class="rh-route"><span class="rh-from"></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span class="rh-to"></span></div><div class="rh-bar"><i></i></div><p class="rh-text"></p>';
 document.body.appendChild(hud);
 const hudSt = document.createElement('style');
-hudSt.textContent = `#rideHud{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);z-index:6;width:min(440px,calc(100vw - 32px));padding:12px 16px 13px;border-radius:16px;background:rgba(22,15,10,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;text-align:center}
+hudSt.textContent = `#rideHud{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);z-index:6;width:min(440px,calc(100vw - 32px));padding:12px 16px 13px;border-radius:16px;background:rgba(21,16,5,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;text-align:center}
 #rideHud.on{opacity:1;transform:translate(-50%,0)}
 .rh-route{display:flex;align-items:center;justify-content:center;gap:10px;font:600 15px/1.2 var(--sans);letter-spacing:.01em}
 .rh-route svg{color:var(--mute);flex:none}
 .rh-from{color:var(--mute);font-weight:500}
 .rh-bar{height:2px;margin:10px 4px 0;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
-.rh-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,rgba(242,153,74,.2),var(--c,#f2994a));box-shadow:0 0 8px var(--c,#f2994a)}
-.rh-text{margin:9px 0 0;font:500 16px/1.38 var(--serif);color:#efe8d8;opacity:0;transition:opacity .6s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rh-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,rgba(245,158,38,.2),var(--c,#f59e26));box-shadow:0 0 8px var(--c,#f59e26)}
+.rh-text{margin:9px 0 0;font:500 16px/1.38 var(--serif);color:#efe8d6;opacity:0;transition:opacity .6s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .rh-text.on{opacity:1}
 body.riding #top,body.riding #dock,body.riding #labels,body.riding #hint{opacity:0!important;pointer-events:none}
 @media (min-width:701px){body.reading:not(.covered) #rideHud{left:calc((100vw - var(--rw) - 32px) / 2)}}
@@ -460,7 +428,7 @@ document.head.appendChild(hudSt);
 const hudBar = hud.querySelector('.rh-bar i'), hudText = hud.querySelector('.rh-text');
 function buildRide(a, b) {
   clearGroup(rideGroup);
-  rideGroup.add(ribMesh(ribbonGeo(beamPts(a, b, 160), C3.set('#ffd9a0'), 0, false), rideMat));
+  rideGroup.add(ribMesh(ribbonGeo(beamPts(a, b, 160), C3.set('#fbe099'), 0), rideMat));
 }
 // breadcrumbs: every ride remembers where it began, and Back rides you home in reverse
 const trail = [];
@@ -470,7 +438,7 @@ function showBack() {
   const pb = $('#pBack'); pb.hidden = !on; if (on) { pb.querySelector('span').textContent = ref(trail[trail.length - 1]); pb.setAttribute('aria-label', 'Back to ' + ref(trail[trail.length - 1])); }
   if (on) { const p = trail[trail.length - 1]; backBtn.querySelector('span').textContent = ref(p); backBtn.style.setProperty('--c', bColor(vb[p])); }
 }
-backBtn.onclick = () => { if (!trail.length || ride) return; const p = trail.pop(); App.emit('userSelect'); if (sel < 0 || page.covers()) { select(p, { pick: true }); showBack(); return; } rideTo(p, { back: true, dist: Math.min(cam.dist, 1.75) }); };
+backBtn.onclick = () => { if (!trail.length || ride) return; const p = trail.pop(); App.emit('userSelect'); if (sel < 0 || page.covers()) { select(p, { pick: true, card: true }); showBack(); return; } rideTo(p, { back: true, card: true, dist: Math.min(cam.dist, 1.75) }); };
 App.back = () => backBtn.onclick(); $('#pBack').onclick = App.back;
 const RU = new THREE.Vector3(), LK = new THREE.Vector3(), LOOK0 = new THREE.Vector3();
 function rideTo(to, opt = {}) {
@@ -483,7 +451,7 @@ function rideTo(to, opt = {}) {
   // where the ride settles: above the verse on the sphere, or above it on its own planet
   const o = to * 3, end = {};
   if (flat) { end.T = new THREE.Vector3(CEN[o], CEN[o + 1], CEN[o + 2]); end.rad = RAD[to]; end.dist = RAD[to] * 1.7; end.dir = B3.clone().sub(end.T).normalize(); }
-  else { end.T = new THREE.Vector3(); end.rad = 1; end.dist = 1.62; end.dir = B3.clone().normalize(); }
+  else { end.T = new THREE.Vector3(); end.rad = 1; const wide = opt.card && !bodyCL.contains('reading') && layout !== 'theme'; end.dist = wide ? linkDist() : 1.62; end.dir = wide ? dirLL(...linkDir(to), new THREE.Vector3()) : B3.clone().normalize(); }
   end.pos = end.T.clone().addScaledVector(end.dir, end.dist);
   end.q = qToward(end.dir, new THREE.Quaternion()); end.up = new THREE.Vector3(0, 1, 0).applyQuaternion(end.q);
   const hs = flat ? Math.max(1, Math.min(6, span * 0.7)) : 1;
@@ -566,47 +534,8 @@ const VU = {
   uTime: U.uTime, uScale: { value: 1000 }, uWorld: { value: 0.013 }, uReveal: { value: RM ? 2 : 0 }, uFocus: { value: 0 }, uMorph: { value: 0 },
   uCam: { value: new THREE.Vector3() }, uMask: { value: new Array(10).fill(1) }, uPrev: { value: -1 }, uLight: { value: 0 }, uFlat: { value: 0 }, uHeat: { value: 0 }
 };
-const vMat = new THREE.ShaderMaterial({
-  uniforms: VU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat;uniform vec3 uCam;uniform float uMask[10];
-    attribute vec3 aColor,aTo,aCen;attribute float aSize,aPhase,aHi,aGroup,aBook,aOrd,aRead,aRad,aSaved;varying vec3 vColor;varying float vA;
-    void main(){
-      float m=clamp(uMorph*1.35-aPhase*0.35,0.0,1.0);m=m*m*(3.0-2.0*m);
-      vec3 p=position;
-      if(uMorph>0.0){p=normalize(mix(position,aTo,m)+vec3(1e-4))*(1.0+0.32*sin(3.14159*m)*(0.25+aPhase));}
-      vec4 mv=modelViewMatrix*vec4(p,1.0);
-      float since=uReveal-aOrd;float rv=clamp(since/0.02,0.0,1.0);float flare=rv*exp(-max(since,0.0)*38.0);
-      float pv=(uPrev>-0.5&&abs(aBook-uPrev)<0.5)?1.0:0.0;
-      float hi=max(aHi,pv*0.9);
-      float mk=uMask[int(aGroup+0.5)];
-      float tw=0.8+0.2*sin(uTime*1.3+aPhase*6.2831);
-      vec3 dc=uCam-aCen;float cl=length(dc);float rr=max(aRad,0.001);float ca=dot(normalize(p-aCen+vec3(1e-6)),dc)/cl;float edge=smoothstep(rr/cl,rr/cl+0.22,ca);
-      float foc=max(uFocus,(uPrev>-0.5)?0.75:0.0);
-      float keep=max(hi>0.5?1.0:0.11,aSaved*0.8);
-      float rd=step(0.01,aRead);
-      float lit=mix(1.0,mix(0.13,1.25,rd),uLight)*mix(1.0,mix(0.45,1.0+0.5*aRead,rd),uHeat);
-      vA=rv*mix(1.0,keep,foc)*mix(0.07,1.0,mk)*tw*(0.3+0.7*edge)*0.82*lit;
-      float s=aSize*(1.0+0.7*min(hi,1.4))*(1.0+flare*2.2)*(1.0+rd*uLight*0.35)*(1.0+aSaved*(1.1+0.25*sin(uTime*1.6+aPhase*6.0)));
-      if(aHi>2.0) s*=1.6+0.3*sin(uTime*3.5);
-      s*=pow(max(aRad,0.02),0.8);
-      vec3 col=mix(aColor,vec3(1.0,0.78,0.36),rd*uLight*0.6);
-      // the heat map: read once glows ember, read often burns gold-white
-      vec3 heat=aRead<0.5?mix(vec3(0.78,0.22,0.07),vec3(1.0,0.56,0.16),aRead*2.0):mix(vec3(1.0,0.56,0.16),vec3(1.0,0.93,0.72),aRead*2.0-1.0);
-      col=mix(col,heat,uHeat*rd);
-      col=mix(col,vec3(1.0,0.9,0.66),aSaved*0.55);
-      vColor=mix(col,vec3(1.0,0.95,0.85),clamp(hi*0.3,0.0,0.55)+flare*0.5)*(0.85+flare*1.4+min(hi,2.5)*0.28);
-      gl_PointSize=clamp(s*uWorld*uScale/(-mv.z+0.14*max(aRad,0.05)),1.3+0.9*uFlat,150.0);
-      gl_Position=projectionMatrix*mv;
-    }`,
-  fragmentShader: `varying vec3 vColor;varying float vA;
-    void main(){vec2 p=gl_PointCoord-0.5;float d=length(p)*2.0;if(d>1.0)discard;
-      float core=smoothstep(0.3,0.0,d);float glow=exp(-d*d*6.5)*0.55*(1.0-d);
-      float a=(core+glow)*vA;if(a<0.003)discard;
-      gl_FragColor=vec4(vColor,a);
-      #include <colorspace_fragment>
-    }`
-});
-const stars = new THREE.Points(vGeo, vMat); stars.renderOrder = 10; scene.add(stars);
+const look = makeLook(THREE, { vGeo, VU, N, sky: sky ? sky.texture : null }), LG = look.G;
+for (const m of look.parts) scene.add(m);
 
 // planet bodies (one per section and one per book), the central light, and the orbits
 const bodies = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 40, 28), new THREE.ShaderMaterial({
@@ -624,7 +553,7 @@ function placeBodies(v) {
   for (let b = 0; b < 66; b++) bodies.setMatrixAt(10 + b, BM.compose(BV.fromArray(BKC[b]), BQ, BS.setScalar(Math.max(1e-4, BKR[b] * 0.965 * wb))));
   bodies.instanceMatrix.needsUpdate = true; bodies.visible = v > 0.5;
 }
-const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g2 = x.createRadialGradient(64, 64, 0, 64, 64, 64); g2.addColorStop(0, 'rgba(255,248,230,1)'); g2.addColorStop(0.18, 'rgba(255,214,150,.9)'); g2.addColorStop(0.45, 'rgba(255,150,60,.28)'); g2.addColorStop(1, 'rgba(255,110,30,0)'); x.fillStyle = g2; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g2 = x.createRadialGradient(64, 64, 0, 64, 64, 64); g2.addColorStop(0, 'rgba(255,248,230,1)'); g2.addColorStop(0.18, 'rgba(251,222,142,.9)'); g2.addColorStop(0.45, 'rgba(250,159,23,.28)'); g2.addColorStop(1, 'rgba(220,139,17,0)'); x.fillStyle = g2; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 sun.visible = false; scene.add(sun);
 const orbits = GROUPS.map((gr, g) => {
   const pts = []; for (let k = 0; k <= 160; k++) { const a = k / 160 * Math.PI * 2; pts.push(new THREE.Vector3(RING[g] * Math.cos(a), 0, -RING[g] * Math.sin(a))); }
@@ -639,12 +568,13 @@ try {
     import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js')]);
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.6, 0.42, 0.22);
+  bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.44, 0.45, 0.6);
   composer.addPass(bloom); composer.addPass(new OutputPass());
 } catch (e) { console.warn('bloom off', e); composer = null; }
 
 // ---------- camera ----------
-const cam = { lon: 0.9, lat: 0.62, dist: RM ? 3.3 : 9.5, tDist: 3.3, vYaw: 0, vPitch: 0, T: new THREE.Vector3(), rad: 1, q: new THREE.Quaternion() };
+const HOME = { lon: 0.9, lat: 0.44 };                       // Genesis 1:1 leans toward you
+const cam = { lon: HOME.lon, lat: HOME.lat, dist: RM ? 3.2 : 7.5, tDist: 3.2, vYaw: 0, vPitch: 0, T: new THREE.Vector3(), rad: 1, q: new THREE.Quaternion() };
 // the camera turns freely (a quaternion, no fixed pole), so Genesis 1:1 and Revelation 22:21 can face you straight on
 const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), CD = new THREE.Vector3(), CU = new THREE.Vector3(), CR = new THREE.Vector3(), MX = new THREE.Matrix4(), YB = new THREE.Vector3(0, 1, 0);
 const dirLL = (lon, lat, out) => out.set(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
@@ -666,8 +596,7 @@ const O3 = new THREE.Vector3(), ORIGIN0 = new THREE.Vector3();
 const bodyCL = document.body.classList;
 const sstep0 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 qUpright(dirLL(cam.lon, cam.lat, new THREE.Vector3()), cam.q);
-const HOME = { lon: 0.9, lat: 0.38 };
-const homeDist = () => Math.max(3.3, 1.12 / Math.sin(Math.atan(Math.tan(THREE.MathUtils.degToRad(22.5)) * innerWidth / innerHeight)));
+const homeDist = () => Math.max(3.2, 1.12 / Math.sin(Math.atan(Math.tan(THREE.MathUtils.degToRad(22.5)) * innerWidth / innerHeight)));
 const solarDist = () => Math.min(60, 8.2 / Math.sin(Math.min(THREE.MathUtils.degToRad(22.5), Math.atan(Math.tan(THREE.MathUtils.degToRad(22.5)) * innerWidth / innerHeight))));
 const minD = () => cam.rad > 0.01 ? cam.rad + 0.06 * Math.max(cam.rad, 0.3) : 0.3;
 const maxD = () => flat || SP.to > 0 ? 64 : 8;
@@ -697,6 +626,10 @@ const flyVerse = (i, dist, dur) => {
   const o = i * 3, r = RAD[i], dx = P[o] - CEN[o], dy = P[o + 1] - CEN[o + 1], dz = P[o + 2] - CEN[o + 2], l = Math.hypot(dx, dy, dz) || 1;
   flyTo(Math.atan2(dz, dx), Math.asin(dy / l), r * Math.min(Math.max(dist ?? 1.7, 1.4), 3), dur, new THREE.Vector3(CEN[o], CEN[o + 1], CEN[o + 2]), r);
 };
+// look at a verse and where its links lead: the whole globe, turned so that the lines run across it and not straight at you
+const linkDir = i => [LON[i] - (W <= 700 ? 0.42 : 0.55) * (LAT[i] > 1.2 || LAT[i] < -1.2 ? 0.3 : 1), LAT[i] * 0.86 + 0.08];
+const linkDist = () => homeDist() * (W <= 700 ? 1.0 : 0.97);
+const flyLinks = (i, dur) => { if (flat || layout === 'theme') return flyVerse(i, undefined, dur); const [lo, la] = linkDir(i); flyTo(lo, la, linkDist(), dur, O3, 1); };
 // look at a run or set of verses: on the sphere by direction, among the planets by their centre
 function flyCentroid(list, sphereDist) {
   let x = 0, y = 0, z = 0, n = 0; for (const i of list) { x += P[i * 3]; y += P[i * 3 + 1]; z += P[i * 3 + 2]; n++; } if (!n) return;
@@ -720,7 +653,7 @@ function resize() {
 
 // ---------- state: selection, focus, read ----------
 let sel = -1, focus = null, journey = null;
-const view = App.view = { arcs: true, thread: false, labels: true, bloom: true, fly: true };
+const view = App.view = { arcs: true, thread: false, labels: true, bloom: true, fly: true, way: 'both' };   // way: links through the globe ('in'), around it ('out'), or both
 const mask = new Array(10).fill(1);
 let readAt = -1;
 function applyHi() {
@@ -741,16 +674,20 @@ function buildSel() {
   for (let k = 0; k < C.n; k++) for (let q = 0; q < 3; q++) pa.array[k * 3 + q] = P[(C.s + k) * 3 + q] * 1.003;
   pa.needsUpdate = true; chGeo.setDrawRange(0, C.n); chGeo.computeBoundingSphere();
   chMat.color.set(bColor(vb[sel]));
-  const list = []; for (let o = off[sel]; o < off[sel + 1]; o++) list.push([sel, xt[o]]);
-  for (const [ot] of quoteOf.get(sel) || []) list.push([sel, ot]);
-  selMesh.geometry.dispose(); selMesh.geometry = arcGeo(list, 56);
-  clearGroup(tubes);
-  const seen = new Set();
-  list.forEach(([a, b], k) => {
-    if (seen.has(b) || seen.size >= 36) return; seen.add(b);
-    A3.fromArray(P, a * 3); B3.fromArray(P, b * 3); if (A3.distanceToSquared(B3) < 1e-4) return;
-    tubes.add(ribMesh(beamTube(a, b, 0, C3.set(bColor(vb[b])), (k * 0.137) % 1), tubeMat));
-  });
+  const list = []; for (let o = off[sel]; o < off[sel + 1]; o++) list.push([sel, xt[o], xv[o]]);
+  for (const [ot] of quoteOf.get(sel) || []) list.push([sel, ot, 1e6]);
+  // the strongest links get lines; the card lists each link, lines or not
+  const seen = new Set(), pts = []; list.sort((a, b) => b[2] - a[2]);
+  for (const [, b] of list) { if (seen.has(b) || seen.size >= 24) continue; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3); if (A3.distanceToSquared(B3) < 1e-4) continue; seen.add(b); }
+  const inn = [], out = []; let k = 0;
+  for (const b of seen) {
+    const ph = (k++ * 0.137) % 1, m = flat ? 40 : 64; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3);
+    // neighbours on the surface need no way through: there is nothing between them
+    if (!flat && view.way !== 'out' && (view.way === 'in' || A3.dot(B3) < 0.955)) { const u = A3.clone(), v = B3.clone(); inn.push({ pts: Array.from({ length: m + 1 }, (_, q) => through(u, v, q / m, new THREE.Vector3())), col: AMBER, ph }); }
+    if (flat || view.way !== 'in') out.push({ pts: beamPts(sel, b, m), col: PALE, ph });
+  }
+  for (const x of new Set([inMesh.geometry, outMesh.geometry])) if (x !== NOGEO) x.dispose();
+  inMesh.geometry = inn.length ? ribbons(inn) : NOGEO; outMesh.geometry = hidMesh.geometry = out.length ? ribbons(out) : NOGEO;
   App.beamTargets = [...seen];
 }
 function buildLens() {
@@ -764,18 +701,20 @@ let hashAt = -1e9;
 function select(i, opt = {}) {
   if (i < 0 || i >= N || morph) return;
   const prev = sel, chChanged = sel < 0 || chOf[sel] !== chOf[i];
-  sel = i; App.sel = i; readAt = -1;
-  applyHi(); buildSel(); chLine.visible = layout !== 'theme'; selMat.uniforms.uOp.value = 1;
-  if (opt.soft) tubeMat.uniforms.uOp.value = 0;              // its beams come up gently
-  if (opt.fly !== false) flyVerse(i, opt.dist, opt.dur);
-  if (opt.open !== false) openReader(true);
+  sel = i; App.sel = i; readAt = -1; if (opt.fly !== false) ripple(V3.fromArray(P, i * 3));
+  applyHi(); buildSel(); chLine.visible = layout !== 'theme';
+  growAt = performance.now() + (opt.fly === false ? 0 : 350); LINK.uGrow.value = 0;   // its links shoot out as the globe turns to it
+  // on the sphere a verse opens in a small card beside the globe, so its links stay in sight; Read opens the page
+  const card = !!opt.card && !SOLO && !App.no3d && !document.body.classList.contains('reading');
+  if (opt.fly !== false) { if ((card || opt.links) && !opt.near) flyLinks(i, opt.dur); else flyVerse(i, opt.dist, opt.dur); }
+  if (card) showCard(i); else { hideCard(); if (opt.open !== false) openReader(true); }
   renderReader(chChanged, opt);
   // a verse someone opens gets its own step for the Back button; tours, listening and quick steps share one
   // the address holds the verse only while the reading box shows it, so opening the site again never brings the box up by itself
-  if (document.body.classList.contains('reading')) try {
-    const same = location.hash.slice(1) === slug(i), now = performance.now(), auto = same || opt.link || opt.quiet || opt.open === false || journey || path || App.speaking || now - hashAt < 900;
+  if (document.body.classList.contains('reading') || card) try {
+    const same = location.hash.slice(1) === slug(i), now = performance.now(), st = { own: 1, card: card ? 1 : 0 }, auto = same || opt.link || opt.quiet || opt.open === false || journey || path || App.speaking || now - hashAt < 900;
     if (!same) hashAt = now;
-    if (!same || !history.state?.own) history[auto ? 'replaceState' : 'pushState']({ own: 1 }, '', '#' + slug(i));
+    if (!same || !history.state?.own || history.state.card !== st.card) history[auto ? 'replaceState' : 'pushState'](st, '', '#' + slug(i));
   } catch (e) {}
   drawRibbon();
   if (!(opt.quiet && App.voices?.on)) $('#live').textContent = `${ref(i)}. ${T[i]}`;       // a screen reader stays silent while a recording plays
@@ -783,7 +722,7 @@ function select(i, opt = {}) {
   App.emit('select', { i, prev, chChanged });
 }
 function clearSel() {
-  sel = -1; App.sel = -1; applyHi(); chLine.visible = false; selMat.uniforms.uOp.value = 0; drawRibbon();
+  sel = -1; App.sel = -1; hideCard(); applyHi(); chLine.visible = false; drawRibbon();
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }
 function setFocus(f) {
@@ -811,6 +750,34 @@ App.on('userSelect', () => { if (!journey && !path) capEl.classList.remove('on')
 App.setLight = on => { App.light = on; wake(); };
 Object.assign(App, { select, clearSel, setFocus, clearFocus, applyHi, sel: -1 });
 
+// ---------- the card: a verse, its words, and where it leads ----------
+const cardEl = $('#card'), cBody = $('#cBody'); let cAll = false, cardAt = -1;
+function showCard(i, all) {
+  cAll = !!all; cardAt = i; const n = off[i + 1] - off[i], q = quoteOf.get(i) || [], seen = new Set(), rows = [];
+  const add = (v, sp, note) => { if (seen.has(v)) return; seen.add(v); rows.push(`<button class="xr" data-i="${v}"><span class="rf" style="color:${bColor(vb[v])}">${esc(refR(v, sp))}${note ? ` <small>${note}</small>` : ''}</span>${T[v] ? esc(T[v]) : 'Verse omitted in the BSB.'}</button>`); };
+  for (const [ot, sp] of q) add(ot, sp, 'quoted here');
+  Array.from({ length: n }, (_, k) => off[i] + k).sort((a, b) => xv[b] - xv[a]).forEach(o => add(xt[o], xs[o]));
+  $('#cGrp').innerHTML = `<i style="--c:${bColor(vb[i])}"></i>${esc(GROUPS[groupOf[vb[i]]].n)}`; $('#cRef').textContent = ref(i);
+  const show = cAll ? rows : rows.slice(0, 8);
+  cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
+    <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="study">Study</button></div>
+    ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
+    <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Both ways</button><button data-way="in">Through</button><button data-way="out">Around</button></div>
+    ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
+  wayLit(); if (!all) cBody.scrollTop = 0; cardEl.classList.add('on'); cardEl.inert = false; document.body.classList.add('card');
+}
+function hideCard() { if (cardAt < 0) return; cardAt = -1; cardEl.classList.remove('on'); cardEl.inert = true; document.body.classList.remove('card'); }
+const wayLit = () => cardEl.querySelectorAll('[data-way]').forEach(b => b.setAttribute('aria-pressed', b.dataset.way === view.way));
+cardEl.addEventListener('click', e => {
+  const w = e.target.closest('[data-way]'), d = e.target.closest('[data-do]')?.dataset.do, r = e.target.closest('[data-i]');
+  if (w) { view.way = w.dataset.way; wayLit(); buildSel(); growAt = performance.now(); LINK.uGrow.value = 0; wake(); }
+  else if (d === 'all') showCard(cardAt, true);
+  else if (d === 'close') { clearSel(); App.emit('userSelect'); }
+  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); }
+  else if (r) { App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
+});
+Object.assign(App, { hideCard, showCard, links: { in: inMesh, out: outMesh }, verseOn, look: LG, posOf: i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], pointOf: i => { V3.fromArray(P, i * 3).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H]; } });
+
 // ---------- layout morph ----------
 let morph = null, want = 'canon';                              // want: the arrangement last asked for; its button lights at once
 const showLay = name => { want = name; document.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === name)); };
@@ -830,9 +797,9 @@ async function setLayout(name) {
 function endMorph() {
   layout = morph.name; App.layout = layout; morph = null;
   P.set(TO); posAttr.needsUpdate = true; VU.uMorph.value = 0;
-  calcLL(); buildThread(); buildLattice(); buildSel(); buildLens();
+  calcLL(); buildThread(); buildSel(); buildLens();
   chLine.visible = sel >= 0 && layout !== 'theme'; applyHi();
-  if (sel >= 0) flyVerse(sel, Math.max(1.7, Math.min(cam.dist, 2.4)));
+  if (sel >= 0) (cardAt >= 0 ? flyLinks : flyVerse)(sel, cardAt >= 0 ? undefined : Math.max(1.7, Math.min(cam.dist, 2.4)));
   else flyTo(cam.lon, cam.lat, Math.max(cam.dist, homeDist()), undefined, O3, 1);
   App.emit('layout', layout);
   if (want !== layout) setLayout(want);
@@ -860,7 +827,7 @@ function setSpread(to, fromSlider) {
 function settleSpread() {
   SP.moving = false; flat = SP.v > 0.001;
   if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = true; calcLL(); }
-  buildThread(); buildLattice(); buildSel(); buildLens(); bandCache = null;
+  buildThread(); buildSel(); buildLens(); bandCache = null;
   if (SP.pending) { const n = SP.pending; SP.pending = null; setLayout(n); }
   App.emit('spread', SP.v);
 }
@@ -884,7 +851,7 @@ function openReader(on) {
 }
 App.openReader = openReader;
 const cleanAddress = () => { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
-const closeBox = () => { openReader(false); if (!document.body.classList.contains('reading')) cleanAddress(); };
+const closeBox = () => { const back = sel >= 0 && page.picked >= 0 && !journey && !path; openReader(false); if (!document.body.classList.contains('reading')) { cleanAddress(); if (back && !App.no3d && !SOLO) { showCard(sel); flyLinks(sel); } } };
 const page = makePage(App, { select, renderTop, jump });
 // from the page: glide there when the sphere is in view, turn straight to it when the page covers it
 function jump(i, opt = {}) {
@@ -1015,7 +982,7 @@ SIDES.books = {
     const cur = sel >= 0 ? vb[sel] : -1, read = App.readSet || new Set();
     if (bookView < 0) {
       return { grp: 'The canon', title: '66 books', html: GROUPS.map(gr => `<div class="bg" style="--c:${gr.c}"><i></i>${esc(gr.n)}</div><div class="bgrid">${BOOKS.slice(gr.a, gr.b + 1).map((n, k) => { const b = gr.a + k, rc = bookCh[b].filter(ci => read.has(ci)).length; return `<button class="bk${b === cur ? ' cur' : ''}" style="--c:${gr.c}" data-b="${b}"><span>${esc(n)}</span><small>${rc ? rc + '/' : ''}${bookCh[b].length}</small>${rc ? `<span class="pr" style="width:${rc / bookCh[b].length * 100}%"></span>` : ''}</button>`; }).join('')}</div>`).join('') +
-        `<p class="credit">In the Canon arrangement each book is a band of the sphere, read along one thread from Genesis at the north pole to Revelation at the south. Numbers show chapters; gold shows chapters you have read.</p>` };
+        `<p class="credit">In the Canon arrangement each book is a band of the sphere, read along one thread from Genesis at the north pole to Revelation at the south. Numbers show chapters; amber shows chapters you have read.</p>` };
     }
     const b = bookView, gr = GROUPS[groupOf[b]], curC = sel >= 0 && vb[sel] === b ? vc[sel] : -1;
     return { grp: `<i style="--c:${gr.c}"></i>${esc(gr.n)}`, title: BOOKS[b], back: () => { bookView = -1; renderSide(); },
@@ -1060,11 +1027,11 @@ function drawRibbon() {
     if (hist && hist[b] > 0) { const bh = Math.max(2, (hist[b] / mx) * (base - 14)); rctx.globalAlpha = 0.9; rctx.fillRect(x0 + 0.5, base - 3 - bh, Math.max(1.5, x1 - x0 - 1), bh); }
   }
   // chapters you have read
-  if (App.readSet && App.readSet.size) { rctx.globalAlpha = 0.95; rctx.fillStyle = '#f2994a'; for (const ci of App.readSet) { const C = CH[ci]; rctx.fillRect(X(C.s), base + 6, Math.max(1, X(C.s + C.n) - X(C.s)), 2); } }
+  if (App.readSet && App.readSet.size) { rctx.globalAlpha = 0.95; rctx.fillStyle = '#f59e26'; for (const ci of App.readSet) { const C = CH[ci]; rctx.fillRect(X(C.s), base + 6, Math.max(1, X(C.s + C.n) - X(C.s)), 2); } }
   rctx.globalAlpha = 1;
   rctx.fillStyle = 'rgba(255,255,255,.35)'; rctx.fillRect(X(bookFirst[39]) - 0.5, base - 4, 1, 13);
-  if (hist) { rctx.fillStyle = '#efe8d8'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 14); }
-  if (sel >= 0) { const x = X(sel); rctx.fillStyle = '#fff'; rctx.shadowColor = '#f2994a'; rctx.shadowBlur = 10; rctx.fillRect(Math.max(0, Math.min(w - 2, x - 1)), base - 6, 2, 17); rctx.shadowBlur = 0; }
+  if (hist) { rctx.fillStyle = '#efe8d6'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 14); }
+  if (sel >= 0) { const x = X(sel); rctx.fillStyle = '#fff'; rctx.shadowColor = '#f59e26'; rctx.shadowBlur = 10; rctx.fillRect(Math.max(0, Math.min(w - 2, x - 1)), base - 6, 2, 17); rctx.shadowBlur = 0; }
 }
 App.drawRibbon = drawRibbon;
 let ribDown = false;
@@ -1146,10 +1113,11 @@ qIn.addEventListener('keydown', e => {
 function pick(it) {
   stopJourney(); results.classList.remove('on'); if (page.covers() || W <= 700) qIn.blur();
   if (it.dataset.path) { startPath(lastRes, lastQ); return; }
+  if (it.dataset.i && !document.body.classList.contains('reading')) { if (sideName) closeSide(); if (SP.to > 0) setSpread(0); }
   if (it.dataset.person) { App.emit('openPerson', +it.dataset.person); return; }
   if (it.dataset.place) { App.emit('openPlace', +it.dataset.place); return; }
   if (it.dataset.topic) { App.emit('openTopic', +it.dataset.topic); return; }
-  App.emit('userSelect'); select(+it.dataset.i, { pick: !/^\D+ \d+$/.test(it.querySelector('.rf')?.textContent || it.textContent.replace(/^Go to/, '').trim()) });
+  App.emit('userSelect'); select(+it.dataset.i, { card: true, pick: !/^\D+ \d+$/.test(it.querySelector('.rf')?.textContent || it.textContent.replace(/^Go to/, '').trim()) });
   if (it.dataset.e) { const a = +it.dataset.i, z = Math.min(+it.dataset.e, a + 400); setFocus({ key: 'range', set: Array.from({ length: z - a + 1 }, (_, k) => a + k), label: `<b>${esc(it.dataset.l)}</b>`, fly: false }); }
 }
 results.addEventListener('click', e => { const it = e.target.closest('.ri'); if (it) pick(it); });
@@ -1202,8 +1170,14 @@ function pathNext() {
 function stopPath() { if (!path) return; path = null; capEl.classList.remove('on'); if (focus && focus.key === 'path') clearFocus('path'); App.emit('journey', false); }
 App.on('focusCleared', k => { if (k === 'path') stopPath(); });
 Object.assign(App, { startPath, stopPath });
-const randomVerse = () => { stopJourney(); let i; do i = Math.floor(Math.random() * N); while (!T[i]); App.emit('userSelect'); select(i, { dist: 1.65 }); };
+const randomVerse = () => { stopJourney(); let i; do i = Math.floor(Math.random() * N); while (!T[i]); App.emit('userSelect'); select(i, { card: true, dist: 1.65 }); };
 $('#bRandom').onclick = randomVerse;
+const homeBtn = $('#bHome');
+// the plain way back, from anywhere: no verse, no lit words, one globe, seen whole
+App.goHome = () => { stopJourney(); if (ride) ride.t0 = -1e9; closeSide(); clearSel(); clearFocus(); trail.length = 0; showBack(); if (qIn.value) { qIn.value = ''; runSearch(); } if (mask.some(m => !m)) { mask.fill(1); legend.querySelectorAll('.lg').forEach((el, j) => { el.classList.remove('off'); el.setAttribute('aria-pressed', false); el.title = `Show only ${GROUPS[j].n}`; }); drawRibbon(); }
+  if (SP.to > 0) setSpread(0); else flyTo(cam.lon, Math.max(-0.5, Math.min(0.5, cam.lat * 0.4 + 0.15)), homeDist(), undefined, O3, 1); App.emit('userSelect'); };
+homeBtn.onclick = App.goHome;
+const away = () => !morph && (sel >= 0 || !!focus || SP.to > 0 || (tween ? tween.t.dist : cam.tDist) < homeDist() - 0.3 || mask.some(m => !m)) && !(journey || path);
 App.resetView = () => { stopJourney(); if (SP.to > 0) flyTo(cam.lon, 0.62, solarDist(), undefined, O3, 0); else flyTo(HOME.lon, HOME.lat, homeDist(), undefined, O3, 1); };
 
 // ---------- pointer ----------
@@ -1244,13 +1218,13 @@ function pickAt(x, y, radius) {
   return best;
 }
 App.centerVerse = () => pickAt(W / 2 + VO.x * -1, H / 2 - VO.y, Math.max(W, H));
-const pickR = () => Math.max(9, Math.min(26, 0.012 * VU.uScale.value / DPR / Math.max(0.05, cam.dist - 1) * 0.55));
+const pickR = () => Math.max(9, Math.min(40, 0.018 * VU.uScale.value / DPR / Math.max(0.05, cam.dist - 1) * 0.55));
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   $('#hint').classList.remove('on'); results.classList.remove('on');
   App.emit('gesture');
   if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, lastMove: 0 };
-  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchM = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; outPush = 0; if (drag) drag.moved = 99; }
+  if (ptrs.size === 2) { fingerTag(null); const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchM = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; outPush = 0; if (drag) drag.moved = 99; }
 });
 cv.addEventListener('pointermove', e => {
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1278,7 +1252,7 @@ cv.addEventListener('pointermove', e => {
       const k = dragK();
       const tk = e.pointerType === 'touch' ? 0.72 : 1, cap = 0.03;
       turn(dx * k * tk, dy * k * tk); bookTick();
-      cam.vYaw = Math.max(-cap, Math.min(cap, cam.vYaw * 0.5 + dx * k * tk * 0.5)); cam.vPitch = Math.max(-cap, Math.min(cap, cam.vPitch * 0.5 + dy * k * tk * 0.5)); drag.lastMove = performance.now(); cv.classList.add('drag');
+      cam.vYaw = Math.max(-cap, Math.min(cap, cam.vYaw * 0.5 + dx * k * tk * 0.5)); cam.vPitch = Math.max(-cap, Math.min(cap, cam.vPitch * 0.5 + dy * k * tk * 0.5)); drag.lastMove = performance.now(); cv.classList.add('drag'); if (drag.moved > 14) fingerTag(e);
     }
     drag.x = e.clientX; drag.y = e.clientY;
   } else if (e.pointerType === 'mouse') hoverEvt = e;
@@ -1286,7 +1260,7 @@ cv.addEventListener('pointermove', e => {
 const endPtr = e => {
   ptrs.delete(e.pointerId); if (ptrs.size < 2) { pinch0 = 0; pinchM = null; }
   if (drag && ptrs.size === 0) {
-    cv.classList.remove('drag');
+    cv.classList.remove('drag'); fingerTag(null);
     const tapNow = performance.now();
     // double-tap (or double-click): zoom in toward that spot
     if (e.pointerType !== 'mouse' && drag.moved < 6 && tapNow - drag.t < 600 && lastTap && tapNow - lastTap.t < 330 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40 && !ride) {
@@ -1295,7 +1269,13 @@ const endPtr = e => {
     if (drag.moved < 6 && tapNow - drag.t < 600) lastTap = { x: e.clientX, y: e.clientY, t: tapNow };
     if (drag.moved < 6 && performance.now() - drag.t < 600) {
       const i = pickAt(e.clientX, e.clientY, e.pointerType === 'mouse' ? pickR() : Math.max(pickR(), 18));
-      if (i >= 0) { stopJourney(); xAll = false; App.emit('userSelect'); (sel >= 0 && HI[i] >= 1.2 && chOf[i] !== chOf[sel] ? rideTo : select)(i, { dist: Math.min(cam.dist, 1.75) }); }
+      if (i < 0) { const g = hitGlobe(e.clientX, e.clientY); if (g) ripple(g); }
+      if (i >= 0) {
+        stopJourney(); xAll = false; App.emit('userSelect');
+        if (i === sel && cardAt === i) select(i, { pick: true, dist: 1.75 });                    // a second tap opens its page
+        else if (sel >= 0 && HI[i] >= 1.2 && chOf[i] !== chOf[sel]) rideTo(i, { card: true, dist: Math.min(cam.dist, 1.75) });
+        else select(i, { card: true, near: cam.tDist < 2.1, dist: Math.min(cam.dist, 1.75) });   // close in, stay close in
+      }
     }
     if (performance.now() - drag.lastMove > 80) { cam.vYaw = cam.vPitch = 0; }
     drag = null;
@@ -1324,7 +1304,7 @@ function updateHover() {
   cv.classList.toggle('pt', i >= 0);
   if (i !== hover) {
     hover = i;
-    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:#bba891">${App.topicTip(i)}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
+    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:#b6aa8d">${App.topicTip(i)}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
     tip.style.opacity = i >= 0 ? 1 : 0;
   }
   if (i >= 0) {
@@ -1339,7 +1319,7 @@ function updateHover() {
 // ---------- keyboard ----------
 function step(d) {
   const on = document.body.classList.contains('reading'), i = on && page.picked < 0 ? sel : Math.max(0, Math.min(N - 1, sel + d));
-  select(i, { open: on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
+  select(i, { open: on, card: !on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
 }
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
@@ -1371,9 +1351,9 @@ addEventListener('keydown', e => {
 // ---------- labels ----------
 const labelsEl = $('#labels'), reticle = $('#reticle');
 const pool = (n, cls) => Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'lb ' + cls; labelsEl.appendChild(d); d._t = ''; return d; });
-const xPool = Array.from({ length: 10 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
-labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { dist: 1.7 }); } });
-const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(7, 't');
+const xPool = Array.from({ length: 14 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
+labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
+const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(7, 't'), nPool = pool(90, 'n');
 const bookOrder = BOOKS.map((_, b) => b).sort((a, b) => bookN[b] - bookN[a]);
 const V3 = new THREE.Vector3();
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -1393,10 +1373,46 @@ function bands() {
   bandCache = { layout, slim, list }; return list;
 }
 let vLabT = 0, vLabCache = [];
+// how big a bead is on screen, from its middle to its edge
+const beadR = i => { const d = Math.max(0.02, camera.position.distanceTo(V3.fromArray(P, i * 3))); return 0.0201 * 0.34 * VU.uScale.value / DPR / d; };
+// ---------- which book faces you, said in words as the globe turns ----------
+let faceB = 0; const facing = $('#facing'), fName = facing.querySelector('b'), fMore = facing.querySelector('span');
+// the verse at a point of the glass: which turn of the thread, and how far along it
+function verseOn(d) {
+  const K = Math.sqrt(N * Math.PI), th = Math.acos(Math.max(-1, Math.min(1, d.y))), ph = Math.atan2(-d.z, d.x), n = Math.round((K * th - ph) / (2 * Math.PI)), t = Math.max(0, (ph + 2 * Math.PI * n) / K);
+  return Math.max(0, Math.min(N - 1, Math.round((N * (1 - Math.cos(Math.min(Math.PI, t))) - 1) / 2)));
+}
+const bookAt = lat => vb[verseOn(PA.set(Math.cos(lat), Math.sin(lat), 0))], PA = new THREE.Vector3();
+function faceFrame() {
+  const on = layout === 'canon' && !flat && !SP.moving && !morph && !ride && !journey && !path && sel < 0 && !bodyCL.contains('reading') && !bodyCL.contains('side') && !capEl.classList.contains('on') && VU.uReveal.value > 0.6 && cam.dist > 2;
+  if (on !== facing.classList.contains('on')) { facing.classList.toggle('on', on); facing.inert = !on; }
+  if (layout !== 'canon' || flat) return; const b = bookAt(cam.lat);
+  if (b !== faceB || !fName.textContent) { faceB = b; fName.textContent = BOOKS[b]; const n = bookCh[b].length; fMore.textContent = `${GROUPS[groupOf[b]].n} · ${n} ${n === 1 ? 'chapter' : 'chapters'}`; }
+}
+facing.onclick = () => { bookView = faceB; openSide('books', {}); };
+// the book under your finger, while you turn the globe
+const ftag = $('#ftag');
+function fingerTag(e) {
+  const p = layout === 'canon' && !flat && !morph && e ? hitGlobe(e.clientX, e.clientY) : null; ftag.hidden = !p; if (!p) return;
+  const v = verseOn(p), t = chRef(chOf[v]); if (ftag._t !== t) { ftag.textContent = t; ftag._t = t; }
+  ftag.style.transform = `translate(${Math.max(70, Math.min(W - 70, e.clientX)).toFixed(0)}px,${Math.max(40, e.clientY - (e.pointerType === 'mouse' ? 34 : 62)).toFixed(0)}px) translate(-50%,-50%)`;
+}
+// a ring of light runs around the globe from a place on it
+function ripple(d) { if (RM || flat || SP.moving) return; const l = Math.hypot(d.x, d.y, d.z) || 1; LG.uRip.value.set(d.x / l, d.y / l, d.z / l, 0); wake(); }
+App.on('land', i => { if (layout !== 'theme') ripple(V3.fromArray(P, i * 3)); });
+let touchAt = null; const TA = new THREE.Vector3();          // the place on the glass under the pointer
+function touchGlass(e) { const p = e && !RM && !flat && !SP.moving && !morph && !ride ? hitGlobe(e.clientX, e.clientY) : null; touchAt = p ? TA.copy(p) : null; }
+cv.addEventListener('pointermove', e => touchGlass(e)); cv.addEventListener('pointerdown', e => touchGlass(e));
+for (const ev of ['pointerleave', 'pointercancel']) cv.addEventListener(ev, () => touchGlass(null)); cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') touchGlass(null); });
+const HG = new THREE.Vector3();
+function hitGlobe(x, y) {
+  HG.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera).sub(camera.position).normalize(); const c = camera.position, b = c.dot(HG), q = b * b - c.lengthSq() + 1;
+  return q < 0 ? null : HG.multiplyScalar(-b - Math.sqrt(q)).add(c);
+}
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on')]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capT : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };
@@ -1405,26 +1421,26 @@ function updateLabels(now) {
     const px = P[sel * 3], py = P[sel * 3 + 1], pz = P[sel * 3 + 2];
     const vis = faces(sel, 0.01);
     const [x, y] = proj(px, py, pz);
-    reticle.style.transform = `translate(${x}px,${y}px)`; reticle.style.opacity = vis && VU.uReveal.value > 1 ? 1 : 0; reticle.style.color = bColor(vb[sel]);
+    reticle.style.transform = `translate(${x}px,${y}px)`; reticle.style.opacity = vis && VU.uReveal.value > 1 ? 1 : 0; reticle.style.color = '#ffeec3';
     const t = ref(sel); if (reticle._t !== t) { reticle.querySelector('b').textContent = t; reticle._t = t; }
     boxes.push([x - 18, y - 18, 36 + t.length * 8, 36]);
   } else reticle.style.opacity = 0;
   // landing points: where each beam from the selected verse comes down, ready to ride
-  let nx = 0;
-  if (sel >= 0 && !morph && !ride && view.arcs && App.beamTargets) {
+  let nx = 0, nf = 0;
+  if (sel >= 0 && !morph && !ride && !(tween && sel >= 0 && LINK.uGrow.value < 0.3) && view.arcs && App.beamTargets) {
     for (const i of App.beamTargets) {
       if (nx >= xPool.length) break;
       const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
-      if (chOf[i] === chOf[sel] || !faces(i, 0.03)) continue;
+      const far = !faces(i, 0.03); if (chOf[i] === chOf[sel] || (far && (flat || layout === 'theme' || nf >= 6))) continue;
       const [x, y] = proj(px, py, pz), t = ref(i), w = t.length * 7.3 + 34;
       if (x < 6 || x + w > W - 6 || y < 60 || y > H - 40 || !free(x - 6, y - 13, w, 26)) continue;
-      const el = xPool[nx++]; el._i = i;
+      const el = xPool[nx++]; el._i = i; if (far) nf++; el.classList.toggle('far', far);
       if (el._t !== t) { el._t = t; el.innerHTML = `<i></i><span>${esc(t)}</span>`; el.style.setProperty('--c', bColor(vb[i])); el.setAttribute('aria-label', 'Travel to ' + t); }
       el.style.transform = `translate(${(x - 7).toFixed(1)}px,${(y - 13).toFixed(1)}px)`; el.style.opacity = '1'; el.style.pointerEvents = 'auto';
     }
   }
   for (let k = nx; k < xPool.length; k++) { const el = xPool[k]; el._i = -1; if (el.style.opacity !== '0') { el.style.opacity = '0'; el.style.pointerEvents = 'none'; } }
-  if (!view.labels || VU.uReveal.value < 1 || morph || ride) { hideRest(bPool, 0); hideRest(thPool, 0); hideRest(cPool, 0); hideRest(vPool, 0); hideRest(tPool, 0); return; }
+  if (!view.labels || VU.uReveal.value < 1 || morph || ride) { hideRest(bPool, 0); hideRest(thPool, 0); hideRest(cPool, 0); hideRest(vPool, 0); hideRest(tPool, 0); hideRest(nPool, 0); return; }
   // bands: book names (canon) or eras (time) along a meridian beside the centre of view
   const bOp = sstep(1.22, 1.6, cd);
   let nb = 0, nl = 0;
@@ -1447,7 +1463,7 @@ function updateLabels(now) {
     let list = bands();
     const two = layout === 'chron' && W < 700;                 // on a phone the date goes under the name, nearer the middle, so it fits
     const lonL = cam.lon - side * offA * (two ? 0.12 : 1);
-    if (sel >= 0 && layout === 'canon') list = [list.find(o => o.b === vb[sel]), ...list.filter(o => o.b !== vb[sel])];
+    if (sel >= 0 && layout === 'canon') { const own = list.find(o => o.b === vb[sel]); list = W <= 700 ? [own] : [own, ...list.filter(o => o !== own)]; }
     for (const o of list) {
       if (o.b >= 0 && !mask[groupOf[o.b]]) continue;
       const la = o.lat, x0 = Math.cos(la) * Math.cos(lonL), y0 = Math.sin(la), z0 = Math.cos(la) * Math.sin(lonL);
@@ -1457,8 +1473,8 @@ function updateLabels(now) {
       const w = (two ? Math.max(o.t.length * 7.2, o.sub.length * 6.6) : txt.length * 7.2) + 18;
       const bx = side > 0 ? x - 4 : x - w + 4;
       if (bx < 6 || bx + w > W - 6 || y < 20 || y > H - 20) continue;
-      // a crowded name slides up or down beside its band, with a thin line pointing home, so all 66 books keep a name
-      let dy = null; for (const t of layout === 'chron' ? [0, 15, 30, 45, 60, 75] : [0, -15, 15, -30, 30, -45, 45]) {   // eras only slide down, so they always read in order
+      // close in, a crowded name slides up or down beside its band, with a thin line pointing home
+      let dy = null; for (const t of layout === 'chron' ? [0, 15, 30, 45, 60, 75] : cd > 1.9 ? [0] : [0, -15, 15, -30, 30, -45, 45]) {   // eras only slide down, and on the whole globe a book's name sits right at its band, so they always read in order
          if (y + t < 20 || y + t > H - 20) continue; if (free(bx + (t ? 10 * side : 0), y + t - 8, w, two ? 31 : 16)) { dy = t; break; } }
       if (dy === null) continue;
       const el = bPool[nb++]; el.classList.toggle('l', side < 0); el.classList.toggle('two', two);
@@ -1473,7 +1489,7 @@ function updateLabels(now) {
   if (layout === 'theme' && THEMES && !flat && !SP.moving) nth = App.themeLabels({ pool: thPool, set: setLabel, free, proj, cp, cd, W, H, fov: THREE.MathUtils.degToRad(camera.fov), op: sstep(1.3, 1.75, cd) });
   hideRest(thPool, nth);
   // chapters
-  let nc = 0; const cOp = sstep(2.05, 1.7, cd);
+  const inBead = layout !== 'theme' && !flat; let nc = 0; const cOp = sstep(2.05, 1.7, cd);
   if (cOp > 0 && layout !== 'theme') {
     const cand = [];
     for (let ci = 0; ci < CH.length; ci++) {
@@ -1487,21 +1503,21 @@ function updateLabels(now) {
       if (nc >= cPool.length) break;
       const t = chRef(ci), w = t.length * 7.6 + 6;
       if (x + 9 + w > W - 4 || !free(x + 8, y - 8, w, 18)) continue;
-      setLabel(cPool[nc++], t, x + 9, y - 7, cOp, null);
+      setLabel(cPool[nc++], t, x + 9 + (inBead ? beadR(CH[ci].s) * 0.7 : 0), y - 7 - (inBead ? beadR(CH[ci].s) : 0), cOp, null);
     }
   }
   hideRest(cPool, nc);
   // verses when close; in themes, full references sooner
   const vStart = layout === 'theme' ? 1.75 : 1.34;
-  const vOp = sstep(vStart, vStart - 0.14, cd), tOp = sstep(1.17, 1.1, cd);
-  let nv = 0, nt = 0;
+  const vOp = sstep(vStart, vStart - 0.14, cd), tOp = sstep(1.15, 1.09, cd);
+  let nv = 0, nt = 0, nn = 0;
   if (vOp > 0) {
     if (now - vLabT > 90) {
       vLabT = now; vLabCache = [];
       ME.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = ME.elements;
       for (let i = 0; i < N; i++) {
         const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
-        if (!faces(i, 0.02) || (vv[i] === 1 && layout !== 'theme') || !mask[groupOf[vb[i]]]) continue;
+        if (!faces(i, 0.02) || (vv[i] === 1 && layout !== 'theme' && !inBead) || !mask[groupOf[vb[i]]]) continue;
         const w = e[3] * px + e[7] * py + e[11] * pz + e[15];
         const sx = ((e[0] * px + e[4] * py + e[8] * pz + e[12]) / w + 1) * 0.5 * W, sy = (1 - (e[1] * px + e[5] * py + e[9] * pz + e[13]) / w) * 0.5 * H;
         if (sx < 0 || sx > W || sy < 40 || sy > H - 30) continue;
@@ -1512,27 +1528,39 @@ function updateLabels(now) {
     if (tOp > 0) for (const [, i] of vLabCache) {
       if (nt >= tPool.length) break; if (!T[i]) continue;
       const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
-      const tx = x + 14, ty = y - 14; if (tx + 236 > W - 4) continue;
+      const br = inBead ? beadR(i) : 0, tx = x + 14 + br, ty = y - 14; if (tx + 236 > W - 4) continue;
       if (!free(tx, ty, 236, 74)) continue;
       const el = tPool[nt++], key = 'i' + i;
       if (el._t !== key) { el._t = key; el.style.setProperty('--c', bColor(vb[i])); el.innerHTML = `<em>${esc(ref(i))}</em>${esc(clip(T[i], 92))}`; }
       el.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`; el.style.opacity = (tOp * (HI[i] > 0.5 || !focus ? 1 : 0.35)).toFixed(2);
     }
-    for (const [, i] of vLabCache) {
+    if (inBead) for (const [, i] of vLabCache) {
+      if (nn >= nPool.length) break; const r = beadR(i); if (r < 7) continue;
+      const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (boxes.some(b => x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3])) continue;
+      const el = nPool[nn++], t = String(vv[i]), sz = Math.min(20, Math.max(8.5, r * 0.8)).toFixed(0) + 'px';
+      if (el._s !== sz) { el.style.fontSize = sz; el._s = sz; } if (el._t !== t) { el.textContent = t; el._t = t; }
+      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; el.style.opacity = (vOp * (HI[i] > 0.5 || (!focus && sel < 0) ? 1 : 0.6)).toFixed(2);
+    }
+    else for (const [, i] of vLabCache) {
       if (nv >= vPool.length) break;
       const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); const t = layout === 'theme' ? ref(i) : `${vc[i]}:${vv[i]}`;
       if (x + 7 + t.length * 7 > W - 4 || !free(x + 7, y - 7, t.length * 7 + 4, 14)) continue;
       setLabel(vPool[nv++], t, x + 7, y - 6, vOp * (HI[i] > 0.5 || !focus ? 1 : 0.4), layout === 'theme' ? bColor(vb[i]) : null);
     }
   }
-  hideRest(vPool, nv); hideRest(tPool, nt);
+  hideRest(vPool, nv); hideRest(tPool, nt); hideRest(nPool, nn);
 }
 
 // ---------- frame loop ----------
 let last = performance.now(), revealStart = 0, frameN = 0, perf = { t: 0, n: 0, slow: 0 };
 App.quality = 'auto';
-App.setQuality = q => { App.quality = q; DPR = q === 'low' ? 1 : Math.min(devicePixelRatio || 1, 2); view.bloom = q !== 'low'; resize(); buildLattice(); };
-const moving = () => !!(tween || morph || ride || journey || path || drag || ptrs.size || ribDown || SP.moving || App.speaking || VU.uReveal.value < 2 || burst.visible);
+App.setQuality = q => { App.quality = q; DPR = q === 'low' ? 1 : Math.min(devicePixelRatio || 1, 2); view.bloom = q !== 'low'; resize(); };
+const DRIFT = { after: 4000, last: 60000, speed: 0.05 }; let touched = performance.now(), drift = 0, dUp = 1;   // wait, then turn for a minute, then rest, so a laptop or phone stays cool
+const still = () => { touched = performance.now(); drift = 0; };
+for (const ev of ['pointerdown', 'wheel', 'keydown', 'input', 'touchstart']) addEventListener(ev, still, { capture: true, passive: true });
+const drifting = now => !RM && !SOLO && sel < 0 && !focus && !flat && !SP.moving && !tween && !drag && !ptrs.size && !morph && !journey && !path && !ribDown && VU.uReveal.value >= 2 && !bodyCL.contains('reading') && !bodyCL.contains('side') && !results.classList.contains('on') && cam.dist > homeDist() - 0.35 && now - touched > DRIFT.after && now - touched < DRIFT.after + DRIFT.last;
+App.drifting = () => drift > 0.001;
+const moving = () => !!(drifting(performance.now()) || tween || morph || ride || journey || path || drag || ptrs.size || ribDown || SP.moving || App.speaking || VU.uReveal.value < 2 || burst.visible || LG.uRip.value.w < 3.2 || (LG.uTouch.value.w > 0.002 && !touchAt));
 // what wakes it: any press, key or typing; the mouse or a wheel over the sphere; every change the app itself makes
 for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown', 'input']) addEventListener(ev, wake, { capture: true, passive: true });
 for (const ev of ['pointermove', 'wheel']) cv.addEventListener(ev, wake, { capture: true, passive: true });
@@ -1562,7 +1590,13 @@ function frame(now) {
   }
   { const w = sstep(0.15, 0.9, SP.v), gw = 1 - sstep(0, 0.5, SP.v);
     sun.visible = w > 0.01; sun.scale.setScalar(1.2 * w + 0.001); for (const o of orbits) { o.visible = w > 0.01; o.material.opacity = 0.2 * w; }
-    globe.visible = atmo.visible = gw > 0.01; globe.scale.setScalar(Math.max(gw, 0.001)); atmo.scale.setScalar(Math.max(gw, 0.001));
+    atmo.visible = gw > 0.01; atmo.scale.setScalar(Math.max(gw, 0.001)); BALL.value = flat ? 0 : 1; LG.uGlass.value = gw * gw * Math.min(1, VU.uReveal.value * 3);
+    look.room.visible = look.skin.visible = gw > 0.01;
+    look.dust.visible = gw > 0.01 && !RM; LG.uLive.value = drift; LG.uRip.value.w += dt;
+    { const t = LG.uTouch.value, on = touchAt ? 1 : 0; if (on) { V3.set(t.x, t.y, t.z).lerp(touchAt, Math.min(1, dt * 14)).normalize(); t.set(V3.x, V3.y, V3.z, t.w); } t.w += (on - t.w) * Math.min(1, dt * 7); if (t.w < 0.002) t.w = 0; }
+    LG.uBack.value = gw * (0.12 + 0.88 * sstep(1.3, 2.3, cam.dist)); look.back.visible = LG.uBack.value > 0.02;
+    LG.uSel.value += ((sel >= 0 && !morph && !journey ? 1 : 0) - LG.uSel.value) * Math.min(1, dt * 5); LG.uOn.value = sel >= 0 ? vb[sel] : faceB; }
+  { faceFrame(); const on = away(); if (homeBtn.hidden === on) homeBtn.hidden = !on;
     VU.uFlat.value = Math.min(1, SP.v); }
   if (tween) {
     const k = Math.min(1, (now - tween.t0) / tween.dur), e = ease(k);
@@ -1573,7 +1607,9 @@ function frame(now) {
   } else {
     if (!drag) { const f60 = Math.min(3, dt * 60); turn(cam.vYaw * f60, cam.vPitch * f60); const dk = Math.pow(0.88, f60); cam.vYaw *= dk; cam.vPitch *= dk; if (Math.abs(cam.vYaw) + Math.abs(cam.vPitch) < 0.002) rightUp(dt * 1.4); }
     if (rev < 1 || morph) { QA.setFromAxisAngle(YB, -dt * (rev < 1 ? 0.22 * (1 - rev) + 0.02 : 0.08) * (RM ? 0 : 1)); cam.q.premultiply(QA); }
-    cam.dist += (cam.tDist - cam.dist) * Math.min(1, dt * (rev < 1 ? 0.75 : 7));
+    drift += ((drifting(now) ? 1 : 0) - drift) * Math.min(1, dt * 0.9); if (drift > 0.001) { QA.setFromAxisAngle(YB, -dt * DRIFT.speed * drift); cam.q.premultiply(QA);
+      if (cam.lat < -0.42) dUp = -1; else if (cam.lat > 0.46) dUp = 1; turn(0, -dt * 0.016 * dUp * drift); rightUp(dt * drift); }             // and lean slowly from Genesis toward Revelation and back
+    cam.dist += (cam.tDist - cam.dist) * Math.min(1, dt * (rev < 1 ? 0.95 : 7));
   }
   if (journey && !tween && now - journey.t > 9500) nextStop();
   if (journey) capBar.style.width = Math.min(100, (now - journey.t) / 9500 * 100) + '%';
@@ -1584,11 +1620,12 @@ function frame(now) {
   else { camera.position.copy(cam.T).addScaledVector(CD, cam.dist); camera.quaternion.copy(cam.q); }
   if (!ride) rideMat.uniforms.uOp.value *= Math.max(0, 1 - dt * 1.6);
   rideGroup.visible = rideMat.uniforms.uOp.value > 0.01;
-  tubeMat.uniforms.uOp.value += ((sel >= 0 && view.arcs && !morph && !SP.moving ? (ride ? 0.12 : 1) : 0) - tubeMat.uniforms.uOp.value) * Math.min(1, dt * 4);
-  tubes.visible = tubeMat.uniforms.uOp.value > 0.01;
+  LINK.uOp.value += ((sel >= 0 && view.arcs && !morph && !SP.moving ? (ride ? 0.12 : 1) : 0) - LINK.uOp.value) * Math.min(1, dt * 6);
+  if (now > growAt && LINK.uGrow.value < 1.04) LINK.uGrow.value = RM ? 1.04 : Math.min(1.04, LINK.uGrow.value + dt / 0.75);
+  inMesh.visible = outMesh.visible = LINK.uOp.value > 0.01; hidMesh.visible = inMesh.visible && !flat;
   const mob = W <= 700, riding = mob && document.body.classList.contains('riding'), reading = document.body.classList.contains('reading') && !page.covers(), side = document.body.classList.contains('side') && !riding;
-  const tx = mob ? 0 : (reading ? ($('#reader').offsetWidth + 16) / 2 : 0) - (side ? ($('#side').offsetWidth + 16) / 2 : 0);
-  const ty = mob ? ((reading ? $('#reader').offsetHeight : side ? $('#side').offsetHeight : 0) / 2) : ($('#dock').offsetHeight + 16) * 0.32;
+  const carded = cardAt >= 0 && !riding, tx = mob ? 0 : (reading ? ($('#reader').offsetWidth + 16) / 2 : carded ? (cardEl.offsetWidth + 16) / 2 : 0) - (side ? ($('#side').offsetWidth + 16) / 2 : 0);
+  const ty = mob ? ((reading ? $('#reader').offsetHeight : side ? $('#side').offsetHeight : carded ? cardEl.offsetHeight - 96 : 0) / 2 + (reading || side || carded ? 0 : 22)) : ($('#dock').offsetHeight + 16) * 0.32;
   VO.x += (tx - VO.x) * Math.min(1, dt * 5); VO.y += (ty - VO.y) * Math.min(1, dt * 5);
   if (Math.abs(VO.x) > 0.5 || Math.abs(VO.y) > 0.5) camera.setViewOffset(W, H, VO.x, VO.y, W, H); else camera.clearViewOffset();
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -1596,19 +1633,13 @@ function frame(now) {
   for (let k = 0; k < 10; k++) VU.uMask.value[k] += (mask[k] - VU.uMask.value[k]) * Math.min(1, dt * 6);
   VU.uLight.value += ((App.light ? 1 : 0) - VU.uLight.value) * Math.min(1, dt * 3);
   VU.uHeat.value += ((App.heat ? 1 : 0) - VU.uHeat.value) * Math.min(1, dt * 3);
-  const hideArcs = morph || SP.moving ? 0 : 1;
-  const zoomDim = flat ? 0.7 : 0.25 + 0.75 * sstep(1.25, 2.6, cam.dist);
-  latMat.uniforms.uOp.value += ((view.arcs && rev >= 1 && !SP.moving ? (focus ? 0.25 : 1) * zoomDim * (ride ? 0.15 : sel >= 0 ? 0.45 : 1) * hideArcs * (App.light ? 0.3 : 1) * (layout === 'theme' ? 0.45 : 1) : 0) - latMat.uniforms.uOp.value) * Math.min(1, dt * (morph || SP.moving ? 8 : 2.5));
-  latMesh.visible = latMat.uniforms.uOp.value > 0.01;
-  selMesh.visible = false;
   lensMat.uniforms.uOp.value += ((focus && (focus.path || focus.arcs) && !morph && !SP.moving ? 1 : 0) - lensMat.uniforms.uOp.value) * Math.min(1, dt * 3);
   lensMesh.visible = lensMat.uniforms.uOp.value > 0.01;
   chLine.visible = sel >= 0 && layout !== 'theme' && !morph && !SP.moving;
-  threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && (view.thread || rev < 1) ? (rev < 1 ? 0.35 : 0.55) : 0) - threadMat.opacity) * Math.min(1, dt * 3);
+  threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && view.thread ? 0.55 : 0) - threadMat.opacity) * Math.min(1, dt * 3);
   thread.visible = threadMat.opacity > 0.01;
-  sky.rotation.y += dt * pace * 0.004;
   atmo.material.uniforms.uK.value = flat ? 1 : 0.25 + 0.75 * sstep(1.12, 1.3, camera.position.length());
-  if (bloom) bloom.strength = flat ? 0.55 : 0.42 + 0.22 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
+  if (bloom) bloom.strength = flat ? 0.5 : 0.24 + 0.22 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
   if (!App.no3d && (!bodyCL.contains('covered') || ride)) { if (composer && view.bloom) composer.render(); else renderer.render(scene, camera); }
   if (hoverEvt && !drag && (frameN++ & 1) === 0) updateHover();
   updateLabels(now);
@@ -1622,7 +1653,7 @@ requestAnimationFrame(frame);
 setTimeout(() => $('#loader').classList.add('done'), 60);
 setTimeout(() => { if (sel < 0 && !journey) $('#hint').classList.add('on'); }, 4600);
 setTimeout(() => $('#hint').classList.remove('on'), 13000);
-if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to turn · Pinch to zoom · Tap a star to read';
+if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to turn · Pinch to zoom · Tap any dot';
 
 function fromHash() {
   const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
@@ -1631,12 +1662,12 @@ function fromHash() {
   const m = h.toLowerCase().match(/^(.+?)-(\d+)(?:-(\d+))?$/); if (!m) return false;
   const b = BOOKS.findIndex(n => n.toLowerCase().replace(/ /g, '-') === m[1]); if (b < 0) return false;
   if (+m[2] < 1 || +m[2] > bookCh[b].length) return false;
-  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, link: true, pick: !!m[3] && +m[3] > 1 });
+  select(verseIdx(b, +m[2], m[3] ? +m[3] : 1), { dur: 2600, link: true, card: !!(history.state?.own && history.state.card), pick: !!m[3] && +m[3] > 1 });
   return true;
 }
 cam.tDist = homeDist(); if (RM) cam.dist = cam.tDist;
 addEventListener('hashchange', () => {
-  if (!location.hash.slice(1)) { if (sel >= 0) { stopJourney(); openReader(false); clearSel(); } return; }   // back to where you started
+  if (!location.hash.slice(1)) { if (sel >= 0) { stopJourney(); openReader(false); clearSel(); if (!flat) flyTo(cam.lon, HOME.lat, homeDist(), undefined, O3, 1); } return; }   // back to where you started
   if (sel < 0 || location.hash.slice(1) !== slug(sel)) { stopJourney(); fromHash(); }
 });
 App.ready = true;

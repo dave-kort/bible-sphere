@@ -194,16 +194,16 @@ function drawMap(cvs, hot, route) {
   const sx = r.width / (lo1 - lo0), sy = r.height / (la1 - la0), s = Math.min(sx, sy * 1.25);
   const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
   const X = lon => r.width / 2 + (lon - cx) * s, Y = lat => r.height / 2 - (lat - cy) * s / 1.25;
-  x.fillStyle = 'rgba(240,190,140,.3)';
+  x.fillStyle = 'rgba(247,193,134,.3)';
   for (const p of PLACES) if (p.lat != null) { const px = X(p.lon), py = Y(p.lat); if (px > -2 && px < r.width + 2 && py > -2 && py < r.height + 2) x.fillRect(px - .7, py - .7, 1.4, 1.4); }
-  if (route && pts.length > 1) { x.strokeStyle = 'rgba(242,153,74,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
+  if (route && pts.length > 1) { x.strokeStyle = 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
   x.font = '500 12px Inter, system-ui, sans-serif'; const boxes = [];
   pts.forEach((p, n) => {
     const px = X(p.lon), py = Y(p.lat);
-    x.fillStyle = '#f2994a'; x.shadowColor = '#f2994a'; x.shadowBlur = 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
+    x.fillStyle = '#f59e26'; x.shadowColor = '#f59e26'; x.shadowBlur = 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
     const w = x.measureText(p.n).width, lx = px + 6 + w > r.width ? px - 6 - w : px + 6, ly = py + 4;
     if (boxes.some(b => lx < b[0] + b[2] && lx + w > b[0] && ly - 11 < b[1] + 13 && ly + 2 > b[1])) return;
-    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = '#efe8d8'; x.fillText(p.n, lx, ly);
+    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = '#efe8d6'; x.fillText(p.n, lx, ly);
   });
 }
 const relChips = (lbl, arr) => arr && arr.length ? `<div class="rel"><div class="k">${lbl}</div>${arr.slice(0, 16).map(k => `<button class="tag" data-p="${k}">${esc(PEOPLE[k].n)}</button>`).join('')}</div>` : '';
@@ -257,7 +257,7 @@ App.SIDES.explore = {
     const groups = new Map(); for (const q of QUOTES) { const b = vb[q[0]]; (groups.get(b) || groups.set(b, []).get(b)).push(q); }
     return { grp: 'Explore', title: 'The Old in the New', tabs,
       html: `<p class="empty" style="margin-top:6px">${QUOTES.length} New Testament verses share their wording with an Old Testament passage they cross-reference: direct quotations and close echoes, found by matching the BSB’s own words.</p>
-        <button class="chip${on ? ' on' : ''}" data-act="quotes">${on ? 'Hide the golden arcs' : 'Show them all as golden arcs'}</button>
+        <button class="chip${on ? ' on' : ''}" data-act="quotes">${on ? 'Hide the amber arcs' : 'Show them all as amber arcs'}</button>
         <div class="sec"><span><b>Most quoted books</b></span></div>
         ${topB.map(([b, n]) => `<div style="display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13.5px;margin:6px 0"><span>${esc(BOOKS[b])}</span><span class="bar" style="margin:0"><i style="width:${n / mx * 100}%;background:${bColor(b)};box-shadow:none"></i></span><small style="text-align:right;color:var(--mute)">${n}</small></div>`).join('')}
         ${[...groups].map(([b, qs]) => `<div class="sec"><span><b>${esc(BOOKS[b])}</b> · ${qs.length}</span></div>${qs.slice(0, 30).map(([nt, ot, sp]) => `<button class="xr" data-i="${nt}"><span class="rf" style="color:${bColor(vb[nt])}">${esc(ref(nt))}</span><span class="rf" style="color:${bColor(vb[ot])}">← ${esc(refR(ot, sp))}</span>${esc(clip(T[nt], 90))}</button>`).join('')}`).join('')}` };
@@ -342,7 +342,7 @@ App.SIDES.mine = {
       if (a === 'share') {
         const code = conCode(c);
         try { history.replaceState({ own: 1 }, '', '#' + code); } catch (err) {}
-        $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:#ddd6c4">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
+        $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:#ddd6c2">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
       }
       if (a === 'copycode') { navigator.clipboard.writeText(conCode(c)).then(() => toast('Code copied'), () => toast('Copy is blocked here')); }
       return;
@@ -495,8 +495,8 @@ App.SIDES.settings = {
     const p = S.prefs;
     return { grp: 'Settings', title: 'View & sound', html: `
       <div class="sec"><span><b>The sphere</b></span></div>
-      ${sw('arcs', p.arcs !== false, 'Cross-reference arcs')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
-${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to gold the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Haptics', 'A soft tap when you land on a verse or pass into a new book')}
+      ${sw('arcs', p.arcs !== false, 'Lines to a verse’s cross-references')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
+${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Haptics', 'A soft tap when you land on a verse or pass into a new book')}
       ${App.beside ? `<button class="li" data-act="beside" aria-pressed="${App.beside.open}"><span>${App.beside.open ? 'Close the sphere’s own window' : 'Sphere on a second screen'}<span class="sub">In its own window, turning to the verse you’re reading</span></span><small>${App.beside.open ? '✓' : '›'}</small></button>` : ''}
       <div class="sec"><span><b>Sound</b></span></div>
       ${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
@@ -538,7 +538,7 @@ function verseOfDay() {
 App.verseOfDay = verseOfDay;
 if (S.prefs.votd !== false && !location.hash && !App.solo) setTimeout(() => {
   const i = verseOfDay(); if (i < 0 || App.sel >= 0 || App.speaking) return;
-  App.select(i, { open: false, dist: 1.62, dur: 3600 });
+  App.select(i, { open: false, links: true, dur: 3000 });
   setTimeout(() => { if (App.sel === i) App.showCaption(`Verse of the day · ${ref(i)}`, T[i], bColor(vb[i]), 10000); }, 3500);
 }, 4600);
 refreshSaved();

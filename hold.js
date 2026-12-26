@@ -7,10 +7,10 @@ const CSS = `
 #stage,#stage canvas,#labels{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.peeking,body.peeking *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 body.peeking #tip,body.peeking #hint{opacity:0!important}
-#peek{position:fixed;left:0;top:0;z-index:9;box-sizing:border-box;width:max-content;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:hidden;padding:14px 17px 16px;border-radius:16px;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .14s;background:rgba(26,19,13,.96);border:1px solid var(--line);box-shadow:0 14px 44px rgba(0,0,0,.55)}
+#peek{position:fixed;left:0;top:0;z-index:9;box-sizing:border-box;width:max-content;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:hidden;padding:14px 17px 16px;border-radius:16px;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .14s;background:rgba(26,20,7,.96);border:1px solid var(--line);box-shadow:0 14px 44px rgba(0,0,0,.55)}
 #peek.on{visibility:visible;opacity:1}
 #peek b{display:block;margin-bottom:5px;font-size:14px;font-weight:600}
-#peek span{display:block;font-family:var(--serif);font-size:21px;line-height:1.4;color:#f3ecdc}
+#peek span{display:block;font-family:var(--serif);font-size:21px;line-height:1.4;color:#f3ecda}
 #peek.long span{font-size:17px}
 @media (prefers-reduced-motion:reduce){#peek{transition:none}}`;
 
