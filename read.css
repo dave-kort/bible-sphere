@@ -14,7 +14,7 @@ body.reading{--rw:var(--pw)}
 
 /* page and study side by side on a computer */
 #reader .pg{position:relative;flex:1;display:flex;flex-direction:column;min-width:0}
-#study{width:0;flex:none;display:flex;flex-direction:column;background:var(--card);overflow:hidden;visibility:hidden}
+#study{--mute:var(--mu);--faint:var(--mu);width:0;flex:none;display:flex;flex-direction:column;background:var(--card);overflow:hidden;visibility:hidden}
 body.study #study{width:var(--stw);visibility:visible;border-left:1px solid var(--ln)}
 @media (min-width:1100px){body.reading.study{--rw:calc(var(--pw) + var(--stw))}}
 
@@ -63,7 +63,7 @@ body.picked #reader .bar2{display:none}
 #reader[data-look=white] .ct::after{content:"";display:block;width:2.6em;height:1px;margin:.75em auto 0;background:var(--ac);opacity:.55}
 #rChap .s1+.s2{margin-top:.6em}
 /* a reading that is part of a chapter: the verses around it step back */
-#rChap.part .v:not(.rg){opacity:.62}
+#rChap.part .v:not(.rg){opacity:.7}
 #rPlan:not(:empty){max-width:calc(34*var(--em));margin:4px auto 10px;padding:16px 26px 6px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;font:400 15px/1.4 var(--sans);color:var(--mu)}
 #rPlan small{font-size:13px}
 #rPlan button{min-height:48px;padding:10px 20px;border-radius:12px;background:var(--ac);color:var(--on)!important;font-weight:600;font-size:15px}
@@ -194,7 +194,7 @@ body:not([data-look=dark]).covered.psearch #q{background:#fffdf9;color:#211a14;b
 body:not([data-look=dark]).covered.psearch .sbox svg.ic,body:not([data-look=dark]).covered.psearch #sclear,body:not([data-look=dark]).covered.psearch #q::placeholder{color:#6b5f54}
 body:not([data-look=dark]).covered.psearch #results{background:#fffdf9;color:#211a14;border-color:rgba(37,29,14,.2)}
 body:not([data-look=dark]).covered.psearch #results :is(.ri,.rhead b,.ri.go){color:#211a14}
-body:not([data-look=dark]).covered.psearch #results :is(.rhead,.rmore,.ri.go span){color:#6b5f54}
+body:not([data-look=dark]).covered.psearch #results :is(.rhead,.rmore,.ri.go span,.ri.path small){color:#6b5f54}
 body:not([data-look=dark]).covered.psearch #results :is(.rf,.ri.path){color:#7a4208!important}
 body:not([data-look=dark]).covered.psearch #results mark{color:#111;text-shadow:none;background:rgba(230,144,5,.28)}
 body:not([data-look=dark]).covered.psearch #results .ri.on{background:rgba(120,73,3,.09)}@media (hover:hover) and (pointer:fine){body:not([data-look=dark]).covered.psearch #results .ri:hover{background:rgba(120,73,3,.09)}}
