@@ -146,6 +146,18 @@ export function makePage(App, api) {
     if (body.classList.contains('study')) api.renderTop(); else $('#rTop').innerHTML = '';
     $('#stT').textContent = ref(i); $('#study').setAttribute('aria-label', 'Study, ' + ref(i));
   }
+  // the verse someone is looking at: the marked one while it's in sight, and otherwise the first that begins in view
+  let left = null;                                    // the page was closed there; it holds until another verse is chosen
+  const leaving = () => { left = { i: looking(), sel: App.sel }; };
+  function looking() {
+    if (!body.classList.contains('reading')) return left && left.sel === App.sel && !body.classList.contains('card') ? left.i : -1;
+    if (shown < 0) return -1;
+    const p = rBody.getBoundingClientRect(), seen = i => [...chap.querySelectorAll(`.v[data-i="${i}"]`)].some(e => { const r = e.getBoundingClientRect(); return r.bottom > p.top + 8 && r.top < p.bottom - 24; });
+    for (const i of [picked, App.sel]) if (i >= 0 && chOf[i] === shown && seen(i)) return i;
+    for (const el of chap.querySelectorAll('.v')) { const r = el.getBoundingClientRect(); if (r.top >= p.top - 6 && r.top < p.bottom - 24 && verseEl(el.dataset.i) === el) return +el.dataset.i; }
+    return -1;
+  }
+  const mark = i => { picked = i; body.classList.add('picked'); $('#vRef').textContent = ref(i); marks(); };
   const keep = i => { try { localStorage.setItem('bsb-place', i); } catch (e) {} };
   const last = () => { let i = -1; try { i = parseInt(localStorage.getItem('bsb-place') ?? '-1', 10); } catch (e) {} return i >= 0 && i < T.length ? i : App.verseIdx(42, 1, 1); };
   function unpick() { picked = -1; body.classList.remove('picked'); marks(); }
@@ -156,7 +168,9 @@ export function makePage(App, api) {
     if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study) study(true); }
     else { closeSheet(); unpick(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
   }
-  App.readNow = () => { api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+  // Read opens the verse on the small card or the one being read aloud, and otherwise the place you left
+  const now = () => App.sel >= 0 && (body.classList.contains('card') || App.voices?.now?.ci === chOf[App.sel]) ? App.sel : -1;
+  App.readNow = () => { const i = now(); if (i >= 0) api.select(i, { pick: true, dist: 1.7 }); else api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   $('#bRead').onclick = () => body.classList.contains('reading') ? $('#rClose').click() : App.readNow();       // like Books beside it: press again to close
   const turn = d => { const ci = App.nextCh(shown, d); if (ci < 0) return; App.emit('userSelect'); api.select(CH[ci].s); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   // Listen lights up while something is being read aloud (extra.js); a screen reader hears it too
@@ -318,5 +332,5 @@ export function makePage(App, api) {
   apply(mine); cover();
   return App.page = { show, opened, cover, covers: pageCovers, study, apply, resize, unpick, goTo, last, layoutOf,
     speak: i => { speakAt = i; marks(); App.emit('speak', i); }, redraw: () => { if (shown >= 0) { const l = layouts.get(CH[shown].b); draw(shown, l && !l.then ? l : null); } },
-    get picked() { return picked; }, get shown() { return shown; } };
+    looking, leaving, mark, get picked() { return picked; }, get shown() { return shown; } };
 }

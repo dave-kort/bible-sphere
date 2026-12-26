@@ -1,9 +1,9 @@
 {
-"v": "04dcf92e65c1f76c",
+"v": "468b3f6342185d29",
 "size": {
 "files": [
-12576343,
-4364517
+12580800,
+4365923
 ],
 "orig": [
 58410390,
@@ -19,15 +19,15 @@
 ]
 },
 "files": {
-"./": "783df9f82c15e63a4afa76969cf0f110",
-"app.js": "cf534510028206c9ec3cba753722b778",
+"./": "92fbac807e12350cd1f66f2c5bcb9c3b",
+"app.js": "7b21d4a2c4f32116c4ce385700e796dc",
 "backup.js": "b62148cdee4160f30be0f74d87e9389e",
 "beside.js": "0e9254ed3158a39f994c2c743fa2b74d",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "f13562c8e2cd8551a1fa5ed374007c04",
 "download.js": "37f10bd475b4c3d7218d91cb488f8ebf",
 "events.json": "3c9c03bdf0bc98485d700db5d5682ee6",
-"extra.js": "d9c72902b2eae0af9aee65c453980dda",
+"extra.js": "bf4859bdf6bc17d1a2be6e033bdbc431",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
 "fonts/cormorant-500.woff2": "8197bf53615ddc8c423f444c7f0eec63",
 "fonts/cormorant-600.woff2": "ae062b6d5ae308e7edf61b28b07b9984",
@@ -124,11 +124,11 @@
 "plans.js": "b23874bfba624438bfc3211a01af30f6",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
 "read.css": "b96bf14646d2a470e240fcce9b6799e4",
-"read.js": "3cbd76e693e040b48374a7a3b9e09403",
+"read.js": "f787f572bbe519b02f27cbf77cbc240f",
 "readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "fe579ab3efe91d2ee0b5fe0935e355f6",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
-"sphere.css": "879081064e311edb029c4eae27eb2b77",
+"sphere.css": "d93fdeb562e5835ba98ab358ab0236d5",
 "sphere.js": "688cad40e8324c060bfc671efd5a44f8",
 "themes.js": "37d17ea861672bdad450597deea95c8b",
 "themes.json": "ad8384ca7fb78a3b680a5c6ff283c344",
@@ -144,7 +144,7 @@
 "three/jsm/shaders/OutputShader.js": "4944cecd49c0d4d1520a4d927bde8a59",
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
-"voices.js": "6a999dfe79e2e845e558361061c198f8",
+"voices.js": "2b1476f8420284540102a5cfe1b34259",
 "words.js": "853dc76fa63baddfe2ee27f10781849d",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"

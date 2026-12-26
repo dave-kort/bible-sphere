@@ -417,6 +417,9 @@ input[type=date].fin{-webkit-appearance:none;appearance:none;display:block;text-
 #player.on{transform:translate(-50%,0)}
 #player .pr{font-size:14px;font-weight:600;min-width:96px;text-align:left;min-height:44px}
 @media (max-width:430px){#player #plRate{display:none}}
+#plPick{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#plPick[hidden]{display:none}
+body.covered #plPick{top:auto;bottom:calc(100% + 8px)}
 #player .pr small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
 #player select{height:36px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px;padding:0 6px}
 #hint{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);z-index:3;font-size:13.5px;color:var(--mute);white-space:nowrap;padding:9px 16px;border-radius:999px;background:rgba(26,19,13,.6);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
@@ -441,8 +444,9 @@ button:active:not(:disabled){opacity:.6}
 <div id="caption"><div class="cr"></div><div class="ct"></div><div class="cbar"><i></i></div></div>
 <div id="player" class="glass" role="region" aria-label="Now reading aloud">
   <button class="pr" id="plWho" aria-label="Voice and sleep timer"><span id="plRef">—</span><small id="plSub">Reading aloud</small></button>
+  <button class="chip gold" id="plPick" hidden></button>
   <select id="plRate" aria-label="Speed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select>
-  <button class="ib" id="plBack" aria-label="Back to the start, or the chapter before"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2.4v12H6zM19 6v12l-9.2-6z"/></svg></button>
+  <button class="ib" id="plBack" aria-label="Back to your verse, the start, or the chapter before"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2.4v12H6zM19 6v12l-9.2-6z"/></svg></button>
   <button class="ib" id="plPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
   <button class="ib" id="plNext" aria-label="Next chapter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.6 6H18v12h-2.4zM5 6l9.2 6L5 18z"/></svg></button>
   <button class="ib" id="plStop" aria-label="Stop"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg></button>
@@ -490,6 +494,7 @@ button:active:not(:disabled){opacity:.6}
   #tip{display:none}
   #player{top:auto;bottom:calc(8px + var(--sab));transform:translate(-50%,160%);max-width:calc(100vw - 16px)}
   #player.on{transform:translate(-50%,0)}
+  #plPick{top:auto;bottom:calc(100% + 8px)}
 }
 </style>
 <style>

@@ -367,17 +367,18 @@ App.speaking = false;
 function startListen(from, opt = {}) {
   stopListen(true);
   App.stopJourney();
-  L = { paused: false, i: from };
+  L = { paused: false, i: from, pick: -1, fresh: false, name: '' };
   player.classList.add('on'); $('#bListen').classList.add('hot'); $('#rListen').classList.add('hot'); shown();
   V.start(from, { rate: +$('#plRate').value, t: opt.t, k: opt.k || V.reader() });
 }
 // the human readers
 const V = App.voices = initVoices(App, { S, aud, on: {
   play: () => goOn(),
-  chapter(ci, was) { if (!L) return; App.emit('hearing', ci); const v = V.now.asked || V.now.verse || 1; L.i = CH[ci].s + v - 1; $('#plRef').textContent = v > 1 ? ref(L.i) : chRef(ci); $('#plSub').textContent = V.READERS[V.now.k].n; shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, open: document.body.classList.contains('reading') }); },
-  verse(i) { if (!L) return; L.i = i; $('#plRef').textContent = ref(i); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, open: document.body.classList.contains('reading') }); },
+  chapter(ci, was) { if (!L) return; App.emit('hearing', ci); const v = V.now.asked || V.now.verse || 1; L.i = CH[ci].s + v - 1; L.name = v > 1 ? ref(L.i) : chRef(ci); shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
+  near() { shown(); },
+  verse(i) { if (!L) return; L.i = i; L.name = ref(i); if (L.pick === i) L.pick = -1; shown(); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
   done(ci) { markRead(ci, true); },
-  pause(p) { if (L) { L.paused = p; shown(); } },
+  pause(p) { if (L) { L.paused = p; if (!p) L.fresh = false; shown(); } },
   slept() { toast('Sleep timer: your place is saved'); },
   stop() { stopListen(); },
   fail(why) {
@@ -387,32 +388,49 @@ const V = App.voices = initVoices(App, { S, aud, on: {
     toast(navigator.onLine === false ? window.BS_FILE ? 'Listening needs the internet, or the recordings beside this copy. See Settings.' : 'Listening needs a signal. The page still reads without one.' : `${V.READERS[V.now.k].n}’s recording can’t be reached right now. Please try again soon.`, 5000); stopListen();
   }
 } });
+// the verse asked for has no sure start in this recording, and hasn't been reached yet
+const early = () => { const n = V.now; return !!n?.near && L && chOf[L.i] === n.ci && (L.i - CH[n.ci].s + 1 < n.asked || n.last < n.asked); };
 function shown() {
-  if (!L) return; const p = $('#plPause');
+  if (!L) return; const p = $('#plPause'), n = V.now, pk = $('#plPick');
+  // a verse chosen in another chapter: while something plays it gets a button of its own, and after a pause it is what plays next
+  pk.hidden = L.pick < 0 || L.paused; if (L.pick >= 0) pk.textContent = 'Play ' + ref(L.pick).replace('Psalms', 'Psalm');
+  $('#plRef').textContent = L.pick >= 0 && L.paused ? ref(L.pick) : L.name; if (n) $('#plSub').textContent = V.READERS[n.k].n + (early() ? `, before verse ${n.asked}` : '');
   p.innerHTML = L.paused ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
   p.setAttribute('aria-label', L.paused ? 'Resume' : 'Pause');
 }
 function stopListen(silent) {
-  if (V.on) V.close(); L = null; App.speaking = false;
+  const was = V.now?.ci; if (V.on) V.close(); L = null; App.speaking = false;
   player.classList.remove('on'); $('#bListen').classList.remove('hot'); $('#rListen').classList.remove('hot');
   if (!silent && App.sideName === 'listen') App.renderSide({ keepScroll: true });
   App.page.speak(-1);
+  // the verse that's lit on the page is always the one Listen starts on: here, where the reading stopped
+  if (!silent && App.page.picked >= 0 && App.page.picked !== App.sel && chOf[App.page.picked] === was && chOf[App.sel] === was && document.body.classList.contains('reading')) App.page.mark(App.sel);
 }
 App.on('stopListen', () => stopListen());
-let tapped = false; App.on('userSelect', () => { tapped = true; }); App.on('select', () => {
-  if (tapped && L) { if (V.to(App.sel)) { L.i = App.sel; L.pick = -1; $('#plRef').textContent = ref(L.i); } else { V.near(App.sel); if (L.paused) { L.pick = App.page.picked === App.sel ? App.sel : -1; $('#plRef').textContent = ref(L.pick >= 0 ? L.pick : L.i); } } } else if (App.sel >= 0) V.near(App.sel);
+// A verse somebody chooses while the player is on. In the chapter being read it goes there at once; one in another chapter waits
+// for a press on Play. What the reading itself turns to (quiet) is never taken for a choice.
+let tapped = false; const chosen = () => App.page.picked === App.sel || document.body.classList.contains('card');
+App.on('userSelect', () => { tapped = true; if (L && App.sel < 0) { L.pick = -1; shown(); } }); App.on('select', e => {
+  if (L && e.quiet) return;
+  if (tapped && L) {
+    L.pick = -1;
+    if (chOf[App.sel] === V.now?.ci) { if (V.to(App.sel)) { L.i = App.sel; L.name = ref(L.i); L.fresh = L.paused; } } else { V.near(App.sel); if (chosen()) L.pick = App.sel; }
+    shown();
+  } else if (App.sel >= 0) V.near(App.sel);
   tapped = false;
 });
 // going on after a pause: from a verse chosen in another chapter meanwhile, or else from where it stopped
 const goOn = () => { if (L?.pick >= 0) { startListen(L.pick); return true; } };
 App.on('journey', on => { if (on && L) stopListen(); });
-$('#plStop').onclick = () => stopListen();
+$('#plStop').onclick = () => stopListen(); $('#plPick').onclick = () => goOn();
 $('#plPause').onclick = () => { if (L) L.paused ? goOn() || V.resume() : V.pause(); };
 $('#plRate').onchange = () => { V.rate(+$('#plRate').value); };
 // Listen: the chapter that's open, or where you left off
 const carryOn = () => { const p = V.place(); if (p) startListen(CH[p.ci].s, { k: p.k, t: p.t }); };
-// while something plays, Listen stops it, unless a verse has been chosen in another chapter: then that is what's wanted
-const listenToggle = () => { const p = App.page.picked; if (L && p >= 0 && p === App.sel && chOf[p] !== V.now?.ci) { startListen(p); return; } if (L) { stopListen(); return; } if (App.sel < 0 && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? App.sel : verseIdx(0, 1, 1)); };
+// it starts on the verse someone is looking at: on the page that can be one they scrolled to
+const facing = () => { const i = App.page.looking(); return i >= 0 ? i : App.sel; };
+// while the player is on, Listen stops it, unless a verse has been chosen since: then that is what's wanted
+const listenToggle = () => { if (L) { if (goOn()) return; if (L.paused && L.fresh) V.resume(); else stopListen(); return; } if (App.sel < 0 && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? facing() : verseIdx(0, 1, 1)); };
 $('#plBack').onclick = () => V.step(-1); $('#plNext').onclick = () => V.step(1); $('#plWho').onclick = () => App.openSide('listen');
 // a private podcast for each reader, listen/<reader>.xml, for whole nights: an app made for it keeps going with the screen off
 const feedAt = k => new URL(`listen/${k}.xml`, window.BS_FILE?.home || document.baseURI).href;
@@ -420,7 +438,7 @@ App.SIDES.listen = {
   render() {
     const r = V.reader(), p = V.place(), min = p ? `${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}` : '';
     return { grp: 'Listening', title: 'Voice and sleep timer', html: `
-      ${!L && App.sel >= 0 ? `<button class="chip gold" data-v="here" style="margin:8px 6px 4px 0">Start at ${esc(ref(App.sel))}</button>` : ''}${p && !L ? `<button class="chip${App.sel >= 0 ? '' : ' gold'}" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
+      ${!L && App.sel >= 0 ? `<button class="chip gold" data-v="here" style="margin:8px 6px 4px 0">Start at ${esc(ref(facing()))}</button>` : ''}${p && !L ? `<button class="chip${App.sel >= 0 ? '' : ' gold'}" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
       <div class="sec"><span><b>Who reads</b></span></div>
       ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on the verse you choose' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
       <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -435,9 +453,9 @@ App.SIDES.listen = {
   click(e) {
     const b = e.target.closest('[data-v]'), s = e.target.closest('.sw');
     if (b?.dataset.v === 'feed') { const a = feedAt(V.reader()); navigator.clipboard?.writeText ? navigator.clipboard.writeText(a).then(() => toast('Copied. Paste it in your podcast app'), () => prompt('Copy this address', a)) : prompt('Copy this address', a); }
-    if (b?.dataset.v === 'here') { startListen(App.sel); App.closeSide(); }
+    if (b?.dataset.v === 'here') { startListen(facing()); App.closeSide(); }
     if (b?.dataset.v === 'carry') { carryOn(); App.closeSide(); }
-    if (b?.dataset.v === 'who') { const was = L && { i: L.pick >= 0 ? L.pick : L.i }; setPref('reader', b.dataset.k); if (was) startListen(was.i); App.renderSide({ keepScroll: true }); }
+    if (b?.dataset.v === 'who') { const pick = L ? L.pick : -1, was = L && { i: L.paused && pick >= 0 ? pick : early() ? CH[V.now.ci].s + V.now.asked - 1 : L.i }; setPref('reader', b.dataset.k); if (was) { startListen(was.i); if (pick !== was.i) { L.pick = pick; shown(); } } App.renderSide({ keepScroll: true }); }
     if (s) { const on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(s.dataset.pref, on); }
   },
   change(e) { if (e.target.id === 'vRate') { $('#plRate').value = e.target.value; $('#plRate').onchange(); } if (e.target.id === 'vNap') { V.nap(e.target.value); toast(e.target.value ? `Sleep timer: ${V.SLEEP.find(x => x[0] === e.target.value)[1].toLowerCase()}` : 'Sleep timer off'); } const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }

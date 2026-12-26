@@ -17,7 +17,7 @@
 #card .ph h2{font-size:32px}
 #card .pb{padding:4px 20px 22px}
 .cv{margin:14px 0 0;font:500 22px/1.42 var(--serif);color:#faf2dd}
-.cacts{display:flex;gap:8px;margin-top:16px}
+.cacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .cacts .chip{height:44px;padding:0 18px;border-radius:12px;font-size:15px}
 #card .xr{padding:10px 12px;margin:2px -12px;width:calc(100% + 24px);font:500 17px/1.42 var(--serif);color:#ded5bd}
 #card .xr .rf{display:block;font:600 13.5px/1.5 var(--sans)}
@@ -40,6 +40,7 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
   body.card #dock{opacity:0;pointer-events:none}
   body.card #top .brand,body.card #cosmos,#top:has(#bHome:not([hidden])) .brand{display:none}
   .way button{min-height:44px}
+  body:has(#player.on) #card .pb{padding-bottom:calc(84px + var(--sab))}
 }
 @media (prefers-reduced-motion:reduce){#card,#facing{transition:none}}
 #card .chip.gold{color:#221600;border-color:transparent;background:linear-gradient(180deg,#fbdb82,#fba73d)}

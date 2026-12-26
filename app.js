@@ -717,7 +717,7 @@ function select(i, opt = {}) {
   drawRibbon();
   if (!(opt.quiet && App.voices?.on)) $('#live').textContent = `${ref(i)}. ${T[i]}`;       // a screen reader stays silent while a recording plays
   if (sideName === 'books' && bookView >= 0 && bookView !== vb[i]) renderSide();
-  App.emit('select', { i, prev, chChanged });
+  App.emit('select', { i, prev, chChanged, quiet: !!opt.quiet });
 }
 function clearSel() {
   sel = -1; App.sel = -1; hideCard(); applyHi(); chLine.visible = false; drawRibbon();
@@ -758,7 +758,7 @@ function showCard(i, all) {
   $('#cGrp').innerHTML = `<i style="--c:${bColor(vb[i])}"></i>${esc(GROUPS[groupOf[vb[i]]].n)}`; $('#cRef').textContent = ref(i);
   const show = cAll ? rows : rows.slice(0, 8);
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
-    <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="study">Study</button></div>
+    <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
     <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Both ways</button><button data-way="in">Through</button><button data-way="out">Around</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
@@ -771,6 +771,7 @@ cardEl.addEventListener('click', e => {
   if (w) { view.way = w.dataset.way; wayLit(); buildSel(); growAt = performance.now(); LINK.uGrow.value = 0; wake(); }
   else if (d === 'all') showCard(cardAt, true);
   else if (d === 'close') { clearSel(); App.emit('userSelect'); }
+  else if (d === 'listen') App.extra?.startListen(cardAt);
   else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); }
   else if (r) { App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
 });
@@ -863,6 +864,7 @@ let xAll = false;
 function openReader(on) {
   if (SOLO || (!on && App.no3d)) return;                       // with 3D off the page is home
   const was = document.body.classList.contains('reading');
+  if (was && !on) page.leaving();
   document.body.classList.toggle('reading', on); if (!on) document.body.classList.remove('focusread', 'study');
   if (on && !was) App.beside?.fill();
   if (was !== on) page.opened(on);
@@ -1338,7 +1340,7 @@ function updateHover() {
 // ---------- keyboard ----------
 function step(d) {
   const on = document.body.classList.contains('reading'), i = on && page.picked < 0 ? sel : Math.max(0, Math.min(N - 1, sel + d));
-  select(i, { open: on, card: !on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
+  App.emit('userSelect'); select(i, { open: on, card: !on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
 }
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
