@@ -1,6 +1,6 @@
 /* The sphere's own parts: the way back, the book in front, and the card for a verse. */
 #bHome{order:5;display:flex;align-items:center;gap:9px;height:44px;padding:0 18px 0 13px;border-radius:14px;font-size:15px;font-weight:600;color:#221600;background:linear-gradient(180deg,#fbdb82,#fba73d);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
-#bHome[hidden]{display:none}
+#bHome[hidden],#bHome .slim{display:none}
 #bHome svg{width:20px;height:20px;flex:none}
 @media (hover:hover) and (pointer:fine){#bHome:hover{background:linear-gradient(180deg,#fee5a3,#fdb460)}}
 #facing{position:fixed;left:28px;bottom:calc(138px + var(--sab));z-index:3;text-align:left;padding:8px 12px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .35s}
@@ -29,7 +29,7 @@ body.card #hint{display:none}
 body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
 @media (min-width:701px) and (max-height:700px){#card{bottom:calc(16px + var(--sab))}body.card #dock{right:calc(396px + 32px)}}
 @media (max-width:700px){
-  #bHome{height:44px;order:0;font-size:14.5px}
+  #bHome{height:44px;order:0;font-size:14.5px;padding:0 14px 0 11px;gap:7px}#bHome .wide{display:none}#bHome .slim{display:inline}
   #facing{left:50%;transform:translateX(-50%);bottom:calc(164px + var(--sab));text-align:center;width:max-content;max-width:92vw}
   #facing b{font-size:36px}#facing span{font-size:13.5px;margin-top:5px}
   #hint{bottom:calc(142px + var(--sab))}
@@ -38,7 +38,7 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
   #card .pb{padding:0 18px calc(20px + var(--sab))}
   .cv{margin-top:10px;font-size:20px;line-height:1.38}.cacts{margin-top:12px}
   body.card #dock{opacity:0;pointer-events:none}
-  body.card #top .brand,body.card #cosmos,#top:has(#bHome:not([hidden])) :is(.brand,#cosmos){display:none}
+  body.card #top .brand,body.card #cosmos,#top:has(#bHome:not([hidden])) .brand{display:none}
   .way button{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){#card,#facing{transition:none}}

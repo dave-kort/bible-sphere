@@ -814,7 +814,7 @@ App.setLayout = setLayout; App.layout = layout;
 // ---------- spreading the sphere into a solar system ----------
 const spreadIn = $('#spread'), spreadTicks = [...document.querySelectorAll('#cosmos .ticks span')];
 function showSpread() {
-  spreadIn.value = SP.to; const k = Math.round(SP.to);
+  if (!SP.held) spreadIn.value = SP.to; const k = Math.round(SP.to);
   spreadTicks.forEach((t, j) => t.classList.toggle('on', j === k));
   spreadIn.setAttribute('aria-valuetext', ['One sphere', 'A planet per section', 'A planet per book'][k]);
   $('#gather').setAttribute('aria-disabled', SP.to === 0);      // nothing to gather: the button steps back
@@ -824,7 +824,7 @@ function setSpread(to, fromSlider) {
   to = Math.max(0, Math.min(2, to));
   const was = SP.to; SP.to = to; SP.moving = true; stopJourney();
   if (ride) ride.t0 = -1e9;
-  if (!fromSlider) showSpread();
+  showSpread();
   if (to === 0 && was > 0) flyTo(cam.lon, Math.min(Math.max(cam.lat, 0.3), 0.7), homeDist(), 2200, O3, 1);
   else if (to > 0 && (was === 0 || !fromSlider)) flyTo(cam.lon, 0.62, solarDist() * (to < 1.5 ? 0.92 : 1), 2400, O3, 0);
 }
@@ -835,8 +835,28 @@ function settleSpread() {
   if (SP.pending) { const n = SP.pending; SP.pending = null; setLayout(n); }
   App.emit('spread', SP.v);
 }
-spreadIn.addEventListener('input', () => setSpread(+spreadIn.value, true));
-spreadIn.addEventListener('change', () => setSpread(Math.round(+spreadIn.value)));
+spreadIn.addEventListener('input', () => setSpread(+spreadIn.value));      // from the keyboard or a screen reader: one stop at a time
+// A finger or the mouse can take the slider anywhere along it: the knob, the line or the words under it. The sphere follows while
+// it is held, and on letting go it settles on a stop: the nearest one, leaning to the side you were heading for.
+const slide = $('#cosmos .cz'); let held = null;
+const slideAt = e => { const r = spreadIn.getBoundingClientRect(), k = 11; return Math.max(0, Math.min(2, (e.clientX - r.left - k) / Math.max(1, r.width - 2 * k) * 2)); };
+slide.addEventListener('pointerdown', e => {
+  if (held || e.button > 0) return;
+  held = { id: e.pointerId, x: e.clientX, from: SP.to, at: SP.to, moved: false }; SP.held = true;
+  try { slide.setPointerCapture(e.pointerId); } catch (_) {}
+  spreadIn.focus({ preventScroll: true });
+});
+slide.addEventListener('pointermove', e => {
+  if (!held || e.pointerId !== held.id) return;
+  if (!held.moved && Math.abs(e.clientX - held.x) < 4) return;
+  held.moved = true; held.at = slideAt(e); spreadIn.step = 'any'; spreadIn.value = held.at; setSpread(held.at, true);
+});
+function letGo(e, keep) {
+  if (!held || e.pointerId !== held.id) return; const h = held; held = null; SP.held = false; spreadIn.step = 1;
+  const v = keep ? h.at : h.moved ? slideAt(e) : Math.round(slideAt(e));
+  setSpread(Math.round(v + (h.moved ? Math.max(-0.25, Math.min(0.25, v - h.from)) : 0)));
+}
+slide.addEventListener('pointerup', e => letGo(e)); for (const ev of ['pointercancel', 'lostpointercapture']) slide.addEventListener(ev, e => letGo(e, true));
 $('#gather').onclick = () => setSpread(0);
 Object.assign(App, { setSpread });
 Object.defineProperty(App, 'spread', { get: () => SP.to });
@@ -1589,7 +1609,7 @@ function frame(now) {
   threadGeo.setDrawRange(0, Math.floor(rev * N));
   if (morph) { const k = Math.min(1, (now - morph.t0) / morph.dur); VU.uMorph.value = k; if (k >= 1) endMorph(); }
   if (SP.moving) {
-    const d = SP.to - SP.v, step = dt * Math.max(0.3, Math.abs(d) * 1.5);
+    const d = SP.to - SP.v, step = dt * (SP.held ? Math.max(0.9, Math.abs(d) * 6) : Math.max(0.3, Math.abs(d) * 1.5));   // close behind the finger, then an easy settle
     SP.v = Math.abs(d) <= step ? SP.to : SP.v + Math.sign(d) * step;
     flat = SP.v > 0.001; applySpread(SP.v); posAttr.needsUpdate = cenAttr.needsUpdate = radAttr.needsUpdate = true; placeBodies(SP.v);
     if (SP.v === SP.to) settleSpread();
