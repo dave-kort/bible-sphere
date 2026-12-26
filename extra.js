@@ -373,7 +373,8 @@ function startListen(from, opt = {}) {
 }
 // the human readers
 const V = App.voices = initVoices(App, { S, aud, on: {
-  chapter(ci, was) { if (!L) return; App.emit('hearing', ci); L.i = CH[ci].s; $('#plRef').textContent = chRef(ci); $('#plSub').textContent = V.READERS[V.now.k].n; shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, open: document.body.classList.contains('reading') }); },
+  play: () => goOn(),
+  chapter(ci, was) { if (!L) return; App.emit('hearing', ci); const v = V.now.asked || V.now.verse || 1; L.i = CH[ci].s + v - 1; $('#plRef').textContent = v > 1 ? ref(L.i) : chRef(ci); $('#plSub').textContent = V.READERS[V.now.k].n; shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, open: document.body.classList.contains('reading') }); },
   verse(i) { if (!L) return; L.i = i; $('#plRef').textContent = ref(i); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, open: document.body.classList.contains('reading') }); },
   done(ci) { markRead(ci, true); },
   pause(p) { if (L) { L.paused = p; shown(); } },
@@ -398,14 +399,20 @@ function stopListen(silent) {
   App.page.speak(-1);
 }
 App.on('stopListen', () => stopListen());
-let tapped = false; App.on('userSelect', () => { tapped = true; }); App.on('select', () => { if (tapped && L) V.to(App.sel); else if (App.sel >= 0) V.near(App.sel); tapped = false; });
+let tapped = false; App.on('userSelect', () => { tapped = true; }); App.on('select', () => {
+  if (tapped && L) { if (V.to(App.sel)) { L.i = App.sel; L.pick = -1; $('#plRef').textContent = ref(L.i); } else { V.near(App.sel); if (L.paused) { L.pick = App.page.picked === App.sel ? App.sel : -1; $('#plRef').textContent = ref(L.pick >= 0 ? L.pick : L.i); } } } else if (App.sel >= 0) V.near(App.sel);
+  tapped = false;
+});
+// going on after a pause: from a verse chosen in another chapter meanwhile, or else from where it stopped
+const goOn = () => { if (L?.pick >= 0) { startListen(L.pick); return true; } };
 App.on('journey', on => { if (on && L) stopListen(); });
 $('#plStop').onclick = () => stopListen();
-$('#plPause').onclick = () => { if (L) L.paused ? V.resume() : V.pause(); };
+$('#plPause').onclick = () => { if (L) L.paused ? goOn() || V.resume() : V.pause(); };
 $('#plRate').onchange = () => { V.rate(+$('#plRate').value); };
 // Listen: the chapter that's open, or where you left off
 const carryOn = () => { const p = V.place(); if (p) startListen(CH[p.ci].s, { k: p.k, t: p.t }); };
-const listenToggle = () => { if (L) { stopListen(); return; } if (App.sel < 0 && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? App.sel : verseIdx(0, 1, 1)); };
+// while something plays, Listen stops it, unless a verse has been chosen in another chapter: then that is what's wanted
+const listenToggle = () => { const p = App.page.picked; if (L && p >= 0 && p === App.sel && chOf[p] !== V.now?.ci) { startListen(p); return; } if (L) { stopListen(); return; } if (App.sel < 0 && V.place()) { carryOn(); return; } startListen(App.sel >= 0 ? App.sel : verseIdx(0, 1, 1)); };
 $('#plBack').onclick = () => V.step(-1); $('#plNext').onclick = () => V.step(1); $('#plWho').onclick = () => App.openSide('listen');
 // a private podcast for each reader, listen/<reader>.xml, for whole nights: an app made for it keeps going with the screen off
 const feedAt = k => new URL(`listen/${k}.xml`, document.baseURI).href;
@@ -413,7 +420,7 @@ App.SIDES.listen = {
   render() {
     const r = V.reader(), p = V.place(), min = p ? `${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')}` : '';
     return { grp: 'Listening', title: 'Voice and sleep timer', html: `
-      ${p && !L ? `<button class="chip gold" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
+      ${!L && App.sel >= 0 ? `<button class="chip gold" data-v="here" style="margin:8px 6px 4px 0">Start at ${esc(ref(App.sel))}</button>` : ''}${p && !L ? `<button class="chip${App.sel >= 0 ? '' : ' gold'}" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
       <div class="sec"><span><b>Who reads</b></span></div>
       ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on the verse you choose' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
       <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -428,8 +435,9 @@ App.SIDES.listen = {
   click(e) {
     const b = e.target.closest('[data-v]'), s = e.target.closest('.sw');
     if (b?.dataset.v === 'feed') { const a = feedAt(V.reader()); navigator.clipboard?.writeText ? navigator.clipboard.writeText(a).then(() => toast('Copied. Paste it in your podcast app'), () => prompt('Copy this address', a)) : prompt('Copy this address', a); }
+    if (b?.dataset.v === 'here') { startListen(App.sel); App.closeSide(); }
     if (b?.dataset.v === 'carry') { carryOn(); App.closeSide(); }
-    if (b?.dataset.v === 'who') { const was = L && { i: L.i }; setPref('reader', b.dataset.k); if (was) startListen(was.i); App.renderSide({ keepScroll: true }); }
+    if (b?.dataset.v === 'who') { const was = L && { i: L.pick >= 0 ? L.pick : L.i }; setPref('reader', b.dataset.k); if (was) startListen(was.i); App.renderSide({ keepScroll: true }); }
     if (s) { const on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(s.dataset.pref, on); }
   },
   change(e) { if (e.target.id === 'vRate') { $('#plRate').value = e.target.value; $('#plRate').onchange(); } if (e.target.id === 'vNap') { V.nap(e.target.value); toast(e.target.value ? `Sleep timer: ${V.SLEEP.find(x => x[0] === e.target.value)[1].toLowerCase()}` : 'Sleep timer off'); } const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
