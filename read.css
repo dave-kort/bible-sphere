@@ -180,6 +180,7 @@ body.picked #reader .bar2{display:none}
 body.covered #reader{inset:0;width:auto;height:auto;border-radius:0;box-shadow:none;--rsb:env(safe-area-inset-bottom,0px);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 body.covered #reader .bar1{padding-top:calc(6px + var(--sat))}
 body.covered #aa,body.covered #picker{top:calc(58px + var(--sat))}
+body.covered #aa{right:calc(10px + var(--sar))}
 body.covered #top{opacity:0}
 body.covered #top>*{pointer-events:none}
 body.covered #dock,body.covered #labels,body.covered #caption,body.covered #hint{opacity:0;pointer-events:none}
@@ -329,6 +330,8 @@ body.worded #reader :is(.bar2,.vbar){display:none}
 /* a narrow window beside an open study panel: the sphere keeps its own tools simple */
 @media (min-width:1181px){body.reading .sbox{flex-basis:240px}}
 @media (min-width:1181px) and (max-width:1700px){body.reading.study #cosmos{order:2;flex:1 1 170px}body.reading.study .sbox{order:3;flex:1 0 100%}}
+/* the page, Study and a side panel together leave no room between them: no slivers of the bars */
+@media (min-width:1100px) and (max-width:1760px){body.side.reading.study :is(#top,#dock){visibility:hidden}}
 @media (min-width:1100px) and (max-width:1700px){body.reading.study #dock .seg,body.reading.study #legend{display:none}}
 @media (prefers-reduced-motion:reduce){#reader,#study,#reader .bar1,#reader .bar2,#reader .vbar{transition:none!important}}
 @media print{body{overflow:visible}body>:not(#reader){display:none!important}#reader{position:static!important;transform:none!important;visibility:visible!important;opacity:1!important;background:#fff!important;--tx:#000;--mu:#444;--ac:#000}#reader .bar1,#reader .bar2,#reader .vbar,#study{display:none!important}#rBody{overflow:visible!important}}

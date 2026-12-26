@@ -27,7 +27,7 @@
    PICTURE: a dark globe of verse-stars coloured by section of the canon, laced with cross-reference arcs.
    COLOUR and TYPE: night ink #0a0703, parchment light #efe8d6, ten section hues, gold for what is yours; Cormorant Garamond for scripture, Inter for the instruments.
    LAYOUT: the globe fills the screen; title and search top-left, reader right, one side panel left, canon ribbon and controls docked below. */
-:root{color-scheme:dark;--bg:#0a0703;--ink:#efe8d6;--mute:#b6aa8d;--faint:#958a6d;--line:rgba(255,255,255,.09);--glass:rgba(30,22,15,.78);--gold:#f59e26;--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--orig:"Noto Serif Hebrew","Noto Serif","SBL Greek",Georgia,serif;--rw:min(460px,42vw);--sw:380px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--fs:1}
+:root{color-scheme:dark;--bg:#0a0703;--ink:#efe8d6;--mute:#b6aa8d;--faint:#958a6d;--line:rgba(255,255,255,.09);--glass:rgba(30,22,15,.78);--gold:#f59e26;--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--orig:"Noto Serif Hebrew","Noto Serif","SBL Greek",Georgia,serif;--rw:min(460px,42vw);--sw:380px;--sat:env(safe-area-inset-top,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--fs:1}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;touch-action:none}
@@ -89,7 +89,9 @@ body.resting #labels *,body.resting #reticle *{animation-play-state:paused}
 #top{position:fixed;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));top:calc(16px + var(--sat));z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;pointer-events:none;transition:left .45s cubic-bezier(.2,.8,.2,1),right .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
 #top>*{pointer-events:auto}
 #top::after{content:"";order:4;flex:0 0 100%;height:0}
-body.side #top{left:calc(var(--sw) + 36px)}
+body.side #top{left:calc(var(--sw) + 36px + var(--sal))}
+/* while results show, they lie over an open panel or card, never under it */
+#top:has(#results.on){z-index:8}
 body.reading #top{right:calc(var(--rw) + 32px)}
 .brand{order:1}
 body.side.reading .brand{display:none}
@@ -159,9 +161,9 @@ body.side.reading .brand{display:none}
 </header>
 
 <style>
-#dock{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sab));margin:auto;max-width:1060px;z-index:4;padding:12px 14px 10px;display:grid;gap:10px;transition:right .45s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#dock{position:fixed;container:dock/inline-size;left:calc(16px + var(--sal));right:calc(16px + var(--sar));bottom:calc(16px + var(--sab));margin:auto;max-width:1400px;z-index:4;padding:12px 14px 10px;display:grid;gap:10px;transition:right .45s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
 body.reading #dock{right:calc(var(--rw) + 32px)}
-body.side #dock{left:calc(var(--sw) + 32px)}
+body.side #dock{left:calc(var(--sw) + 32px + var(--sal))}
 /* one slim line: Old Covenant, the bar, New Covenant. The bar takes touches a little above and below itself, and grows only to show where found verses fall */
 .rib{display:flex;align-items:center;gap:12px;container-type:inline-size}
 .ribc{position:relative;flex:1;height:20px}
@@ -187,9 +189,14 @@ body.side #dock{left:calc(var(--sw) + 32px)}
 .tb svg{width:18px;height:18px;flex:none}
 @media (hover:hover) and (pointer:fine){.tb:hover{background:rgba(255,255,255,.07);color:#fff}}
 .tb.hot{background:var(--gold);color:#1a1000}
+/* a tablet held upright and a phone held sideways: name, search and slider still share one row */
+@media (min-width:701px) and (max-width:930px){body:not(.side,.reading) .sbox{flex:1 1 220px;max-width:380px}body:not(.side,.reading) #cosmos{flex-basis:220px}}
+@media (min-width:1181px) and (max-width:1650px){body.side.reading #cosmos{order:2;flex:1 1 170px}body.side.reading .sbox{order:3;flex:1 0 100%}}
 @media (max-width:1180px){body.reading #cosmos,body.side #cosmos{order:2;flex:1 1 170px;max-width:290px}body.reading .sbox,body.side .sbox{order:3;flex:1 0 100%}}
 @media (max-width:1280px){.tb span{display:none}}
 body.reading .tb span,body.side .tb span{display:none}
+/* where an open panel or card leaves the bar little room: first the names go, then the arrangement and the parts, and every button stays in reach */
+@media (min-width:701px){@container dock (max-width:1080px){.tb span{display:none}}@container dock (max-width:660px){#legend{display:none}}@container dock (max-width:560px){.seg{display:none}.tools{flex:1;gap:0}.tb{flex:1;min-width:28px;padding:0}}}
 </style>
 <nav id="dock" class="glass" aria-label="Canon and controls">
   <div class="rib"><span class="cov">Old Covenant</span><div class="ribc"><canvas id="ribbon" aria-label="The canon from Genesis to Revelation; drag to travel"></canvas><div id="ribtip"></div></div><span class="cov">New Covenant</span></div>
@@ -319,7 +326,7 @@ div.card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;backgro
 </aside>
 
 <style>
-#side{top:calc(16px + var(--sat));left:16px;bottom:calc(16px + var(--sab));width:var(--sw);transform:translateX(calc(-100% - 40px));opacity:0}
+#side{top:calc(16px + var(--sat));left:calc(16px + var(--sal));bottom:calc(16px + var(--sab));width:var(--sw);transform:translateX(calc(-100% - 40px - var(--sal)));opacity:0}
 body.side #side{transform:none;opacity:1}
 #side .pb{padding-top:4px}
 .tabs{display:flex;gap:4px;padding:10px 16px 0}
@@ -428,7 +435,7 @@ input[type=date].fin{-webkit-appearance:none;appearance:none;display:block;text-
 body.covered #plPick{top:auto;bottom:calc(100% + 8px)}
 #player .pr small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
 #player select{height:36px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px;padding:0 6px}
-#hint{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);z-index:3;font-size:13.5px;color:var(--mute);white-space:nowrap;padding:9px 16px;border-radius:999px;background:rgba(26,19,13,.6);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
+#hint{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100vw - 16px);font-size:13.5px;color:var(--mute);text-align:center;text-wrap:balance;padding:9px 16px;border-radius:999px;background:rgba(26,19,13,.6);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
 #hint.on{opacity:1}
 #loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#291b00,#0a0703 70%);transition:opacity 1.4s}
 #loader.done{opacity:0;pointer-events:none}
