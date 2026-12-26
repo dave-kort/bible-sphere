@@ -1395,7 +1395,7 @@ const labelsEl = $('#labels'), reticle = $('#reticle');
 const pool = (n, cls) => Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'lb ' + cls; labelsEl.appendChild(d); d._t = ''; return d; });
 const xPool = Array.from({ length: 14 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
 labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
-const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(7, 't');
+const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(14, 't');
 const bookOrder = BOOKS.map((_, b) => b).sort((a, b) => bookN[b] - bookN[a]);
 const V3 = new THREE.Vector3();
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -1458,6 +1458,60 @@ function hitGlobe(x, y) {
   HG.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera).sub(camera.position).normalize(); const c = camera.position, b = c.dot(HG), q = b * b - c.lengthSq() + 1;
   return q < 0 ? null : HG.multiplyScalar(-b - Math.sqrt(q)).add(c);
 }
+// ---------- a verse's words, beside its dot, at the closest zoom ----------
+// The words are cut to fit the open space under the dot, stand right under it, and break off between words, so no neighbour is covered.
+const W_LINE = 22, W_TOP = 34, wctx = document.createElement('canvas').getContext('2d'), wide = new Map(), cut = new Map();
+const wordW = t => { let v = wide.get(t); if (v === undefined) { wctx.font = '500 17px "Cormorant Garamond",Georgia,serif'; v = wctx.measureText(t).width * 1.02; if (wide.size > 20000) wide.clear(); wide.set(t, v); } return v; };
+document.fonts?.ready?.then(() => { wide.clear(); cut.clear(); });
+// the verse as lines no wider than w, then the first n of them; three dots only where something was left out
+function linesOf(i, w) {
+  const key = i * 512 + w; let out = cut.get(key); if (out) return out;
+  const sp = wordW(' '); let line = [], x = 0; out = [];
+  for (const t of T[i].split(' ')) { const a = wordW(t); if (line.length && x + sp + a > w) { out.push(line); line = []; x = 0; } x += (line.length ? sp : 0) + a; line.push(t); }
+  if (line.length) out.push(line); if (cut.size > 400) cut.clear(); cut.set(key, out); return out;
+}
+const lineW = l => l.reduce((a, t) => a + wordW(t), (l.length - 1) * wordW(' '));
+function wordsFor(i, w, n) {
+  const all = linesOf(i, w), some = all.slice(0, n).map(l => l.slice());
+  if (all.length > n) { const l = some[n - 1]; while (l.length > 1 && lineW(l) + wordW('…') > w) l.pop(); l[l.length - 1] = l[l.length - 1].replace(/[\s,;:\u2013\u2014-]+$/, '') + '…'; }
+  return { text: some.map(l => l.join(' ')).join('\n'), w: Math.ceil(Math.max(lineW([ref(i)]) * 0.86, ...some.map(lineW))) };
+}
+// the first verse of the planet you are at, or -1
+const CEN_OF = () => { if (cam.rad < 0.01) return -1; for (let b = 0; b < 66; b++) { const v = bookFirst[b]; if (Math.abs(CEN[v * 3] - cam.T.x) + Math.abs(CEN[v * 3 + 2] - cam.T.z) < 0.01) return v; } return -1; };
+const pitchAt = i => beadR(i) / 0.34;                          // pixels from one dot to the next, there
+const dotR = i => Math.min(96 / DPR, (SZ[i] < 0.5 ? 0.30 : 0.36 + 0.26 * Math.max(0, Math.min(1, (SZ[i] - 0.75) / 0.94))) * 0.53 * (1 + 0.42 * Math.min(HI[i], 1.4)) * (1 + SV[i] * 0.5) * pitchAt(i));
+// each verse keeps its own box while it is in view; boxes fade, and follow their dot meanwhile
+const holds = new Map();
+function placeWords(now, near, free, proj, op, pc) {
+  const want = new Map();
+  if (op > 0) {
+    const dots = near.map(([, i]) => { const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); return { i, x, y, r: dotR(i) }; });
+    // boxes already showing keep their place first, then the nearest to the middle; so nothing blinks as the globe turns
+    for (const d of [...dots.filter(o => holds.has(o.i) && holds.get(o.i).style.opacity !== '0'), ...dots.filter(o => !holds.has(o.i) || holds.get(o.i).style.opacity === '0')]) {
+      if (want.size >= tPool.length) break; const i = d.i, p = pitchAt(i); if (!T[i] || p < 120 || d.x < 10 || d.x > W - 10) continue;
+      const roomy = Math.round(Math.max(150, Math.min(270, pc - 18, W - 40)) / 10) * 10, was = holds.get(i)?._lay;
+      let got = null;
+      const fits = (cw, n, at) => {
+        const t = wordsFor(i, cw, n), w = t.w + 24, h = W_TOP + n * W_LINE, y = d.y + d.r + 7, x = Math.max(8, Math.min(W - 8 - w, d.x - w * at));
+        if (d.x < x + 8 || d.x > x + w - 8 || y < 8 || y + h > H - 8 || dots.some(o => o.i !== i && Math.hypot(Math.max(x - o.x, 0, o.x - x - w), Math.max(y - o.y, 0, o.y - y - h)) < o.r + 3) || !free(x - 3, y - 2, w + 6, h + 4)) return false;
+        got = { t: t.text, w, dx: x - d.x, dy: y - d.y, lay: was && was.cw === cw && was.n === n && was.at === at ? was : { cw, n, at, pc } }; return true;
+      };
+      if (was && Math.abs(pc / was.pc - 1) < 0.08) fits(was.cw, was.n, was.at);
+      for (const cw of roomy > 180 ? [roomy, 170] : [roomy]) for (let need = linesOf(i, cw).length, n = Math.min(need, 6); n >= Math.min(need, 2) && !got; n--) {
+        for (const at of [0.5, 0.3, 0.7]) if (fits(cw, n, at)) break;     // centred, or a little to one side where a neighbour is close
+      }
+      if (got) want.set(i, got);
+    }
+  }
+  for (const [i, el] of holds) if (!want.has(i)) { if (el.style.opacity !== '0') { el.style.opacity = '0'; el._off = now; } else if (now - el._off > 260) { holds.delete(i); el._i = -1; } }
+  for (const [i, g] of want) {
+    let el = holds.get(i);
+    if (!el) { el = tPool.find(e => !(e._i >= 0)); if (!el) continue; el._i = i; el._t = null; holds.set(i, el); }
+    const key = g.w + g.t; if (el._t !== key) { el._t = key; el.style.setProperty('--c', bColor(vb[i])); el.style.width = g.w + 'px'; el.innerHTML = `<em>${esc(ref(i))}</em>${esc(g.t)}`; }
+    if (el._dx !== g.dx) el.style.setProperty('--at', Math.max(14, Math.min(g.w - 14, -g.dx)).toFixed(0) + 'px'); el._lay = g.lay; el._dx = g.dx; el._dy = g.dy; el.style.opacity = (op * (HI[i] > 0.5 || !focus ? 1 : 0.35)).toFixed(2);
+  }
+  for (const [i, el] of holds) { const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); el.style.transform = `translate(${(x + el._dx).toFixed(1)}px,${(y + el._dy).toFixed(1)}px)`; }
+}
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList; LG.uNum.value = 0;
@@ -1489,7 +1543,7 @@ function updateLabels(now) {
     }
   }
   for (let k = nx; k < xPool.length; k++) { const el = xPool[k]; el._i = -1; if (el.style.opacity !== '0') { el.style.opacity = '0'; el.style.pointerEvents = 'none'; } }
-  if (!view.labels || VU.uReveal.value < 1 || morph || ride) { hideRest(bPool, 0); hideRest(thPool, 0); hideRest(cPool, 0); hideRest(vPool, 0); hideRest(tPool, 0); return; }
+  if (!view.labels || VU.uReveal.value < 1 || morph || ride) { hideRest(bPool, 0); hideRest(thPool, 0); hideRest(cPool, 0); hideRest(vPool, 0); placeWords(now, [], free, proj, 0, 0); return; }
   // bands: book names (canon) or eras (time) along a meridian beside the centre of view
   const bOp = sstep(1.22, 1.6, cd);
   let nb = 0, nl = 0;
@@ -1558,9 +1612,11 @@ function updateLabels(now) {
   hideRest(cPool, nc);
   // verses when close; in themes, full references sooner
   const vStart = layout === 'theme' ? 1.75 : 1.34;
-  const vOp = sstep(vStart, vStart - 0.14, cd), tOp = sstep(1.15, 1.09, cd);
-  let nv = 0, nt = 0;
-  if (vOp > 0) {
+  const vOp = sstep(vStart, vStart - 0.14, cd), home = flat ? CEN_OF() : -1;
+  const pc = 0.0201 * VU.uScale.value / DPR / Math.max(0.01, cam.dist - cam.rad) * (flat ? home < 0 ? 0 : GAP[home] / 0.0201 : 1);   // pixels from dot to dot, straight ahead
+  const tOp = layout === 'theme' || SP.moving ? 0 : sstep(180, 210, pc);
+  let nv = 0;
+  if (vOp > 0 || tOp > 0) {
     if (now - vLabT > 90 && (!inBead || tOp > 0)) {
       vLabT = now; vLabCache = [];
       ME.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = ME.elements;
@@ -1577,15 +1633,6 @@ function updateLabels(now) {
       }
       vLabCache.sort((a, b) => a[0] - b[0]); vLabCache.length = Math.min(vLabCache.length, 260);
     }
-    if (tOp > 0) for (const [, i] of vLabCache) {
-      if (nt >= tPool.length) break; if (!T[i]) continue;
-      const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
-      const br = inBead ? beadR(i) : 0, tx = x + 14 + br, ty = y - 14; if (tx + 236 > W - 4) continue;
-      if (!free(tx, ty, 236, 74)) continue;
-      const el = tPool[nt++], key = 'i' + i;
-      if (el._t !== key) { el._t = key; el.style.setProperty('--c', bColor(vb[i])); el.innerHTML = `<em>${esc(ref(i))}</em>${esc(clip(T[i], 92))}`; }
-      el.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`; el.style.opacity = (tOp * (HI[i] > 0.5 || !focus ? 1 : 0.35)).toFixed(2);
-    }
     if (!inBead) for (const [, i] of vLabCache) {
       if (nv >= vPool.length) break;
       const [x, y] = proj(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); const t = layout === 'theme' ? ref(i) : `${vc[i]}:${vv[i]}`;
@@ -1597,7 +1644,7 @@ function updateLabels(now) {
     LG.uNum.value = flat ? sstep(2.4, 2.1, cd) : sstep(1.37, 1.3, cd); LG.uPage.value.set(W, H); LG.uDPR.value = DPR; const n = Math.min(boxes.length, LG.uBox.value.length); LG.uBoxN.value = n;
     for (let k = 0; k < n; k++) LG.uBox.value[k].set(...boxes[k]);
   }
-  hideRest(vPool, nv); hideRest(tPool, nt);
+  hideRest(vPool, nv); placeWords(now, tOp > 0 ? vLabCache : [], free, proj, tOp, pc);
 }
 
 // ---------- frame loop ----------

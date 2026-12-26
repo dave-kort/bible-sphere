@@ -59,8 +59,11 @@ button{cursor:pointer;background:none;border:0}
 .lb.th small{display:block;font:500 12px var(--sans);color:var(--mute);margin-top:3px}
 .lb.c{color:#eae3d1;font-family:var(--serif);font-size:15px;font-weight:600}
 .lb.v{color:var(--mute);font-size:12.5px}
-.lb.t{width:230px;white-space:normal;font:500 15px/1.35 var(--serif);color:#ede6d4;padding:7px 10px 8px;border-radius:9px;background:rgba(16,11,7,.62);border-left:2px solid var(--c,#f59e26);text-shadow:none;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-.lb.t em{display:block;font:600 12.5px var(--sans);font-style:normal;color:var(--c);margin-bottom:2px}
+.lb.t{white-space:pre;font:500 17px/22px var(--serif);color:#f3ecdb;padding:6px 12px 8px;border-radius:10px;background:rgba(18,12,6,.86);border:1px solid color-mix(in srgb,var(--c,#f59e26) 45%,transparent);text-align:center;text-shadow:none;transition:opacity .22s,visibility .22s}
+/* a small point toward the dot these words belong to */
+.lb.t::before{content:"";position:absolute;left:var(--at,50%);top:-5px;width:9px;height:9px;margin-left:-5px;transform:rotate(45deg);background:#120c06;border:solid color-mix(in srgb,var(--c,#f59e26) 45%,transparent);border-width:1px 0 0 1px}
+.lb.t em{display:block;font:600 12.5px/18px var(--sans);font-style:normal;color:var(--c)}
+@media (prefers-reduced-motion:reduce){.lb.t{transition:none}}
 #reticle{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .3s}
 #reticle i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:1.5px solid currentColor;box-shadow:0 0 18px currentColor,inset 0 0 10px currentColor;animation:ret 2.4s ease-in-out infinite}
 #reticle b{position:absolute;left:22px;top:-9px;font:600 13px var(--sans);white-space:nowrap;text-shadow:0 0 8px #000,0 0 3px #000}
