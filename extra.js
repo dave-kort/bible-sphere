@@ -407,7 +407,7 @@ const V = App.voices = initVoices(App, { S, aud, on: {
       : { taken: 'No sound yet. Something else on this device may be holding it, like a call. End that first, then try again.', still: `No sound yet. ${who}’s recording opened, but hasn’t started.`, shut: `No sound yet. ${who}’s recording hasn’t opened.`, none: `${who}’s recording can’t be reached right now.` }[w];
     if ($('#plSay').textContent !== m) $('#plSay').textContent = m;
   },
-  slept() { toast('Sleep timer: your place is saved'); },
+  slept() { toast('Sleep timer: your place is saved'); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); },
   stop() { stopListen(); },
   fail(why) {
     if (!L) return;
