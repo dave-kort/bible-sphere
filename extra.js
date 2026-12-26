@@ -423,7 +423,7 @@ function shown() {
   pk.hidden = L.pick < 0 || L.paused; if (L.pick >= 0) pk.textContent = 'Play ' + ref(L.pick).replace('Psalms', 'Psalm');
   $('#plRef').textContent = L.pick >= 0 && L.paused ? ref(L.pick) : L.name; if (n) $('#plSub').textContent = V.READERS[n.k].n + (early() ? `, before verse ${n.asked}` : '');
   p.innerHTML = L.paused ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-  p.setAttribute('aria-label', L.paused ? 'Resume' : 'Pause');
+  p.setAttribute('aria-label', L.paused ? 'Resume' : 'Pause'); if (n) $('#plWho').setAttribute('aria-label', `${L.pick >= 0 && L.paused ? ref(L.pick) : chRef(n.ci)}, read by ${V.READERS[n.k].n}. Voice and sleep timer`);
 }
 function stopListen(silent) {
   const was = V.now?.ci; if (V.on) V.close(); L = null; App.speaking = false;
@@ -469,8 +469,8 @@ App.SIDES.listen = {
       ${!L && App.sel >= 0 ? `<button class="chip gold" data-v="here" style="margin:8px 6px 4px 0">Start at ${esc(ref(facing()))}</button>` : ''}${p && !L ? `<button class="chip${App.sel >= 0 ? '' : ' gold'}" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
       <div class="sec"><span><b>Who reads</b></span></div>
       ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on the verse you choose' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
-      <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="opt"><span>Speed</span><select id="vRate">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
+      <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap" aria-label="Sleep timer">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="opt"><span>Speed</span><select id="vRate" aria-label="Speed">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
       ${sw('cont', S.prefs.cont !== false, 'Keep going', 'On through every chapter until you stop it, all night if you like')}
       <div class="sec"><span><b>In a podcast app</b></span></div>
       <p class="credit" style="margin:2px 0 10px">Another way to listen with the screen off. This gives your podcast app the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
@@ -558,7 +558,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
       <button class="li" data-act="listen"><span>${V.READERS[V.reader()].n}<span class="sub">Choose a reader, or set a sleep timer</span></span><small>›</small></button>
       <div class="sec"><span><b>Reading</b></span></div>
       <div class="opt"><span>Text size</span><span style="display:flex;gap:4px;align-items:center"><button class="chip" data-fs="-1" aria-label="Smaller text">A−</button><span style="min-width:44px;text-align:center;font-size:14px">${Math.round((p.fs || 1) * 100)}%</span><button class="chip" data-fs="1" aria-label="Larger text">A+</button></span></div>
-      <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
+      <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality" aria-label="Quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
       <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
       <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">${kept.name}</button></div>
       <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : unkept ? UNKEPT : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
