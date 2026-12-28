@@ -1,16 +1,16 @@
 /* The reading page. Three looks (cream, white, dark) and two letterings (clear, classic), set on #reader. */
 :root{--ds:1;--pw:clamp(480px,40vw,660px);--stw:380px}
-#reader{--pg:#120d05;--tx:#eae2cb;--mu:#aea181;--ac:#f7a848;--ln:rgba(247,168,72,.2);--hl:rgba(245,158,38,.17);--sp:rgba(245,158,38,.26);--card:#1d1506;--press:rgba(247,168,72,.13);--on:#1a1000;--veil:rgba(0,0,0,.45);
-  --rd:"Source Serif 4",Georgia,"Times New Roman",serif;--rs:19px;--lh:1.62;--em:calc(var(--rs)*var(--fs)*var(--ds));
-  background:var(--pg);color:var(--tx);border:0;overflow:hidden;overflow:clip;display:flex;flex-direction:row;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:18px;backdrop-filter:none;-webkit-backdrop-filter:none;visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s .5s}
-#reader[data-look=cream]{color-scheme:light;--pg:#f6eddb;--tx:#2c2117;--mu:#6d5943;--ac:#8a4b08;--ln:rgba(124,79,22,.22);--hl:rgba(230,144,5,.24);--sp:rgba(230,144,5,.36);--card:#fdf7ea;--press:rgba(136,84,8,.1);--on:#fff8ec;--veil:rgba(54,41,6,.28)}
+#reader,#picker{--pg:#120d05;--tx:#eae2cb;--mu:#aea181;--ac:#f7a848;--ln:rgba(247,168,72,.2);--hl:rgba(245,158,38,.17);--sp:rgba(245,158,38,.26);--card:#1d1506;--press:rgba(247,168,72,.13);--on:#1a1000;--veil:rgba(0,0,0,.45);
+  --rd:"Source Serif 4",Georgia,"Times New Roman",serif;--rs:19px;--lh:1.62;--em:calc(var(--rs)*var(--fs)*var(--ds))}
+#reader{background:var(--pg);color:var(--tx);border:0;overflow:hidden;overflow:clip;display:flex;flex-direction:row;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:18px;backdrop-filter:none;-webkit-backdrop-filter:none;visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s .5s}
+#reader[data-look=cream],#picker[data-look=cream]{color-scheme:light;--pg:#f6eddb;--tx:#2c2117;--mu:#6d5943;--ac:#8a4b08;--ln:rgba(124,79,22,.22);--hl:rgba(230,144,5,.24);--sp:rgba(230,144,5,.36);--card:#fdf7ea;--press:rgba(136,84,8,.1);--on:#fff8ec;--veil:rgba(54,41,6,.28)}
 /* white: black type on white paper, with the one deep red that printed Bibles have long used for numbers and notes */
-#reader[data-look=white]{color-scheme:light;--pg:#fff;--tx:#111;--hd:#111;--mu:#655d56;--ac:#7a3d08;--ln:rgba(37,29,14,.17);--hl:rgba(212,147,70,.24);--sp:rgba(212,147,70,.36);--card:#fbfaf8;--press:rgba(98,59,2,.07);--on:#fff;--veil:rgba(29,25,15,.3)}
+#reader[data-look=white],#picker[data-look=white]{color-scheme:light;--pg:#fff;--tx:#111;--hd:#111;--mu:#655d56;--ac:#7a3d08;--ln:rgba(37,29,14,.17);--hl:rgba(212,147,70,.24);--sp:rgba(212,147,70,.36);--card:#fbfaf8;--press:rgba(98,59,2,.07);--on:#fff;--veil:rgba(29,25,15,.3)}
 #reader[data-face=classic]{--rd:"EB Garamond",Garamond,Georgia,serif;--rs:21.5px;--lh:1.5}
 body.reading #reader{visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s}
 body.reading{--rw:var(--pw)}
-#reader button{color:inherit}
-#reader :focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:4px}
+#reader button,#picker button{color:inherit}
+#reader :focus-visible,#picker :focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:4px}
 
 /* page and study side by side on a computer */
 #reader .pg{position:relative;flex:1;display:flex;flex-direction:column;min-width:0}
@@ -28,7 +28,10 @@ body.study #study{width:var(--stw);visibility:visible;border-left:1px solid var(
 #reader .k svg{width:20px;height:20px;flex:none}
 #reader .k .aa{font:500 20px/1 var(--rd)}
 #reader #rTitle{flex:1;min-width:0;font-weight:600!important;font-size:16px!important;color:var(--tx)!important}
-#rTitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rTitle .tw{display:grid;gap:3px;justify-items:center;min-width:0}
+#rTitle .tw>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rTitleT{line-height:19px}
+#rWhere{font:400 12px/14px var(--sans);color:var(--mu)}
 #rTitle svg{width:13px!important;height:13px!important;color:var(--mu)}
 /* on is always a solid button, off never is, in every look: Listen, Read, Study, Fill the screen, the second screen */
 #reader .k:is([aria-pressed=true],.hot),#reader :is(#rStudy,#vStudy)[aria-expanded=true]{background:var(--ac);color:var(--on)}
@@ -115,12 +118,12 @@ body.picked #reader .bar2{display:none}
 /* sheets: look and size, book and chapter, footnote */
 #veil{position:absolute;inset:0;z-index:5;background:var(--veil)}
 #veil.clear{background:none}
-#reader .sheet{position:absolute;z-index:6;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.4);font:400 15px/1.5 var(--sans)}
-#reader .sh{display:flex;align-items:center;gap:6px;padding:8px 8px 0 18px}
-#reader .sh h2{flex:1;margin:0;font:600 17px/1.3 var(--sans)}
-#reader .sh h2 small{font-weight:400;font-size:13px;color:var(--mu)}
-#reader .sh .x{width:44px;height:44px;border-radius:11px;font-size:24px;line-height:1;color:var(--mu);flex:none}
-@media (hover:hover) and (pointer:fine){#reader .sh .x:hover{background:var(--press)}}
+#reader .sheet,#picker{position:absolute;z-index:6;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.4);font:400 15px/1.5 var(--sans)}
+#reader .sh,#picker .sh{display:flex;align-items:center;gap:6px;padding:8px 8px 0 18px}
+#reader .sh h2,#picker .sh h2{flex:1;margin:0;font:600 17px/1.3 var(--sans)}
+#reader .sh h2 small,#picker .sh h2 small{font-weight:400;font-size:13px;color:var(--mu)}
+#reader .sh .x,#picker .sh .x{width:44px;height:44px;border-radius:11px;font-size:24px;line-height:1;color:var(--mu);flex:none}
+@media (hover:hover) and (pointer:fine){#reader .sh .x:hover,#picker .sh .x:hover{background:var(--press)}}
 #aa{right:10px;top:62px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 72px);overflow:auto;overscroll-behavior:contain;padding:14px 18px 18px}
 #aa .row1{display:flex;align-items:center;gap:6px}
 #aa .row1 input{flex:1;height:44px;accent-color:var(--ac)}
@@ -138,18 +141,45 @@ body.picked #reader .bar2{display:none}
 #aa [data-set="look:auto"]{width:100%;min-height:44px;margin:8px 0 2px}
 #aa [data-set="face:clear"]{font:400 18px/1.2 "Source Serif 4",Georgia,serif}
 #aa [data-set="face:classic"]{font:400 20px/1.2 "EB Garamond",Georgia,serif}
-#picker{left:10px;right:10px;top:58px;max-width:560px;margin:0 auto;max-height:calc(100% - 76px);display:flex;flex-direction:column;overflow:hidden}
-#picker .sh{padding-bottom:4px}
+/* the way to any verse: Old or New Testament, a book, a chapter, a verse. It opens over the sphere and over the page alike */
+#pveil{position:fixed;inset:0;z-index:10;background:rgba(10,7,3,.5);animation:pkIn .2s}
+#reader ~ #picker{position:fixed;z-index:11;left:12px;top:70px;width:min(640px,calc(100vw - 24px));max-height:calc(100% - 86px);display:flex;flex-direction:column;overflow:hidden;animation:pkDrop .2s cubic-bezier(.2,.8,.2,1)}
+#picker .sh{flex:none;padding:10px 10px 2px 20px}
 #picker .sh [data-back]{order:-1;margin-left:-12px}
-#picker .sc{overflow:auto;padding:0 16px 18px;overscroll-behavior:contain}
-#picker h3{margin:14px 2px 6px;font:600 13px/1.3 var(--sans);color:var(--mu)}
-#picker .bks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 8px}
-#picker .bks button{min-height:44px;padding:4px 10px;border-radius:10px;text-align:left;font-size:15.5px}
-#picker .chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;padding-top:8px}
-#picker .chs button{height:48px;border-radius:11px;border:1px solid var(--ln);font-size:16px;font-variant-numeric:tabular-nums}
-@media (hover:hover) and (pointer:fine){#picker .sc button:hover{background:var(--press)}}
+#picker .sh [data-back] svg{width:20px;height:20px;display:block;margin:auto}
+#picker .sh h2{font-size:19px;outline:none}
+#picker .sh h2 small{display:block;font-size:13.5px;line-height:1.35}
+#picker .tw2{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 16px 4px;padding:4px;border-radius:13px;background:var(--press)}
+#picker .tw2 button{min-height:44px;border-radius:10px;font-size:15.5px;font-weight:500;color:var(--mu)}
+#picker .tw2 [aria-pressed=true]{background:var(--ac);color:var(--on);font-weight:600}
+#picker .go{flex:none;min-height:50px;margin:8px 16px 4px;padding:8px 18px;border-radius:13px;background:var(--ac);color:var(--on)!important;font-size:16px;font-weight:600}
+#picker .sc{overflow:auto;padding:2px 16px 18px;overscroll-behavior:contain;touch-action:pan-y}
+#picker .fw{animation:pkFw .2s cubic-bezier(.2,.8,.2,1)}
+#picker .bw{animation:pkBw .2s cubic-bezier(.2,.8,.2,1)}
+#picker h3{margin:12px 10px 4px;font:600 13px/1.3 var(--sans);color:var(--mu)}
+#picker .bks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px}
+#picker .bks button{min-height:44px;padding:4px 10px;border-radius:10px;text-align:left;font-size:15.5px;line-height:1.15;-webkit-tap-highlight-color:transparent}
+#picker .chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;padding-top:6px}
+#picker .chs button{height:48px;border-radius:11px;border:1px solid var(--ln);font-size:16px;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+@media (hover:hover) and (pointer:fine){#picker .sc button:hover{background:var(--press)}#picker .go:hover{filter:brightness(1.08)}}
+#picker .sc button:active{background:var(--hl);opacity:1}
 #picker .sc .cur{background:var(--ac)!important;color:var(--on)!important;font-weight:600}
 #picker .chs .rd{border-color:var(--ac);color:var(--ac)}
+#picker .key{margin:14px 4px 0;font-size:13.5px;color:var(--mu)}
+@keyframes pkIn{from{opacity:0}}
+@keyframes pkDrop{from{opacity:0;transform:translateY(-10px)}}
+@keyframes pkUp{from{transform:translateY(100%)}}
+@keyframes pkFw{from{opacity:0;transform:translateX(22px)}}
+@keyframes pkBw{from{opacity:0;transform:translateX(-22px)}}
+@media (max-width:700px){
+  /* on a phone it rises from the bottom, where a thumb is */
+  #reader ~ #picker{left:0!important;right:0;top:auto!important;bottom:0;width:auto;min-height:min(58%,560px);max-height:calc(100% - 62px - var(--sat))!important;border-width:1px 0 0;border-radius:22px 22px 0 0;animation:pkUp .28s cubic-bezier(.2,.8,.2,1)}
+  #picker .sc{padding:0 12px calc(16px + var(--sab))}
+  #picker .bks{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px}
+  #picker .bks button{padding:4px 8px}
+  #picker h3{margin:8px 8px 0}
+  #picker .chs{grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}
+}
 #pop{width:360px;max-width:calc(100% - 20px);max-height:60%;overflow:auto}
 #pop p{margin:0;padding:2px 18px 18px;font:400 calc(16.5px*min(var(--fs),1.5))/1.55 var(--rd)}
 
@@ -180,9 +210,8 @@ body.picked #reader .bar2{display:none}
 /* the page covers the sphere: phones, tablets, full screen, and wherever 3D is off */
 body.covered #reader{inset:0;width:auto;height:auto;border-radius:0;box-shadow:none;--rsb:env(safe-area-inset-bottom,0px);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 body.covered #reader .bar1{padding-top:calc(6px + var(--sat))}
-body.covered #aa,body.covered #picker{top:calc(58px + var(--sat))}
+body.covered #aa{top:calc(58px + var(--sat))}
 body.covered #aa{right:calc(10px + var(--sar));max-height:calc(100% - 68px - var(--sat) - var(--sab))}
-body.covered #picker{max-height:calc(100% - 68px - var(--sat) - var(--sab))}
 body.covered #top{opacity:0}
 body.covered #top>*{pointer-events:none}
 body.covered #dock,body.covered #labels,body.covered #caption,body.covered #hint{opacity:0;pointer-events:none}
@@ -341,7 +370,10 @@ body.worded #reader :is(.bar2,.vbar){display:none}
   #rChap .q1,#rChap .q2{padding-left:min(2.5em,56px)}
   #rChap .q1{text-indent:max(-2.5em,-56px)}
   #rChap .q2{text-indent:max(-1.3em,-30px)}
-  #reader .t{display:none}
+  /* the way back keeps its name, under its picture */
+  #reader #rTitle{padding:0 6px;gap:5px}
+  @media (max-width:400px){#reader .bar1{padding-left:4px;padding-right:4px;gap:0}#reader .bar1 .k{padding:0 6px}#reader #rTitle{padding:0 2px;font-size:15px!important}#rWhere{font-size:11.5px}}
+  #reader #rClose{flex-direction:column;gap:2px;padding:0 5px;font-size:11px;line-height:12px}
   #study,body.study #study{position:absolute;left:0;right:0;bottom:0;width:auto;height:min(72%,640px);z-index:4;border:0;border-top:1px solid var(--ln);border-radius:20px 20px 0 0;box-shadow:0 -14px 50px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;--stw:0px}
   body.study #study{transform:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
   #pop{left:10px!important;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;top:auto!important;width:auto;max-width:none}

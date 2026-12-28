@@ -149,7 +149,13 @@ body.side.reading .brand{display:none}
     <button id="sclear" aria-label="Clear search">×</button>
     <div id="results" class="glass" role="listbox" aria-label="Search results"></div>
   </div>
-  <button id="bHome" hidden title="Back to the whole sphere" aria-label="Back to the whole sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500c-4 5-4 12 0 17M12 3.500c4 5 4 12 0 17"/></svg><span class="wide">Back to the whole sphere</span><span class="slim">Whole sphere</span></button>
+  <div id="ways">
+    <button id="bHome" hidden title="Back to the whole sphere" aria-label="Back to the whole sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500c-4 5-4 12 0 17M12 3.500c4 5 4 12 0 17"/></svg><span class="wide">Back to the whole sphere</span><span class="slim">Whole sphere</span></button>
+    <div id="toRead" role="group" aria-label="Into the reading">
+      <button id="wRead" title="Back to where you were reading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.5-.3 6.5.2 8.5 1.8 2-1.6 5-2.1 8.5-1.8V4.8C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg><span><i>Read</i> <b id="wReadT"></b></span></button>
+      <button id="wFind" aria-haspopup="dialog" aria-expanded="false" aria-label="Go to a book, chapter and verse" title="Choose a book, a chapter and a verse">Go to<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+  </div>
   <button id="bBack" class="glass" hidden title="Ride back the way you came (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to <span></span></button>
   <div id="focus" role="status"><span id="focusT"></span><button id="focusX" aria-label="Clear highlight">×</button></div>
   <div id="cosmos" class="glass" role="group" aria-label="Spread the Bible into a solar system">
@@ -287,7 +293,7 @@ div.card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;backgro
       <button class="k" id="rClose" aria-label="Back to the sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M4 10c5 2.6 11 2.6 16 0M12 3.5c-4 5-4 12 0 17"/></svg><span class="t">Sphere</span></button>
       <button class="k" id="rMenu" aria-label="More" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <button class="k" id="pBack" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>
-      <button class="k" id="rTitle" aria-expanded="false"><span id="rTitleT">Choose a chapter</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="k" id="rTitle" aria-expanded="false"><span class="tw"><span id="rTitleT">Choose a chapter</span><small id="rWhere"></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <button class="k" id="rSearch" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="k" id="rAa" aria-label="Text size and look" aria-expanded="false"><span class="aa">Aa</span></button>
       <button class="k" id="rFocus" aria-pressed="false" aria-label="Fill the screen" title="Fill the screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -323,9 +329,10 @@ div.card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;backgro
     <h3 id="aaF">Lettering</h3>
     <div class="ch2" role="group" aria-labelledby="aaF"><button data-set="face:clear" aria-pressed="true">Clear</button><button data-set="face:classic" aria-pressed="false">Classic</button></div>
   </div>
-  <div id="picker" class="sheet" role="dialog" aria-label="Choose a chapter" hidden></div>
   <div id="pop" class="sheet" role="dialog" aria-label="Footnote" hidden></div>
 </aside>
+<div id="pveil" hidden></div>
+<div id="picker" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pkT" data-look="cream" hidden></div>
 
 <style>
 #side{top:calc(16px + var(--sat));left:calc(16px + var(--sal));bottom:calc(16px + var(--sab));width:var(--sw);transform:translateX(calc(-100% - 40px - var(--sal)));opacity:0}
@@ -479,13 +486,13 @@ button:active:not(:disabled){opacity:.6}
 <style>
 @media (max-width:700px){
   :root{--rw:100vw;--sw:100vw}
-  /* two thin rows: the name and the spread, then the search */
+  /* thin rows: the ways between the sphere and the reading, the search, and then the name and the spread. The first two stay put whatever opens below */
   #top,body.side #top,body.reading #top{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:calc(8px + var(--sat));gap:8px 12px}
-  .brand h1{font-size:15.5px}
+  .brand{order:2}.brand h1{font-size:15.5px}
   /* the slider keeps its place and its size whatever stands beside it, so it never moves from under a finger */
   @media (max-width:349px){#cosmos .ticks{font-size:10px}}
-  #cosmos{order:2;flex:0 0 auto;width:min(262px,calc(100vw - 188px));min-width:0;padding:0 12px}#gather{display:none}
-  .sbox{order:3;flex:1 0 100%}
+  #cosmos{order:3;flex:0 0 auto;width:min(262px,calc(100vw - 188px));min-width:0;padding:0 12px}#gather{display:none}
+  .sbox{order:1;flex:1 0 100%}
   body.reading #top .brand,body.side #top .brand,body.reading #cosmos,body.side #cosmos{display:none}
   #toast{top:calc(116px + var(--sat))}
   #dock{left:8px;right:8px;bottom:calc(8px + var(--sab));padding:8px 10px 6px;gap:6px}

@@ -1551,7 +1551,7 @@ function placeWords(now, near, free, proj, op, pc) {
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList; LG.uNum.value = 0;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, $('#toRead'), facing.classList.contains('on') ? facing : null]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };
@@ -1758,7 +1758,7 @@ function frame(now) {
   inMesh.visible = outMesh.visible = LINK.uOp.value > 0.01; hidMesh.visible = inMesh.visible && !flat;
   const mob = W <= 700, riding = mob && document.body.classList.contains('riding'), reading = document.body.classList.contains('reading') && !page.covers(), side = document.body.classList.contains('side') && !riding;
   const carded = cardAt >= 0 && !riding, tx = mob ? 0 : (reading ? ($('#reader').offsetWidth + 16) / 2 : carded ? (cardEl.offsetWidth + 16) / 2 : 0) - (side ? ($('#side').offsetWidth + 16) / 2 : 0);
-  const ty = mob ? ((reading ? $('#reader').offsetHeight : side ? $('#side').offsetHeight : carded ? cardEl.offsetHeight - 96 : 0) / 2 + (reading || side || carded ? 0 : 22)) : ($('#dock').offsetHeight + 16) * 0.32;
+  const ty = mob ? ((reading ? $('#reader').offsetHeight : side ? $('#side').offsetHeight : carded ? cardEl.offsetHeight - 96 : 0) / 2 + (reading || side || carded ? 0 : -2)) : ($('#dock').offsetHeight + 16) * 0.32;
   VO.x += (tx - VO.x) * Math.min(1, dt * 5); VO.y += (ty - VO.y) * Math.min(1, dt * 5);
   if (Math.abs(VO.x) > 0.5 || Math.abs(VO.y) > 0.5) camera.setViewOffset(W, H, VO.x, VO.y, W, H); else camera.clearViewOffset();
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
