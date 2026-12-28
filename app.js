@@ -168,7 +168,7 @@ const SECR = gN.map(n => 0.12 + 0.36 * Math.sqrt(n / maxG));
 const gapOf = (r, n) => Math.min(0.0201, r * Math.sqrt(4 * Math.PI / n)), SECG = SECR.map((r, g) => gapOf(r, gN[g])), BKG = BOOKS.map((_, b) => gapOf(0.05 + 0.2 * Math.sqrt(bookN[b] / 2461), bookN[b]));
 const BKC = [], BKR = BOOKS.map((_, b) => 0.05 + 0.2 * Math.sqrt(bookN[b] / 2461));
 GROUPS.forEach((gr, g) => { const n = gr.b - gr.a + 1, d = Math.min(0.5, 2 * Math.PI * 0.85 / n); for (let k = 0; k < n; k++) { const a = GANG[g] + (k - (n - 1) / 2) * d; BKC[gr.a + k] = [RING[g] * Math.cos(a), 0.05 * Math.sin(k * 1.9 + g), -RING[g] * Math.sin(a)]; } });
-const SECP = new Float32Array(N * 3), BKP = new Float32Array(N * 3), CEN = new Float32Array(N * 3), RAD = new Float32Array(N).fill(1), GAP = new Float32Array(N).fill(0.0201);   // GAP: the room between one verse and the next
+const SECP = new Float32Array(N * 3), BKP = new Float32Array(N * 3), CEN = new Float32Array(N * 3), RAD = new Float32Array(N).fill(1), GAP = new Float32Array(N).fill(0.0201), GAP0 = new Float32Array(GAP);   // GAP: the room between one verse and the next; GAP0: the same on the whole sphere (themes.js packs its islands closer)
 {
   const put = (out, i, k, n, c, r) => { const z = 1 - (2 * k + 1) / n, th = Math.acos(z), ph = Math.sqrt(n * Math.PI) * th, sn = Math.sin(th); out[i * 3] = c[0] + r * sn * Math.cos(ph); out[i * 3 + 1] = c[1] + r * z; out[i * 3 + 2] = c[2] - r * sn * Math.sin(ph); };
   GROUPS.forEach((gr, g) => { for (let k = 0; k < gN[g]; k++) put(SECP, gFirst[g] + k, k, gN[g], SECC[g], SECR[g]); });
@@ -184,7 +184,7 @@ function applySpread(v) {
     if (v <= 1) {
       const k = sm(v * 1.3 - st), c = SECC[g];
       for (let q = 0; q < 3; q++) { P[o + q] = base[o + q] + (SECP[o + q] - base[o + q]) * k; CEN[o + q] = c[q] * k; }
-      RAD[i] = 1 + (SECR[g] - 1) * k; GAP[i] = 0.0201 + (SECG[g] - 0.0201) * k;
+      RAD[i] = 1 + (SECR[g] - 1) * k; GAP[i] = GAP0[i] + (SECG[g] - GAP0[i]) * k;
     } else {
       const k = sm((v - 1) * 1.3 - st), c0 = SECC[g], c1 = BKC[b];
       for (let q = 0; q < 3; q++) { P[o + q] = SECP[o + q] + (BKP[o + q] - SECP[o + q]) * k; CEN[o + q] = c0[q] + (c1[q] - c0[q]) * k; }
@@ -813,6 +813,7 @@ async function setLayout(name) {
   const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: most scholars today, except where the text gives its own count. Order: International Standard Bible Encyclopedia, 1915.', theme: 'Verses gathered by topic. Topics: The New Topical Text Book, 1897. Headings: William Evans. The sorting is our own.' };
   if (tags[name]) toast(tags[name], 7000);
   App.emit('layoutStart', name);
+  if (name === 'theme' && sel < 0) flyTo(HOME.lon, HOME.lat, homeDist(), 2400, O3, 1);   // the great doctrines face you first
 }
 function endMorph() {
   layout = morph.name; App.layout = layout; morph = null;
@@ -846,7 +847,7 @@ function setSpread(to, fromSlider) {
 }
 function settleSpread() {
   SP.moving = false; flat = SP.v > 0.001;
-  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.fill(0.0201); posAttr.needsUpdate = cenAttr.needsUpdate = true; sendRoom(); calcLL(); }
+  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.set(GAP0); posAttr.needsUpdate = cenAttr.needsUpdate = true; sendRoom(); calcLL(); }
   buildThread(); buildSel(); buildLens(); bandCache = null;
   if (SP.pending) { const n = SP.pending; SP.pending = null; setLayout(n); }
   App.emit('spread', SP.v);
@@ -1430,7 +1431,7 @@ const xPool = Array.from({ length: 14 }, () => { const d = document.createElemen
 labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
 const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(14, 't');
 const bookOrder = BOOKS.map((_, b) => b).sort((a, b) => bookN[b] - bookN[a]);
-const V3 = new THREE.Vector3();
+const V3 = new THREE.Vector3(), V4 = new THREE.Vector3();
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function setLabel(el, txt, x, y, op, color, html) {
   if (el._t !== txt) { if (html) el.innerHTML = html; else el.textContent = txt; el._t = txt; }
@@ -1459,12 +1460,14 @@ function verseOn(d) {
 }
 const bookAt = lat => vb[verseOn(PA.set(Math.cos(lat), Math.sin(lat), 0))], PA = new THREE.Vector3();
 function faceFrame() {
-  const on = layout === 'canon' && !flat && !SP.moving && !morph && !ride && !journey && !path && sel < 0 && !bodyCL.contains('reading') && !bodyCL.contains('side') && !capEl.classList.contains('on') && VU.uReveal.value > 0.6 && cam.dist > 2;
+  const isle = layout === 'theme' && cam.dist < 1.8 ? TH.island(CD.x, CD.y, CD.z) : -1;       // among the themes: the island you are in, once you are too close to see its name
+  const on = (layout === 'canon' ? cam.dist > 2 : isle >= 0) && !flat && !SP.moving && !morph && !ride && !journey && !path && sel < 0 && !bodyCL.contains('reading') && !bodyCL.contains('side') && !capEl.classList.contains('on') && VU.uReveal.value > 0.6;
   if (on !== facing.classList.contains('on')) { facing.classList.toggle('on', on); facing.inert = !on; }
+  if (isle >= 0 && !flat && faceB !== -2 - isle) { faceB = -2 - isle; [fName.textContent, fMore.textContent, facing.title, fName.style.color] = TH.islandName(isle); facing.classList.add('isle'); }
   if (layout !== 'canon' || flat) return; const b = bookAt(cam.lat);
-  if (b !== faceB || !fName.textContent) { faceB = b; fName.textContent = BOOKS[b]; const n = bookCh[b].length; fMore.textContent = `${GROUPS[groupOf[b]].n} · ${n} ${n === 1 ? 'chapter' : 'chapters'}`; }
+  if (b !== faceB || !fName.textContent) { faceB = b; facing.title = 'See this book’s chapters'; facing.classList.remove('isle'); fName.style.color = ''; fName.textContent = BOOKS[b]; const n = bookCh[b].length; fMore.textContent = `${GROUPS[groupOf[b]].n} · ${n} ${n === 1 ? 'chapter' : 'chapters'}`; }
 }
-facing.onclick = () => { bookView = faceB; openSide('books', {}); };
+facing.onclick = () => { if (faceB < -1) { App.emit('openIsland', -2 - faceB); return; } bookView = faceB; openSide('books', {}); };
 // the book under your finger, while you turn the globe
 const ftag = $('#ftag');
 function fingerTag(e) {
@@ -1622,7 +1625,7 @@ function updateLabels(now) {
   hideRest(bPool, nb); hideRest(lkPool, nl);
   // themes: the names of the headings, then of the topics (themes.js)
   let nth = 0;
-  if (layout === 'theme' && THEMES && !flat && !SP.moving) nth = App.themeLabels({ pool: thPool, set: setLabel, free, proj, cp, cd, W, H, fov: THREE.MathUtils.degToRad(camera.fov), op: sstep(1.3, 1.75, cd) });
+  if (layout === 'theme' && THEMES && !flat && !SP.moving) nth = App.themeLabels({ pool: thPool, set: setLabel, free, proj, cp, cd, W, H, fov: THREE.MathUtils.degToRad(camera.fov), op: sstep(1.6, 1.95, cd), up: V4.set(0, 1, 0).applyQuaternion(camera.quaternion) });
   hideRest(thPool, nth);
   // chapters
   const inBead = layout !== 'theme' && !SP.moving; let nc = 0; const cOp = sstep(2.05, 1.7, cd);
@@ -1724,8 +1727,8 @@ function frame(now) {
     look.room.visible = look.skin.visible = gw > 0.01;
     look.dust.visible = gw > 0.01 && !RM; LG.uLive.value = drift; LG.uRip.value.w += dt;
     { const t = LG.uTouch.value, on = touchAt ? 1 : 0; if (on) { V3.set(t.x, t.y, t.z).lerp(touchAt, Math.min(1, dt * 14)).normalize(); t.set(V3.x, V3.y, V3.z, t.w); } t.w += (on - t.w) * Math.min(1, dt * 7); if (t.w < 0.002) t.w = 0; }
-    LG.uBack.value = 0.12 + 0.88 * sstep(1.3, 2.3, cam.dist / Math.max(cam.rad, 0.01)); if (SP.v > 0 && cam.rad < 0.01) LG.uBack.value = 1; look.back.visible = LG.uBack.value > 0.02;
-    LG.uSel.value += ((sel >= 0 && !morph && !journey ? 1 : 0) - LG.uSel.value) * Math.min(1, dt * 5); LG.uOn.value = sel >= 0 ? vb[sel] : faceB; }
+    LG.uBack.value = (0.12 + 0.88 * sstep(1.3, 2.3, cam.dist / Math.max(cam.rad, 0.01))) * (1 - 0.9 * LG.uIsle.value); if (SP.v > 0 && cam.rad < 0.01) LG.uBack.value = 1; look.back.visible = LG.uBack.value > 0.02;
+    LG.uSel.value += ((sel >= 0 && !morph && !journey ? 1 : 0) - LG.uSel.value) * Math.min(1, dt * 5); LG.uOn.value = sel >= 0 ? vb[sel] : layout === 'theme' ? -1 : faceB; }
   { faceFrame(); const on = away(); if (homeBtn.hidden === on) homeBtn.hidden = !on;
     VU.uFlat.value = Math.min(1, SP.v); }
   if (tween) {
@@ -1807,7 +1810,8 @@ App.ready = true;
 // an unmarked one was followed, typed or pasted: the sphere comes first, turned to that verse with its small card at the side,
 // and Read opens the page. A site started from the Home Screen always opens fresh.
 if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
-try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, changed: () => { vGeo.attributes.aColor.needsUpdate = true; } } }); } catch (e) { console.error('themes failed', e); }
+try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, gap: GAP0, spread: () => SP.to > 0, still: RM, THREE, scene, look: LG,
+  changed: () => { vGeo.attributes.aColor.needsUpdate = true; if (!flat && !SP.moving) { GAP.set(GAP0); sendRoom(); } } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
 try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some parts couldn’t load. Check your connection, then reload the page.', 9000); }
 try { initBeside(App); } catch (e) { console.error('two screens failed', e); }

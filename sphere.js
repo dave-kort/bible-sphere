@@ -57,13 +57,13 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   const lin = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
   // uGlass: 1 on the sphere, 0 among the planets; uBack: how much of the far side shows; uSel: 1 while a verse is chosen; uOn: the book in front, or the chosen verse's
   // uRip: where a verse was touched, and how long ago; uTouch: where the pointer rests on the glass, and how strongly; uLive: 1 while the globe turns by itself
-  const G = { uGlass: { value: 1 }, uBack: { value: 1 }, uSel: { value: 0 }, uOn: { value: -1 }, uRip: { value: new THREE.Vector4(0, 1, 0, 99) }, uTouch: { value: new THREE.Vector4(0, 1, 0, 0) }, uLive: { value: 0 },
+  const G = { uGlass: { value: 1 }, uBack: { value: 1 }, uSel: { value: 0 }, uOn: { value: -1 }, uRip: { value: new THREE.Vector4(0, 1, 0, 99) }, uTouch: { value: new THREE.Vector4(0, 1, 0, 0) }, uLive: { value: 0 }, uIsle: { value: 0 },   // uIsle: 1 among the theme islands, which keep their own colors and full size
     // uNums: every verse number, painted once; uNum: how strongly they show; uBox: places on the page where a number would sit under words
     uNums: { value: numbers(THREE) }, uNum: { value: 0 }, uDPR: { value: 1 }, uPage: { value: new THREE.Vector2(1, 1) }, uBox: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uBoxN: { value: 0 }, uTime: VU.uTime, uSky: { value: sky } };
 
   // ---------- the verses ----------
   // A device may allow no more than 16 inputs for each verse, and three adds three of its own (position, normal, uv), so several travel together here: 13 in all.
-  const VS = `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass,uNum,uDPR,uBoxN;uniform vec2 uPage;uniform vec3 uCam;uniform vec4 uRip,uTouch,uBox[32];uniform float uMask[10];
+  const VS = `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass,uIsle,uNum,uDPR,uBoxN;uniform vec2 uPage;uniform vec3 uCam;uniform vec4 uRip,uTouch,uBox[32];uniform float uMask[10];
     attribute vec3 aColor,aTo,aCen;attribute vec4 aFix;attribute vec2 aRoom;attribute float aSize,aHi,aRead,aSaved,aNum;varying vec3 vColor,vNum;
     #define aPhase aFix.x
     #define aGroup aFix.y
@@ -112,7 +112,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       w*=(1.0+0.42*min(hi,1.4))*(1.0+aSaved*0.5);float calm=w;w*=1.0+0.35*min(life,2.0)+0.1*fl;
       if(aHi>2.0)w*=1.45+0.2*sin(uTime*3.0);
       float dist=max(-mv.z,0.001);
-      if(uFar<0.5)w*=mix(1.0,0.72,smoothstep(0.15,0.9,face)*smoothstep(1.2,2.2,dist/rr));                       // from afar the front opens up, so you look in through it
+      if(uFar<0.5)w*=mix(1.0,mix(0.72,1.12,uIsle),smoothstep(0.15,0.9,face)*smoothstep(1.2,2.2,dist/rr));                       // from afar the front opens up, so you look in through it
       if(uFar>0.5){
         float back=1.0-smoothstep(-0.95,0.0,face);                      // the wall opposite you is deepest
         vColor=mix(${lin('#86532a')},col*vec3(0.46,0.27,0.16),0.45)*(0.70+0.75*max(-e.x*0.5+e.y*0.6,0.0))*mix(dim,0.55,uSel)*(1.0+life*1.6);
@@ -120,8 +120,8 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
         vA=rv*mix(0.05,1.0,mk)*uBack*mix(0.55,1.0,back)*(hi>1.0?1.35:1.0);w*=1.5;vG=0.0;
       }else{
         float rim=smoothstep(0.0,0.42,face);
-        vColor=col*mix(vec3(0.40,0.27,0.17),vec3(1.12),key)*mix(vec3(0.46,0.30,0.18),vec3(1.0),rim)*dim;
-        vColor*=1.72+on*mix(0.22,0.12,uSel)+life*0.9;vColor+=vec3(1.0,0.86,0.6)*fl*(0.20+0.35*uLive)*dim*rim;
+        vColor=col*mix(mix(vec3(0.40,0.27,0.17),vec3(0.62,0.58,0.54),uIsle),vec3(1.12),key)*mix(mix(vec3(0.46,0.30,0.18),vec3(0.62,0.56,0.50),uIsle),vec3(1.0),rim)*dim;
+        vColor*=mix(1.72,1.55,uIsle)+on*mix(0.22,0.12,uSel)+life*0.9;vColor+=vec3(1.0,0.86,0.6)*fl*(0.20+0.35*uLive)*dim*rim;
         vA=rv*mix(0.06,1.0,mk);
         vG=(0.05+0.10*key+0.16*smoothstep(0.012,0.05,w/dist)+fl*0.16+min(life,2.0)*0.26+smoothstep(0.9,1.3,hi)*0.45+smoothstep(1.8,2.3,aHi)*0.5)*mix(0.5,1.0,dim);
       }
