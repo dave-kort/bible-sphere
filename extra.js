@@ -5,6 +5,7 @@ import { readyPlans } from './readyplans.js';
 import { initBackup } from './backup.js';
 import { initKeep } from './keep.js';
 import { initVoices } from './voices.js';
+import { initFeel, says } from './feel.js';
 const $ = s => document.querySelector(s);
 
 export async function init(App) {
@@ -540,6 +541,7 @@ App.on('gesture', () => { if ((S.prefs.sound || S.prefs.chimes) && (!ac || ac.st
 function setPref(k, v) {
   S.prefs[k] = v; save(); applyPrefs();
   if (k === 'sound' || k === 'chimes') soundOn();
+  if (k === 'haptics' && v) feel.play('verse');               // turned on: feel what it's like
 }
 function applyPrefs() {
   const p = S.prefs;
@@ -549,6 +551,7 @@ function applyPrefs() {
   if (p.quality && p.quality !== App.quality) App.setQuality(p.quality);
 }
 App.setPref = setPref; applyPrefs();
+const feel = App.feel = initFeel(App, () => S.prefs.haptics !== false);
 const sw = (k, on, label, sub) => `<div class="opt"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" data-pref="${k}" aria-label="${label}"></button></div>`;
 // ---------- about: what this is, where everything in it comes from, and thanks ----------
 const CONTACT = '';                                           // an address people can write to. While it is empty, the page doesn't mention one
@@ -578,7 +581,7 @@ App.SIDES.settings = {
     return { grp: 'Settings', title: 'View & sound', html: `
       <div class="sec"><span><b>The sphere</b></span></div>
       ${sw('arcs', p.arcs !== false, 'Lines to a verse’s cross-references')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
-${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Haptics', 'A soft tap when you land on a verse or pass into a new book')}
+${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Vibration', says())}
       ${App.beside ? `<button class="li" data-act="beside" aria-pressed="${App.beside.open}"><span>${App.beside.open ? 'Close the sphere’s own window' : 'Sphere on a second screen'}<span class="sub">In its own window, turning to the verse you’re reading</span></span><small>${App.beside.open ? '✓' : '›'}</small></button>` : ''}
       <div class="sec"><span><b>Sound</b></span></div>
       ${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
@@ -605,12 +608,6 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
   },
   change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
 };
-// a soft tap when you land: vibration where the phone allows it, and the switch trick Safari on iPhone answers with a tick
-const hapEl = (() => { const l = document.createElement('label'); l.className = 'sr'; l.setAttribute('aria-hidden', 'true'); const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); l.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(l); return l; })();
-function buzz() { if (S.prefs.haptics === false) return; try { if (navigator.vibrate) navigator.vibrate(14); else hapEl.click(); } catch (e) {} }
-App.on('land', () => buzz());
-App.on('crossBook', () => { if (S.prefs.haptics === false) return; try { if (navigator.vibrate) navigator.vibrate(6); else hapEl.click(); } catch (e) {} });
-App.on('userSelect', () => buzz());
 const backup = App.backup = initBackup(App, { S, readSet, save, today, uid, plans, redo: () => { conView = null; conConfirm = false; plans.reset(); applyPrefs(); refreshRead(); App.page.redraw(); } });
 const kept = App.keep = initKeep(App, { S, save }); if (!App.solo) setTimeout(kept.start, 4000);
 // verse of the day: the same verse all day, a new one tomorrow

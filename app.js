@@ -794,7 +794,7 @@ cardEl.addEventListener('click', e => {
   else if (d === 'close') { clearSel(); App.emit('userSelect'); }
   else if (d === 'listen') App.extra?.startListen(cardAt);
   else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); else setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); }
-  else if (r) { App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
+  else if (r) { App.emit('tapVerse', { i: +r.dataset.i, link: true }); App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
 });
 Object.assign(App, { hideCard, showCard, links: { in: inMesh, out: outMesh }, verseOn, look: LG, posOf: i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], pointOf: i => { V3.fromArray(P, i * 3).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H]; } });
 
@@ -840,6 +840,7 @@ function setSpread(to, fromSlider) {
   if (morph) { showSpread(); return; }
   to = Math.max(0, Math.min(2, to));
   const was = SP.to; SP.to = to; SP.moving = true; stopJourney();
+  if (Math.round(to) !== Math.round(was)) App.emit('spreadStop', Math.round(to));
   if (ride) ride.t0 = -1e9;
   showSpread();
   if (to === 0 && was > 0) flyTo(cam.lon, Math.min(Math.max(cam.lat, 0.3), 0.7), homeDist(), 2200, O3, 1);
@@ -1346,9 +1347,10 @@ const endPtr = e => {
       const i = pickAt(e.clientX, e.clientY, e.pointerType === 'mouse' ? pickR() : Math.max(pickR(), 18));
       if (i < 0) { const g = hitGlobe(e.clientX, e.clientY); if (g) ripple(g); }
       if (i >= 0) {
-        stopJourney(); xAll = false; App.emit('userSelect');
+        stopJourney(); xAll = false; const link = sel >= 0 && HI[i] >= 1.2 && chOf[i] !== chOf[sel];
+        App.emit('tapVerse', { i, link }); App.emit('userSelect');
         if (i === sel && cardAt === i) select(i, { pick: true, dist: 1.75 });                    // a second tap opens its page
-        else if (sel >= 0 && HI[i] >= 1.2 && chOf[i] !== chOf[sel]) rideTo(i, { card: true, dist: Math.min(cam.dist, 1.75) });
+        else if (link) rideTo(i, { card: true, dist: Math.min(cam.dist, 1.75) });
         else select(i, { card: true, near: cam.tDist < 2.1, dist: Math.min(cam.dist, 1.75) });   // close in, stay close in
       }
     }
@@ -1428,7 +1430,7 @@ addEventListener('keydown', e => {
 const labelsEl = $('#labels'), reticle = $('#reticle');
 const pool = (n, cls) => Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'lb ' + cls; labelsEl.appendChild(d); d._t = ''; return d; });
 const xPool = Array.from({ length: 14 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
-labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
+labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('tapVerse', { i: b._i, link: true }); App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
 const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(14, 't');
 const bookOrder = BOOKS.map((_, b) => b).sort((a, b) => bookN[b] - bookN[a]);
 const V3 = new THREE.Vector3(), V4 = new THREE.Vector3();

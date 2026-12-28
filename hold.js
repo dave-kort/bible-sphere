@@ -32,7 +32,7 @@ export function init(App, { cv, pick, busy, noTap }) {
     const w = el.offsetWidth, h = el.offsetHeight, gap = at.type === 'mouse' ? 18 : 44, top = at.y - gap - h;
     const x = Math.max(12, Math.min(innerWidth - w - 12, at.x - w / 2)), y = top >= 12 ? top : Math.max(12, Math.min(innerHeight - h - 12, at.y + gap));
     el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-    held = true; noTap(); el.classList.add('on'); document.body.classList.add('peeking');
+    held = true; App.emit('held', i); noTap(); el.classList.add('on'); document.body.classList.add('peeking');
   }
   function hide() { clearTimeout(timer); timer = 0; at = null; if (!held) return; held = false; el.classList.remove('on'); document.body.classList.remove('peeking'); }
 
