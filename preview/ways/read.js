@@ -318,7 +318,7 @@ export function makePage(App, api) {
     else { const C = CH[pc]; pick.innerHTML = top(chName(pc), 'Choose a verse', bookCh[pb].length > 1 ? `Chapters of ${esc(BOOKS[pb])}` : 'All books') + `<button class="go" data-top${pc === ci ? '' : ' data-first'}>Read ${esc(chName(pc))} from the start</button>${inn}<div class="chs">${Array.from({ length: C.n }, (_, k) => `<button data-v="${C.s + k}"${C.s + k === at ? on : ''} aria-label="Verse ${k + 1}">${k + 1}</button>`).join('')}</div></div></div>`; }
     aim(!way);
   }
-  // where you are now is in the middle of the list; the keyboard and VoiceOver start there, or at the list's name
+  // your spot sits mid-list; keyboard and VoiceOver start on it, or else on the title
   function aim(first) {
     const f = [...pick.querySelectorAll('[data-first]')].find(e => !e.closest('[hidden]')), sc = pick.querySelector('.sc');
     if (f && sc.contains(f)) sc.scrollTop += f.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2;
