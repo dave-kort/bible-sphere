@@ -1,9 +1,9 @@
 {
-"v": "4738d44b8beba5f9",
+"v": "f9d8649a85361d17",
 "size": {
 "files": [
-12632175,
-4384217
+12767468,
+4431833
 ],
 "orig": [
 58410390,
@@ -19,16 +19,16 @@
 ]
 },
 "files": {
-"./": "0ca40e38624628fabcd59dec6629c5dd",
+"./": "f8950007484d29b47046ee70d08dc76d",
 "404.html": "e8ec80a9723f8f6f74188f59bb178366",
-"app.js": "450e2f74ea4ab0b998185b813069d0b3",
+"app.js": "91f559067a277a7763c1280996b9a6c5",
 "backup.js": "9884cb756ba2477b90a43cf5eee0ce9d",
 "beside.js": "0e9254ed3158a39f994c2c743fa2b74d",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "f13562c8e2cd8551a1fa5ed374007c04",
 "download.js": "37f10bd475b4c3d7218d91cb488f8ebf",
 "events.json": "fd13397d490607e43707bac730fc104b",
-"extra.js": "a49f982abf5aa10b6e635d8ab894c519",
+"extra.js": "0813ae8a00c099732ddd964ec6ab765b",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
 "fonts/cormorant-500.woff2": "8197bf53615ddc8c423f444c7f0eec63",
 "fonts/cormorant-600.woff2": "ae062b6d5ae308e7edf61b28b07b9984",
@@ -44,6 +44,8 @@
 "fonts/source-serif-4-latin-ext.woff2": "d10ccbbd0dc4ebae2938958dc1f622a5",
 "fonts/source-serif-4-latin-italic.woff2": "b4f56ddc9873487f1c9a3ad5bbce3198",
 "fonts/source-serif-4-latin.woff2": "382475f38242c52d42a3e5ff8dc69b5d",
+"heads.js": "555e9cc7e7fbf4889789f6652f64ee22",
+"heads.json": "953a2cc6f260a660c44f4816e758c8eb",
 "hold.js": "76bfd9b32254e01e6c3da1a5213f49f6",
 "icons/icon-180.png": "8b9e4117bb967935b421effb58c4fab0",
 "icons/icon-192.png": "1cc0d94594ba27913739ccfdae5b8881",
@@ -146,7 +148,7 @@
 "three/jsm/shaders/OutputShader.js": "4944cecd49c0d4d1520a4d927bde8a59",
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
-"voices.js": "b7b5faee43233f9ea22a87c561fba611",
+"voices.js": "07968d64da403030f83da2aa7ac6fd97",
 "words.js": "c2733de160e04c3eb018a23e87c78ac9",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"
