@@ -550,8 +550,30 @@ function applyPrefs() {
 }
 App.setPref = setPref; applyPrefs();
 const sw = (k, on, label, sub) => `<div class="opt"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" data-pref="${k}" aria-label="${label}"></button></div>`;
+// ---------- about: what this is, where everything in it comes from, and thanks ----------
+const CONTACT = '';                                           // an address people can write to. While it is empty, the page doesn't mention one
+let aboutOn = false;
+const out = App.out, kinds = [
+  ['The Bible text', () => `The ${out('https://berean.bible', 'Berean Standard Bible')}, with its headings and footnotes, given to the public domain by its publisher. This is release ${esc(App.SOURCE.version)} of ${esc(App.SOURCE.released)}. Every verse was compared with the publisher’s own files on ${esc(App.SOURCE.checked)}.`],
+  ['The readers', () => 'Bob Souer, Barry Hays and Jordan Gilbert. Their recordings are public domain too, from openbible.com.'],
+  ['Hebrew and Greek', () => `The Berean Bible translation tables, public domain. Word meanings and dictionary: ${App.credit.stepBy}, shortened by us.`],
+  ['Cross-references', () => `${App.credit.open}. Quotations of the Old Testament in the New were found by the wording they share.`],
+  ['People, events and places', () => `${App.credit.theographic}, spellings changed to the BSB’s, with descriptions from Easton’s Bible Dictionary, 1897. Maps open in OpenStreetMap.`],
+  ['Themes', () => 'The New Topical Text Book, 1897, under headings after William Evans, sorted by us.'],
+  ['How it’s made', () => `The sphere is drawn with ${out('https://threejs.org', 'three.js')}, and reading plans in PDF files are opened with ${out('https://mozilla.github.io/pdf.js/', 'PDF.js')}.`]
+];
+const about = () => ({ grp: 'Settings', title: 'About Bible Sphere', back: () => { App.renderSide(); const b = $('#sBody [data-act=about]'); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); }, html: `<div class="about">
+      <p>Bible Sphere is a place to read, hear and explore the Bible. Every verse is a dot on one sphere, from Genesis to Revelation, so you can see where a passage stands and what it’s tied to.</p>
+      <p>It’s free, with no ads and nothing to sign up for. ${where === 'account' ? 'What you save is kept privately in your account.' : unkept ? UNKEPT : 'What you save stays in this browser.'}</p>
+      <div class="sec"><span><b>Sources and thanks</b></span></div>
+      <p>This site stands on work that others chose to give away. Our thanks go to all who made it.</p>
+      <dl>${kinds.map(([t, f]) => `<dt>${t}</dt><dd>${f()}</dd>`).join('')}</dl>
+      <p class="credit">None of them made or endorsed this site. Any mistake in how it’s put together is ours.</p>
+      ${CONTACT ? `<div class="sec"><span><b>Write to us</b></span></div><p>Found a mistake, or have a question? <a href="mailto:${CONTACT}">${CONTACT}</a></p>` : ''}</div>` });
 App.SIDES.settings = {
-  render() {
+  render(o) {
+    if (!o.keepScroll) aboutOn = !!o.about;                    // Settings always opens on its own first page
+    if (aboutOn) return about();
     const p = S.prefs;
     return { grp: 'Settings', title: 'View & sound', html: `
       <div class="sec"><span><b>The sphere</b></span></div>
@@ -567,6 +589,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality" aria-label="Quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
       <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
       <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">${kept.name}</button></div>
+      <button class="li" data-act="about" style="margin-top:10px"><span>About Bible Sphere<span class="sub">What it is, sources and thanks</span></span><small>›</small></button>
       <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : unkept ? UNKEPT : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
   click(e) {
@@ -577,6 +600,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
     if (a) App.resetView();
     if (e.target.closest('[data-act=backup]')) backup.open();
     if (e.target.closest('[data-act=home]')) kept.open();
+    if (e.target.closest('[data-act=about]')) { App.renderSide({ about: true }); $('#sTitle').focus({ preventScroll: true }); }
     if (e.target.closest('[data-act=beside]')) App.beside.start();
   },
   change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }

@@ -882,6 +882,7 @@ const rBody = $('#rBody');
 // who made what: STEPBible, OpenBible.info and Theographic ask for their name with a link, and the licence
 const out = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, by = (sa = '') => out(`https://creativecommons.org/licenses/by${sa ? '-sa' : ''}/4.0/`, `CC BY${sa} 4.0`);
 App.credit = { step: out('https://www.stepbible.org', 'STEPBible'), stepBy: `${out('https://www.stepbible.org', 'STEPBible.org')} (${by()})`, open: `${out('https://www.openbible.info/labs/cross-references/', 'OpenBible.info')} (${by()})`, theographic: `${out('https://github.com/robertrouse/theographic-bible-metadata', 'Theographic Bible Metadata')} (${by('-SA')})` };
+App.out = out;
 rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: ${out('https://berean.bible', 'Berean Standard Bible')}, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: ${App.credit.open}. Hebrew, Greek and grammar: Berean Bible translation tables, public domain. Word meanings and dictionary: ${App.credit.stepBy}, shortened by us. Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: ${App.credit.theographic}, with descriptions from Easton’s Bible Dictionary, 1897. Quotations found by shared wording. Topics: The New Topical Text Book, 1897; headings after William Evans, sorted by us.</p>`;
 let xAll = false;
 function openReader(on) {
