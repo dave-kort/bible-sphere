@@ -152,8 +152,7 @@ body.side.reading .brand{display:none}
   <div id="ways">
     <button id="bHome" hidden title="Back to the whole sphere" aria-label="Back to the whole sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500c-4 5-4 12 0 17M12 3.500c4 5 4 12 0 17"/></svg><span class="wide">Back to the whole sphere</span><span class="slim">Whole sphere</span></button>
     <div id="toRead" role="group" aria-label="Into the reading">
-      <button id="wRead" title="Back to where you were reading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.5-.3 6.5.2 8.5 1.8 2-1.6 5-2.1 8.5-1.8V4.8C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg><span><i>Read</i> <b id="wReadT"></b></span></button>
-      <button id="wFind" aria-haspopup="dialog" aria-expanded="false" aria-label="Go to a book, chapter and verse" title="Choose a book, a chapter and a verse">Go to<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="wRead" aria-haspopup="dialog" aria-expanded="false" title="All 66 books, and back to your place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.5-.3 6.5.2 8.5 1.8 2-1.6 5-2.1 8.5-1.8V4.8C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg><span><i>Read</i> <b id="wReadT"></b></span><svg class="dn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
   </div>
   <button id="bBack" class="glass" hidden title="Ride back the way you came (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to <span></span></button>
@@ -301,6 +300,7 @@ div.card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;backgro
       <button class="k" id="rStudy" aria-expanded="false" aria-controls="study" title="Original words, cross-references, people and places (S)"><span>Study</span></button>
     </div>
     <div class="pb" id="rBody"></div>
+    <div id="vs" role="group" aria-label="Go to a verse" hidden></div>
     <div class="vbar" role="toolbar" aria-label="The verse you chose">
       <span id="vRef"></span>
       <button class="k" id="vStudy" aria-expanded="false" aria-controls="study">Study</button>

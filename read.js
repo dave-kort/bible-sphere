@@ -154,7 +154,7 @@ export function makePage(App, api) {
   }
   // show verse i's chapter; pick: the person chose this verse, so mark it
   function show(i, { fresh, quiet, pick }) {
-    const ci = chOf[i], C = CH[ci], me = ++token;
+    const ci = chOf[i], C = CH[ci], me = ++token; if (!quiet || shown !== ci) $('#vs').hidden = true;
     if (!quiet) picked = pick ? i : -1; else if (picked >= 0 && chOf[picked] !== ci) picked = -1;   // listening has moved on to another chapter
     body.classList.toggle('picked', picked >= 0);
     if (picked >= 0) $('#vRef').textContent = ref(picked);
@@ -197,16 +197,16 @@ export function makePage(App, api) {
   function opened(on) {
     cover(); $('#bRead').classList.toggle('hot', on); $('#bRead').setAttribute('aria-pressed', on);
     if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study) study(true); }
-    else { closeSheet(); unpick(); ways(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
+    else { closeSheet(); $('#vs').hidden = true; unpick(); ways(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
   }
   // Read opens the verse on the small card or the one being read aloud, and otherwise the place you left
   const now = () => App.sel >= 0 && (body.classList.contains('card') || App.voices?.now?.ci === chOf[App.sel]) ? App.sel : -1;
   App.readNow = () => { const i = now(); if (i >= 0) api.select(i, { pick: true, dist: 1.7 }); else api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
-  // The button beside the way back to the sphere: always the page you left, at the line you left, whatever was tapped on the
-  // sphere since. While something is being read aloud, it goes to what you are hearing.
+  // Keep reading, above the books: always the page you left, at the line you left, whatever was tapped on the sphere
+  // since. While something is being read aloud, it goes to what you are hearing.
   const heard = () => { const n = App.voices?.now; return !n ? -1 : App.sel >= 0 && chOf[App.sel] === n.ci ? App.sel : CH[n.ci].s; };
   const place = () => { const i = heard(); return i >= 0 ? i : left?.pick >= 0 && chOf[left.pick] === chOf[last()] ? left.pick : last(); };
-  function ways() { const n = chName(chOf[place()]); $('#wReadT').textContent = n; $('#wRead').setAttribute('aria-label', 'Read ' + n + (heard() >= 0 ? ', being read aloud' : ', where you left off')); }
+  function ways() { const n = chName(chOf[place()]); $('#wReadT').textContent = n; $('#wRead').setAttribute('aria-label', 'Read ' + n + (heard() >= 0 ? ', being read aloud' : '') + '. All 66 books'); }
   App.resume = () => {
     const i = place(), was = left, loud = heard() >= 0; App.stopJourney?.(); App.stopPath?.(); App.emit('userSelect');
     api.select(i, { pick: !loud && was?.pick === i, dist: 1.7 });
@@ -214,7 +214,7 @@ export function makePage(App, api) {
     if (e) { still = performance.now() + 900; rBody.scrollTop += e.getBoundingClientRect().top - rBody.getBoundingClientRect().top - was.y; }
     setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60);
   };
-  $('#wRead').onclick = App.resume; for (const ev of ['select', 'hearing', 'stopListen', 'userSelect', 'sideClosed']) App.on(ev, () => { if (!body.classList.contains('reading')) ways(); });
+  for (const ev of ['select', 'hearing', 'stopListen', 'userSelect', 'sideClosed']) App.on(ev, () => { if (!body.classList.contains('reading')) ways(); });
   $('#bRead').onclick = () => body.classList.contains('reading') ? $('#rClose').click() : App.readNow();       // like Books beside it: press again to close
   const turn = d => { const ci = App.nextCh(shown, d); if (ci < 0) return; App.emit('userSelect'); api.select(CH[ci].s); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   // Listen lights up while something is being read aloud (extra.js); a screen reader hears it too
@@ -305,17 +305,20 @@ export function makePage(App, api) {
   for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { ctrl = e.ctrlKey; }, true);
   let acc = 0; rBody.addEventListener('wheel', e => { if (!e.ctrlKey || ctrl) return; e.preventDefault(); acc -= e.deltaY / 100; if (Math.abs(acc) >= 0.05) { resize((pref.fs || 1) * Math.exp(Math.max(-0.2, Math.min(0.2, acc)))); acc = 0; } }, { passive: false });
 
-  // ----- the way to any verse, from the sphere and from the page: Old or New Testament, a book, a chapter, a verse. No typing.
-  const PARTS = [[0, 5, 'Torah'], [5, 17, 'History'], [17, 22, 'Wisdom & Poetry'], [22, 27, 'Major Prophets'], [27, 39, 'Minor Prophets'], [39, 44, 'Gospels & Acts'], [44, 57, 'Pauline Epistles'], [57, 66, 'General Epistles & Revelation']];
-  let pb = -1, pc = -1, half = 0;                                 // the book and the chapter chosen so far, and which Testament shows
+  // ----- the way to any verse, from the sphere and from the page: all 66 books at once, then a chapter, which opens. No typing.
+  // The names where a box is narrow, and where it is narrower still; one that isn't here is short enough. VoiceOver always hears the whole name.
+  const MID = { 4: 'Deut.', 12: '1 Chron.', 13: '2 Chron.', 20: 'Eccles.', 21: 'Song', 24: 'Lament.', 45: '1 Corin.', 46: '2 Corin.', 49: 'Philipp.', 50: 'Coloss.', 51: '1 Thess.', 52: '2 Thess.' };
+  const TINY = { 0: 'Gen', 1: 'Exod', 2: 'Lev', 3: 'Num', 4: 'Deut', 5: 'Josh', 6: 'Judg', 8: '1 Sam', 9: '2 Sam', 10: '1 Kin', 11: '2 Kin', 12: '1 Chr', 13: '2 Chr', 15: 'Neh', 18: 'Psalm', 19: 'Prov', 20: 'Eccl', 21: 'Song', 23: 'Jer', 24: 'Lam', 25: 'Ezek', 30: 'Obad', 32: 'Micah', 33: 'Nah', 34: 'Hab', 35: 'Zeph', 36: 'Hag', 37: 'Zech', 38: 'Mal', 39: 'Matt', 44: 'Rom', 45: '1 Cor', 46: '2 Cor', 47: 'Gal', 48: 'Eph', 49: 'Phil', 50: 'Col', 51: '1 Thes', 52: '2 Thes', 53: '1 Tim', 54: '2 Tim', 56: 'Phlm', 57: 'Heb', 58: 'Jam', 59: '1 Pet', 60: '2 Pet', 65: 'Rev' };
+  let pb = -1;                                                    // the book chosen so far
   const here = () => !body.classList.contains('reading') || shown < 0 ? place() : picked >= 0 && chOf[picked] === shown ? picked : Math.max(looking(), CH[shown].s);
+  const begun = () => { let s = null; try { s = localStorage.getItem('bsb-place'); } catch (e) {} return s !== null || spot >= 0; };
   function drawPick(way) {
-    const at = here(), ci = chOf[at], cur = CH[ci].b, read = App.readSet || new Set(), on = ' class="cur" data-first aria-current="true"';
-    const top = (t, s, back) => `<div class="sh">${back ? `<button class="x" data-back aria-label="${back}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>` : ''}<h2 id="pkT" tabindex="-1">${esc(t)}${s ? ` <small>${s}</small>` : ''}</h2><button class="x" data-x aria-label="Close">×</button></div>`;
-    const inn = `<div class="sc"><div${way ? ` class="${way > 0 ? 'fw' : 'bw'}"` : ''}>`;
-    if (pb < 0) pick.innerHTML = top('Choose a book') + `<div class="tw2" role="group" aria-label="Which Testament">${['Old', 'New'].map((n, k) => `<button data-half="${k}" aria-pressed="${k === half}">${n} Testament</button>`).join('')}</div>${inn}${[0, 1].map(k => `<div data-in="${k}"${k === half ? '' : ' hidden'}>${PARTS.filter(p => (p[0] >= 39) === !!k).map(([a, z, n]) => `<h3>${esc(n)}</h3><div class="bks">${BOOKS.slice(a, z).map((b, x) => `<button data-b="${a + x}"${cur === a + x ? on : ''}>${esc(b)}</button>`).join('')}</div>`).join('')}</div>`).join('')}</div></div>`;
-    else if (pc < 0) pick.innerHTML = top(BOOKS[pb], 'Choose a chapter', 'All books') + `${inn}<div class="chs">${bookCh[pb].map(c => `<button data-c="${c}"${c === ci ? on : read.has(c) ? ' class="rd"' : ''} aria-label="Chapter ${CH[c].c}${read.has(c) ? ', read' : ''}">${CH[c].c}</button>`).join('')}</div>${bookCh[pb].some(c => c !== ci && read.has(c)) ? '<p class="key">Outlined chapters are ones you’ve read.</p>' : ''}</div></div>`;
-    else { const C = CH[pc]; pick.innerHTML = top(chName(pc), 'Choose a verse', bookCh[pb].length > 1 ? `Chapters of ${esc(BOOKS[pb])}` : 'All books') + `<button class="go" data-top${pc === ci ? '' : ' data-first'}>Read ${esc(chName(pc))} from the start</button>${inn}<div class="chs">${Array.from({ length: C.n }, (_, k) => `<button data-v="${C.s + k}"${C.s + k === at ? on : ''} aria-label="Verse ${k + 1}">${k + 1}</button>`).join('')}</div></div></div>`; }
+    const ci = chOf[here()], cur = CH[ci].b, read = App.readSet || new Set(), on = ' class="cur" data-first aria-current="true"', shut = '<button class="x" data-x aria-label="Close">×</button>', move = way ? way > 0 ? ' fw' : ' bw' : '';
+    pick.classList.toggle('all', pb < 0);
+    if (pb < 0) {
+      const box = b => `<button data-b="${b}" style="--c:${App.bColor(b)}"${cur === b ? on : ''} aria-label="${esc(BOOKS[b])}"><span class="f">${esc(BOOKS[b])}</span><span class="m">${esc(MID[b] || BOOKS[b])}</span><span class="s">${esc(TINY[b] || BOOKS[b])}</span></button>`, half = (a, z, n) => `<h3>${n}</h3>${BOOKS.slice(a, z).map((n, k) => box(a + k)).join('')}`;
+      pick.innerHTML = `<div class="sh"><h2 id="pkT" class="sr" tabindex="-1">Choose a book</h2><button class="go" data-keep>${begun() ? 'Keep reading' : 'Read'} ${esc(chName(ci))}</button>${shut}</div><div class="sc"><div class="bx${move}">${half(0, 39, 'Old Testament')}${half(39, 66, 'New Testament')}</div></div>`;
+    } else pick.innerHTML = `<div class="sh"><button class="x" data-back aria-label="All books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="pkT" tabindex="-1">${esc(BOOKS[pb])} <small>Tap a chapter to read it</small></h2>${shut}</div><div class="sc"><div class="${move}"><div class="chs">${bookCh[pb].map(c => `<button data-c="${c}"${c === ci ? on : read.has(c) ? ' class="rd"' : ''} aria-label="Chapter ${CH[c].c}${read.has(c) ? ', read' : ''}">${CH[c].c}</button>`).join('')}</div>${bookCh[pb].some(c => c !== ci && read.has(c)) ? '<p class="key">Outlined chapters are ones you’ve read.</p>' : ''}</div></div>`;
     aim(!way);
   }
   // your spot sits mid-list; keyboard and VoiceOver start on it, or else on the title
@@ -325,20 +328,27 @@ export function makePage(App, api) {
     setTimeout(() => { if (sheet?.el === pick) (f?.isConnected ? f : pick.querySelector('h2')).focus({ preventScroll: true }); }, first ? 40 : 0);
   }
   function openPick(from) {
-    pb = pc = -1; half = CH[chOf[here()]].b < 39 ? 0 : 1; if (!openSheet(pick, from)) return;
-    if (innerWidth > 700) { const r = from.getBoundingClientRect(), w = Math.min(640, innerWidth - 24), y = Math.min(r.bottom + 8, innerHeight * 0.4); pick.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w > 12 && r.left > innerWidth / 2 ? r.right - w : r.left)) + 'px'; pick.style.top = y + 'px'; pick.style.maxHeight = innerHeight - y - 16 + 'px'; } else pick.style.cssText = '';
+    pb = -1; if (!openSheet(pick, from)) return;
+    if (innerWidth > 700) { const r = from.getBoundingClientRect(), w = Math.min(880, innerWidth - 24), y = innerHeight < 600 ? 8 : Math.min(r.bottom + 8, innerHeight * 0.4), h = innerHeight - y - (innerHeight < 600 ? 8 : 16); pick.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w > 12 && r.left > innerWidth / 2 ? r.right - w : r.left)) + 'px'; pick.style.top = y + 'px'; pick.style.maxHeight = h + 'px'; pick.style.setProperty('--ph', Math.min(h, 620) + 'px'); } else pick.style.cssText = '';
     drawPick(0);
   }
-  $('#rTitle').onclick = $('#wFind').onclick = e => openPick(e.currentTarget);
+  $('#rTitle').onclick = $('#wRead').onclick = e => openPick(e.currentTarget);
   pick.addEventListener('click', e => {
     const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
     if ('x' in d) closeSheet(true);
-    else if ('back' in d) { if (pc >= 0 && bookCh[pb].length > 1) pc = -1; else { half = pb < 39 ? 0 : 1; pb = pc = -1; } drawPick(-1); }
-    else if (d.half) { half = +d.half; pick.querySelectorAll('[data-in]').forEach(x => { x.hidden = +x.dataset.in !== half; }); pick.querySelectorAll('[data-half]').forEach(x => x.setAttribute('aria-pressed', x === b)); pick.querySelector('.sc').scrollTop = 0; }
-    else if (d.b) { pb = +d.b; if (bookCh[pb].length === 1) pc = bookCh[pb][0]; layoutOf(pb); drawPick(1); }       // the book's page is fetched while a chapter is being chosen
-    else if (d.c) { pc = +d.c; drawPick(1); }
-    else if ('top' in d) goTo(CH[pc].s, { pick: false }); else if (d.v) goTo(+d.v, { pick: true });
+    else if ('back' in d) { pb = -1; drawPick(-1); }
+    else if ('keep' in d) { if (body.classList.contains('reading')) closeSheet(true); else { closeSheet(); App.resume(); } }
+    else if (d.b) { pb = +d.b; layoutOf(pb); if (bookCh[pb].length > 1) drawPick(1); else open(bookCh[pb][0]); }       // the book's page is fetched while a chapter is being chosen
+    else if (d.c) open(+d.c);
   });
+  // a chapter opens at once, and its verses wait in one row under it until you read on
+  const vs = $('#vs');
+  function open(ci) {
+    const C = CH[ci]; goTo(C.s, { pick: false }); if (shown !== ci) return;
+    vs.innerHTML = `<span aria-hidden="true">Verse</span><div>${Array.from({ length: C.n }, (_, k) => `<button data-sv="${C.s + k}" aria-label="Verse ${k + 1}">${k + 1}</button>`).join('')}</div><button class="k" data-sx aria-label="Hide the verses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+    vs.hidden = false;
+  }
+  vs.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.sv) goTo(+b.dataset.sv, { pick: true }); vs.hidden = true; });
   // the arrow keys walk the books and the numbers
   pick.addEventListener('keydown', e => {
     const s = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.key], b = e.target.closest?.('.sc button'); if (!s || !b) return; e.preventDefault();
@@ -374,7 +384,7 @@ export function makePage(App, api) {
 
   // ----- the bars step aside while you read on, and come back when you turn up
   let y0 = 0, still = 0;                                          // still: the page is moving by itself, so the bars stay
-  function bare(on) { body.classList.toggle('bare', on); }
+  function bare(on) { body.classList.toggle('bare', on); if (on) $('#vs').hidden = true; }
   rBody.addEventListener('scroll', () => {
     const y = rBody.scrollTop, end = y + rBody.clientHeight > rBody.scrollHeight - 60;
     if (y < 60 || end) bare(false); else if (performance.now() < still) { y0 = y; return; } else if (y > y0 + 12) bare(true); else if (y < y0 - 24) bare(false); else return;
@@ -397,7 +407,7 @@ export function makePage(App, api) {
     if (e.key === 'Escape') {
       const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
       if (sheet) { stop(); closeSheet(true); } else if (body.classList.contains('psearch')) { stop(); body.classList.remove('psearch'); cover(); $('#rSearch').focus(); }
-      else if (body.classList.contains('study') && !wide()) { stop(); $('#stX').click(); } else if (App.pairs?.open) { stop(); App.pairs.close(); } else if (picked >= 0) { stop(); unpick(); }
+      else if (body.classList.contains('study') && !wide()) { stop(); $('#stX').click(); } else if (App.pairs?.open) { stop(); App.pairs.close(); } else if (!vs.hidden) { stop(); vs.hidden = true; } else if (picked >= 0) { stop(); unpick(); }
       return;
     }
     if (e.target.closest?.('input,textarea,select')) return;

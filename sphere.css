@@ -4,23 +4,22 @@
 #bHome[hidden],#bHome .slim{display:none}
 #bHome svg{width:20px;height:20px;flex:none}
 @media (hover:hover) and (pointer:fine){#bHome:hover{background:linear-gradient(180deg,#fee5a3,#fdb460)}}
-/* beside it, the button for reading: a slip of page. Its wide part returns to your spot, its narrow one lists the books */
+/* beside it, the button for reading: a slip of page. It names your spot and opens all 66 books */
 #toRead{display:flex;min-width:0;height:44px;border-radius:14px;color:#2c2117;background:#f6eddb;box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6)}
 #toRead button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;height:44px;font-size:15px;font-weight:600;white-space:nowrap}
-#wRead{flex:1 1 auto;padding:0 15px 0 13px;border-radius:14px 0 0 14px}
+#wRead{flex:1 1 auto;padding:0 14px 0 13px;border-radius:14px;text-align:left}
 #wRead svg{width:21px;height:21px;flex:none;color:#8a4b08}
+#wRead .dn{width:15px;height:15px;margin-left:auto}
 #wRead span{overflow:hidden;text-overflow:ellipsis}
 #wRead i{font-style:normal;font-weight:500;color:#6d5943}
 #wRead b{font-weight:600}
-#toRead #wFind{flex:none;gap:6px;padding:0 12px 0 14px;border-radius:0 14px 14px 0;color:#8a4b08;border-left:1px solid rgba(124,79,22,.28)}
-#wFind svg{width:14px;height:14px}
-#wFind[aria-expanded=true]{background:rgba(136,84,8,.14)}
+#wRead[aria-expanded=true]{background:rgba(136,84,8,.14)}
 @media (hover:hover) and (pointer:fine){#toRead button:hover{background:rgba(136,84,8,.1)}}
 body:is(.reading,.solo) #toRead{display:none}
 /* beside an open card or panel they take short names, and never slip under the card */
 @media (min-width:701px){body.card #ways{max-width:calc(100vw - 396px - 60px)}body.side.card #ways{max-width:calc(100vw - 396px - var(--sw) - 76px)}}
-@media (min-width:701px) and (max-width:1000px){body:is(.card,.side) #bHome .wide,body:is(.card,.side) #wRead svg{display:none}body:is(.card,.side) #bHome .slim{display:inline}body:is(.card,.side) #wRead{padding:0 10px 0 14px}body:is(.card,.side) #wRead i{display:block;font-size:11.5px;line-height:13px}body:is(.card,.side) #wRead b{display:block;line-height:18px;overflow:hidden;text-overflow:ellipsis}}
-@media (min-width:1001px) and (max-width:1500px){body.side.card #bHome .wide,body.side.card #wRead svg{display:none}body.side.card #bHome .slim{display:inline}body.side.card #wRead{padding:0 10px 0 14px}body.side.card #wRead i{display:block;font-size:11.5px;line-height:13px}body.side.card #wRead b{display:block;line-height:18px;overflow:hidden;text-overflow:ellipsis}}
+@media (min-width:701px) and (max-width:1000px){body:is(.card,.side) #bHome .wide,body:is(.card,.side) #wRead svg:not(.dn){display:none}body:is(.card,.side) #bHome .slim{display:inline}body:is(.card,.side) #wRead{padding:0 10px 0 14px}body:is(.card,.side) #wRead i{display:block;font-size:11.5px;line-height:13px}body:is(.card,.side) #wRead b{display:block;line-height:18px;overflow:hidden;text-overflow:ellipsis}}
+@media (min-width:1001px) and (max-width:1500px){body.side.card #bHome .wide,body.side.card #wRead svg:not(.dn){display:none}body.side.card #bHome .slim{display:inline}body.side.card #wRead{padding:0 10px 0 14px}body.side.card #wRead i{display:block;font-size:11.5px;line-height:13px}body.side.card #wRead b{display:block;line-height:18px;overflow:hidden;text-overflow:ellipsis}}
 #facing{position:fixed;left:calc(28px + var(--sal));bottom:calc(138px + var(--sab));z-index:3;text-align:left;padding:8px 12px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .35s}
 #facing.on{opacity:1;pointer-events:auto}
 #facing b{display:block;font:600 clamp(34px,3.4vw,52px)/1 var(--serif);color:#fef2d1;text-shadow:0 2px 18px #0a0601}
@@ -51,9 +50,9 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
   #bHome{height:44px;font-size:14.5px;padding:0 14px 0 11px;gap:7px}#bHome .wide{display:none}#bHome .slim{display:inline}
   #toRead{flex:1 1 auto}
   /* two short lines, to fit the longest name */
-  #toRead #wRead{justify-content:flex-start;padding:0 8px 0 12px}
+  #toRead #wRead{justify-content:flex-start;padding:0 13px 0 12px}
   #wRead i{display:block;font-size:11.5px;line-height:13px}#wRead b{display:block;font-size:15px;line-height:18px;overflow:hidden;text-overflow:ellipsis}
-  @media (max-width:389px){#bHome .slim{font-size:0}#bHome .slim::after{content:"Sphere";font-size:14.5px}#toRead #wFind{padding:0 9px 0 10px}}
+  @media (max-width:389px){#bHome .slim{font-size:0}#bHome .slim::after{content:"Sphere";font-size:14.5px}}
   #facing{left:50%;transform:translateX(-50%);bottom:calc(164px + var(--sab));text-align:center;width:max-content;max-width:92vw}
   #facing b{font-size:36px}#facing span{font-size:13.5px;margin-top:5px}
   #hint{bottom:calc(142px + var(--sab))}
