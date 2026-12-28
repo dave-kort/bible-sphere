@@ -71,10 +71,10 @@ body[data-look=dark] #card .chip.gold{color:#221600;border-color:transparent;bac
 
 /* One look for everything. Cream, White or Dark is chosen in Settings or under Aa, and every bar, panel, menu, message and pop-up
    wears it. Dark is what the rules above say by themselves; the light looks give their colors here. */
-body:is([data-look=cream],[data-look=white]){color-scheme:light;--ink:#2c2117;--mute:#6d5943;--faint:#6d5943;--gold:#8a4b08;--line:rgba(124,79,22,.24);--glass:rgba(253,247,234,.96);
-  --wa:124,79,22;--ga:176,98,10;--soft:#3a2d20;--on:#fff8ec;--pop:#fdf7ea;--field:#fffdf6;--slip:#f6eddb;--rim:inset 0 1px 0 rgba(255,255,255,.6);--knob:#7d6a53;--mk:rgba(230,144,5,.28);--off:none;--bad:#a3231a;
+body:is([data-look=cream],[data-look=white]){color-scheme:light;--ink:#2c2117;--mute:#6d5943;--faint:#6d5943;--gold:#8a4b08;--line:rgba(124,79,22,.24);--glass:#fcf5e6;
+  --wa:124,79,22;--ga:196,128,40;--soft:#3a2d20;--on:#fff8ec;--pop:#fdf7ea;--field:#fffdf6;--slip:#f6eddb;--rim:inset 0 1px 0 rgba(255,255,255,.6);--knob:#7d6a53;--mk:rgba(230,144,5,.28);--off:none;--bad:#a3231a;
   --trk:linear-gradient(90deg,#c0761a,#8a4b08);--map:radial-gradient(ellipse at 50% 40%,#fffaf0,#f1e4c9);--open:radial-gradient(ellipse at 50% 45%,#fffaf0,#f3e7d0 70%)}
-body[data-look=white]{--ink:#1a1511;--mute:#655d56;--faint:#655d56;--gold:#7a3d08;--line:rgba(37,29,14,.19);--glass:rgba(255,255,255,.97);--wa:98,59,2;--soft:#29221c;--on:#fff;--pop:#fff;--field:#fbfaf8;--slip:#fff;
+body[data-look=white]{--ink:#1a1511;--mute:#655d56;--faint:#655d56;--gold:#7a3d08;--line:rgba(37,29,14,.19);--glass:#fff;--wa:98,59,2;--soft:#29221c;--on:#fff;--pop:#fff;--field:#fbfaf8;--slip:#fff;
   --map:radial-gradient(ellipse at 50% 40%,#fff,#f4f0ea);--open:radial-gradient(ellipse at 50% 45%,#fff,#f6f2ec 70%)}
 /* what is drawn on the night sky itself keeps the light of the sphere */
 body :is(#stage,#labels,#facing,#caption,.brand){color-scheme:dark;color:var(--ink);--ink:#efe8d6;--mute:#b6aa8d;--faint:#958a6d;--gold:#f59e26;--line:rgba(255,255,255,.09);--soft:initial;--on:initial}

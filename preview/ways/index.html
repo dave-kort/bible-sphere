@@ -546,6 +546,6 @@ addEventListener('error', function (e) {
 </script>
 <script type="module" src="app.js"></script>
 <script type="module">/* ?do=a~b presses each in turn; js:... runs a line */
-const q=new URLSearchParams(location.search),wait=ms=>new Promise(r=>setTimeout(r,ms));if(q.get('place'))localStorage.setItem('bsb-place',q.get('place'));if(q.has('do')){while(!window.App?.ready)await wait(200);await wait(+(q.get('t')||2500));for(const d of q.get('do').split('~')){if(d.startsWith('sel:'))App.select(App.verseIdx(...d.slice(4).split('.').map(Number)),{card:true});else if(d.startsWith('open:'))App.select(App.verseIdx(...d.slice(5).split('.').map(Number)));else document.querySelector(d)?.click();await wait(700)}}</script>
+const q=new URLSearchParams(location.search),wait=ms=>new Promise(r=>setTimeout(r,ms));if(q.get('place'))localStorage.setItem('bsb-place',q.get('place'));if(q.has('do')){while(!window.App?.ready)await wait(200);await wait(+(q.get('t')||2500));for(const d of q.get('do').split('~')){if(d.startsWith('type:')){const e=document.querySelector('#q');e.value=d.slice(5);e.focus();e.dispatchEvent(new Event('input',{bubbles:true}))}else if(d.startsWith('js:')){(0,eval)(d.slice(3))}else if(d.startsWith('sel:'))App.select(App.verseIdx(...d.slice(4).split('.').map(Number)),{card:true});else if(d.startsWith('open:'))App.select(App.verseIdx(...d.slice(5).split('.').map(Number)));else document.querySelector(d)?.click();await wait(700)}}</script>
 </body>
 </html>
