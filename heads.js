@@ -21,7 +21,7 @@ export function initHeads(App) {
     }
     return out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].i - b[2].i).slice(0, w.length > 1 ? 6 : 4).map(x => x[2]);
   }
-  document.querySelector('#q').addEventListener('focus', () => { get().catch(() => {}); });       // here by the time the first word is typed
+  document.querySelector('#q').addEventListener('focus', () => { get().catch(() => {}); });       // so they are here before a word is typed
   App.headSearch = (q, lone) => {
     if (q.length < 3) return '';
     if (!H) { const box = document.querySelector('#q'), list = document.querySelector('#results'); get().then(() => { if (box.value.trim() === q && (list.classList.contains('on') || document.activeElement === box)) box.dispatchEvent(new Event('input', { bubbles: true })); }).catch(() => {}); return ''; }

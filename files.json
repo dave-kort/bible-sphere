@@ -1,9 +1,9 @@
 {
-"v": "2b4a02b860ee4d06",
+"v": "68b91b9323290241",
 "size": {
 "files": [
-12767547,
-4431872
+12767546,
+4431874
 ],
 "orig": [
 58410390,
@@ -44,7 +44,7 @@
 "fonts/source-serif-4-latin-ext.woff2": "d10ccbbd0dc4ebae2938958dc1f622a5",
 "fonts/source-serif-4-latin-italic.woff2": "b4f56ddc9873487f1c9a3ad5bbce3198",
 "fonts/source-serif-4-latin.woff2": "382475f38242c52d42a3e5ff8dc69b5d",
-"heads.js": "02d7c0c27ccd9beb2ca83c556f75f76c",
+"heads.js": "501a4c7bdbd71d82632e1e847d97b9b6",
 "heads.json": "953a2cc6f260a660c44f4816e758c8eb",
 "hold.js": "76bfd9b32254e01e6c3da1a5213f49f6",
 "icons/icon-180.png": "8b9e4117bb967935b421effb58c4fab0",
