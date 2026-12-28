@@ -51,7 +51,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     const m = navigator.mediaSession; if (!m || !P) return;
     try {
       m.metadata = new MediaMetadata({ title: chRef(P.ci), artist: READERS[P.k].n, album: 'Berean Standard Bible', artwork: [{ src: new URL('icons/icon-512.png', location.href.split(/[?#]/)[0]).href, sizes: '512x512', type: 'image/png' }] });
-      const act = (n, f) => { try { m.setActionHandler(n, f); } catch (e) {} };
+      const act = (n, f) => { try { m.setActionHandler(n, f && (d => { on.touch?.(); f(d || {}); })); } catch (e) {} };      // a button on the lock screen or the headphones is a touch too
       act('play', () => { if (!on.play?.()) resume(); }); act('pause', () => pause()); act('previoustrack', () => step(-1)); act('nexttrack', () => step(1)); act('seekto', d => { if (d.seekTime != null) seek(d.seekTime); }); act('stop', () => on.stop()); act('seekbackward', null); act('seekforward', null); m.playbackState = want ? 'playing' : 'paused';
     } catch (e) {}
   }

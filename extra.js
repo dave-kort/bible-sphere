@@ -386,10 +386,14 @@ const player = $('#player');
 const aud = new Audio(); aud.preload = 'auto';
 let L = null; // { i, paused }
 App.speaking = false;
+// Whoever has fallen asleep isn't reading along: after an hour without a touch, the chapters that go by are no longer marked as read.
+// A tap, a key, the mouse's wheel and the lock screen's own buttons all count as a touch. Listening itself goes on.
+const AWAKE = 60 * 60000; let touchedAt = Date.now(); const touched = () => { touchedAt = Date.now(); };
+for (const n of ['pointerdown', 'touchstart', 'keydown', 'wheel']) addEventListener(n, touched, { capture: true, passive: true });
 function startListen(from, opt = {}) {
   stopListen(true);
   App.stopJourney();
-  L = { paused: false, i: from, pick: -1, fresh: false, name: '' };
+  touched(); L = { paused: false, i: from, pick: -1, fresh: false, name: '' };
   player.classList.add('on'); $('#bListen').classList.add('hot'); $('#rListen').classList.add('hot'); shown();
   V.start(from, { rate: +$('#plRate').value, t: opt.t, k: opt.k || V.reader() });
 }
@@ -399,7 +403,8 @@ const V = App.voices = initVoices(App, { S, aud, on: {
   chapter(ci, was) { if (!L) return; App.emit('hearing', ci); const v = V.now.asked || V.now.verse || 1; L.i = CH[ci].s + v - 1; L.name = v > 1 ? ref(L.i) : chRef(ci); shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
   near() { shown(); },
   verse(i) { if (!L) return; L.i = i; L.name = ref(i); if (L.pick === i) L.pick = -1; shown(); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
-  done(ci) { markRead(ci, true); },
+  touch: touched,
+  done(ci) { if (Date.now() - touchedAt < AWAKE) markRead(ci, true); },
   pause(p) { if (L) { L.paused = p; if (!p) L.fresh = false; shown(); } },
   // nothing has been heard: it says why, as far as that can be known, with one tap to try again
   quiet(w) {
@@ -472,6 +477,7 @@ App.SIDES.listen = {
       <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap" aria-label="Sleep timer">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="opt"><span>Speed</span><select id="vRate" aria-label="Speed">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
       ${sw('cont', S.prefs.cont !== false, 'Keep going', 'On through every chapter until you stop it, all night if you like')}
+      <p class="credit" style="margin:4px 0 0">A chapter you hear to its end is marked as read. After an hour without a touch that stops, in case you’ve fallen asleep. The reading goes on.</p>
       <div class="sec"><span><b>In a podcast app</b></span></div>
       <p class="credit" style="margin:2px 0 10px">Another way to listen with the screen off. This gives your podcast app the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
       ${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? `<a class="chip gold" href="${feedAt(r).replace(/^https?:/, 'podcast:')}">Open in Podcasts</a> ` : ''}<button class="chip" data-v="feed">Copy its address</button>
