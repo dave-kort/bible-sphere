@@ -238,7 +238,7 @@ if (sky) { scene.add(sky.mesh); cv.addEventListener('webglcontextrestored', () =
 const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), new THREE.ShaderMaterial({
   uniforms: { uK: { value: 1 } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform float uK;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.6)*uK;vec3 c=mix(vec3(0.850,0.371,0.073),vec3(1.000,0.789,0.359),pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.3,1.0);
+  fragmentShader: `uniform float uK;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.6)*uK;vec3 c=mix(vec3(0.780,0.330,0.090),vec3(0.940,0.630,0.310),pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.3,1.0);
     #include <colorspace_fragment>
   }`
 }));
@@ -1769,7 +1769,7 @@ function frame(now) {
   threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && view.thread ? 0.55 : 0) - threadMat.opacity) * Math.min(1, dt * 3);
   thread.visible = threadMat.opacity > 0.01;
   atmo.material.uniforms.uK.value = flat ? 1 : 0.25 + 0.75 * sstep(1.12, 1.3, camera.position.length());
-  if (bloom) bloom.strength = flat ? 0.5 : 0.24 + 0.22 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
+  if (bloom) bloom.strength = flat ? 0.38 : 0.20 + 0.16 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
   if (!App.no3d && (!bodyCL.contains('covered') || ride)) { if (composer && view.bloom) composer.render(); else renderer.render(scene, camera); }
   if (hoverEvt && !drag && (frameN++ & 1) === 0) updateHover();
   updateLabels(now);

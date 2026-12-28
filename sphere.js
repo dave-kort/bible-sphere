@@ -2,10 +2,10 @@
 // around a globe of clear glass. Near and far can't be mistaken: the side facing you is lit gold; the far side, seen through the glass, is soft, dark copper.
 // The middle is empty and stands for nothing. All of the look is in this file; app.js holds the verses and moves them.
 
-// one family of gold: honey for the Old Covenant, pale gold for the New, each part of the canon a shade apart
-export const GOLDS = ['#ff9a24', '#ee7f24', '#dfa83e', '#dd6f24', '#b9a046', '#ffdf9a', '#ffc452', '#ffc06a', '#dcb060', '#ffd07c'];
+// one earthy family: ember, rust, bronze and clay for the Old Covenant, sand and tan for the New, each part of the canon a shade apart
+export const GOLDS = ['#e38e3c', '#c66f36', '#c99c52', '#bf6532', '#a39650', '#e8cca0', '#d8a25a', '#d89c60', '#c0a06c', '#e0b684'];
 // the same family, light enough to read as words
-export const WORDS = ['#ffb03a', '#f59638', '#e0c654', '#f08f3c', '#cdb44c', '#ffe6a4', '#ffd05a', '#ffcb74', '#e8bf62', '#ffda88'];
+export const WORDS = ['#eda758', '#e39a62', '#d8b978', '#e09868', '#bfb379', '#f2dfbc', '#e8ba80', '#eab888', '#d8bc90', '#eecba2'];
 
 const KEY = 'normalize(vec3(-0.5,0.62,0.62))', OUT = '#include <colorspace_fragment>';      // the light stands above your left shoulder
 const RND = 'vec3 rnd(float s){return fract(sin(vec3(s*127.1,s*311.7,s*74.7)+1.7)*43758.5453)*2.0-1.0;}';
@@ -98,7 +98,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       vec3 heat=aRead<0.5?mix(vec3(0.78,0.22,0.07),vec3(1.0,0.56,0.16),aRead*2.0):mix(vec3(1.0,0.56,0.16),vec3(1.0,0.93,0.72),aRead*2.0-1.0);
       col=mix(col,heat,uHeat*rd);col=mix(col,${lin('#fff1cd')},aSaved*0.6);
       // a verse the chosen one leads to is warm amber; the chosen verse itself is white gold
-      col=mix(col,${lin('#ffa02e')}*1.6,smoothstep(1.0,1.2,aHi)*(1.0-smoothstep(1.4,2.0,aHi))*uSel);
+      col=mix(col,${lin('#ec903c')}*1.6,smoothstep(1.0,1.2,aHi)*(1.0-smoothstep(1.4,2.0,aHi))*uSel);
       col=mix(col,vec3(1.0,0.95,0.82)*1.8,smoothstep(1.6,2.2,aHi));
       col=mix(col,vec3(1.0,0.9,0.66)*1.25,smoothstep(0.3,0.9,hi)*(1.0-smoothstep(1.0,1.2,aHi))*max(foc,uSel*0.5));
       col*=mix(vec3(1.0,0.66,0.40),vec3(1.0),smoothstep(0.2,1.0,dim));      // what steps back turns to copper, never to grey
@@ -106,24 +106,24 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       // each verse is cut a little differently, so as the globe turns one after another flashes
       vec3 cut=normalize(normalMatrix*normalize(nn+rn*0.42));float fl=pow(max(dot(reflect(-v,cut),${KEY}),0.0),70.0);
       float sw=(aOrd-(fract(uTime/16.0)*1.5-0.25))*13.0,sweep=exp(-sw*sw)*uLive;                                            // while it turns by itself, light runs down the thread
-      float life=ring*1.7+th*1.1+sweep*0.55+flare*1.6;
+      float life=ring*1.7+th*1.1+sweep*0.38+flare*1.6;
       float fill=aSize<0.5?0.30:mix(0.36,0.62,clamp((aSize-0.75)/0.94,0.0,1.0));
       float w=aGap*fill;                                          // as big as the room between the verses allows, on the globe and on every planet
-      w*=(1.0+0.42*min(hi,1.4))*(1.0+aSaved*0.5);float calm=w;w*=1.0+0.35*min(life,2.0)+0.3*fl;
+      w*=(1.0+0.42*min(hi,1.4))*(1.0+aSaved*0.5);float calm=w;w*=1.0+0.35*min(life,2.0)+0.1*fl;
       if(aHi>2.0)w*=1.45+0.2*sin(uTime*3.0);
       float dist=max(-mv.z,0.001);
       if(uFar<0.5)w*=mix(1.0,0.72,smoothstep(0.15,0.9,face)*smoothstep(1.2,2.2,dist/rr));                       // from afar the front opens up, so you look in through it
       if(uFar>0.5){
         float back=1.0-smoothstep(-0.95,0.0,face);                      // the wall opposite you is deepest
-        vColor=mix(${lin('#8a6210')},col*vec3(0.46,0.25,0.12),0.45)*(0.70+0.75*max(-e.x*0.5+e.y*0.6,0.0))*mix(dim,0.55,uSel)*(1.0+life*1.6);
-        if(hi>1.0)vColor=${lin('#e99715')}*1.3;
+        vColor=mix(${lin('#86532a')},col*vec3(0.46,0.27,0.16),0.45)*(0.70+0.75*max(-e.x*0.5+e.y*0.6,0.0))*mix(dim,0.55,uSel)*(1.0+life*1.6);
+        if(hi>1.0)vColor=${lin('#dd8834')}*1.3;
         vA=rv*mix(0.05,1.0,mk)*uBack*mix(0.55,1.0,back)*(hi>1.0?1.35:1.0);w*=1.5;vG=0.0;
       }else{
         float rim=smoothstep(0.0,0.42,face);
         vColor=col*mix(vec3(0.40,0.27,0.17),vec3(1.12),key)*mix(vec3(0.46,0.30,0.18),vec3(1.0),rim)*dim;
-        vColor*=1.50+on*mix(0.22,0.12,uSel)+life*0.9;vColor+=vec3(1.0,0.86,0.6)*fl*(0.55+0.9*uLive)*dim*rim;
+        vColor*=1.72+on*mix(0.22,0.12,uSel)+life*0.9;vColor+=vec3(1.0,0.86,0.6)*fl*(0.20+0.35*uLive)*dim*rim;
         vA=rv*mix(0.06,1.0,mk);
-        vG=(0.05+0.10*key+0.16*smoothstep(0.012,0.05,w/dist)+fl*0.55+min(life,2.0)*0.30+smoothstep(0.9,1.3,hi)*0.45+smoothstep(1.8,2.3,aHi)*0.5)*mix(0.5,1.0,dim);
+        vG=(0.05+0.10*key+0.16*smoothstep(0.012,0.05,w/dist)+fl*0.16+min(life,2.0)*0.26+smoothstep(0.9,1.3,hi)*0.45+smoothstep(1.8,2.3,aHi)*0.5)*mix(0.5,1.0,dim);
       }
       // a big bead needs less room for its glow; a bright one keeps it
       float px=w*uScale/dist;vA*=mix(1.0,mix(0.16,1.0,pow(clamp(px/(uFar>0.5?1.7:2.0),0.0,1.0),1.5)),uFlat);   // smaller than a pixel: fainter instead, so a far planet stays clear and doesn't fill in
@@ -150,7 +150,9 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
         vec3 n=vec3(q.x,-q.y,sqrt(max(0.0,1.0-min(r*r,1.0))));float d=max(0.0,dot(n,${KEY})),big=smoothstep(4.0,14.0,vS);
         // a polished bead: a lamp inside it, the light above on its shoulder
         vec2 o=q-vec2(0.16,0.20);float lamp=exp(-dot(o,o)*2.6),edge=pow(max(1.0-n.z,0.0),2.5),win=smoothstep(0.945,0.995,d);
-        vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,vec3(1.0,0.66,0.26),0.35)*lamp*0.95+vColor*vec3(1.0,0.60,0.28)*edge*0.55+vec3(1.0,0.93,0.80)*win*0.75)*big;
+        vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,vec3(0.92,0.52,0.21),0.40)*lamp*0.80+vColor*vec3(1.0,0.60,0.28)*edge*0.55+vec3(1.0,0.86,0.70)*win*0.34)*big;
+        // too bright a colour would run to lemon yellow on a screen; this keeps its own hue instead
+        float top=max(c.r,max(c.g,c.b));c*=mix(1.0,1.0/max(top,1.0),0.75);
       float ink=0.0;if(vNum.z>0.01){vec2 e=q*vS*0.5/vNum.y*${NUM.em.toFixed(1)};if(abs(e.x)<62.0&&abs(e.y)<30.0){float n=floor(vNum.x-0.5);vec2 tile=vec2(mod(n,${NUM.cols.toFixed(1)}),floor(n/${NUM.cols.toFixed(1)}))+0.5;
         ink=vNum.z*textureLod(uNums,(tile*vec2(${NUM.w.toFixed(1)},${NUM.h.toFixed(1)})+e)/vec2(${(NUM.cols * NUM.w).toFixed(1)},${(NUM.rows * NUM.h).toFixed(1)}),max(0.0,log2(${NUM.em.toFixed(1)}/vNum.y)-0.5)).a;}}
         gl_FragColor=vec4(mix(c*a+vColor*h*(1.0-a*0.6),${lin('#251800')},ink),a)*vA;
@@ -166,8 +168,8 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   const room = new THREE.Mesh(new THREE.SphereGeometry(1.004, 96, 64), new THREE.ShaderMaterial({
     uniforms: G, side: THREE.BackSide, transparent: true, depthWrite: false, vertexShader: BALLV,
     fragmentShader: `uniform float uGlass;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
-      vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2c1804')},${lin('#0b0500')},f)+textureCube(uSky,bent).rgb*0.4;
-      float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=${lin('#b0640e')}*(0.16*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,0.95*uGlass);
+      vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2a160a')},${lin('#0b0502')},f)+textureCube(uSky,bent).rgb*0.4;
+      float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=${lin('#94541f')}*(0.16*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,0.95*uGlass);
       ${OUT}
     }`
   }));
@@ -179,9 +181,9 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
      
       float lit=0.35+0.65*max(dot(n,${KEY}),0.0),bx=smoothstep(0.80,0.84,dot(r,normalize(vec3(-0.55,0.62,0.56)))),low=smoothstep(0.90,0.99,dot(r,normalize(vec3(0.72,-0.5,0.48))));
       vec3 h=normalize(v+${KEY}),t=normalize(vec3(-vP.z,0.0001,vP.x)),tv=normalize((viewMatrix*vec4(t,0.0)).xyz);float th=dot(tv,h),sheen=pow(max(1.0-th*th,0.0),60.0)*max(dot(n,h),0.0)*smoothstep(1.0,0.8,abs(vP.y));
-      vec3 c=${lin('#ffa73a')}*(pow(fr,3.2)*0.80*lit+pow(fr,14.0)*1.3*lit)+textureCube(uSky,r*mat3(viewMatrix)).rgb*(0.15+2.2*pow(fr,2.0));
-      c+=${lin('#ffe8ac')}*(bx*0.016*(0.5+0.5*smoothstep(0.80,1.0,dot(r,normalize(vec3(-0.7,0.4,0.56)))))+low*0.018)+${lin('#feb966')}*sheen*0.05;
-      float ra=acos(clamp(dot(normalize(vP),uRip.xyz),-1.0,1.0));c+=${lin('#f5d06a')}*exp(-196.0*(ra-uRip.w*1.75)*(ra-uRip.w*1.75))*exp(-uRip.w*1.1)*step(uRip.w,4.0)*0.28;
+      vec3 c=${lin('#dc9048')}*(pow(fr,3.2)*0.80*lit+pow(fr,14.0)*1.3*lit)+textureCube(uSky,r*mat3(viewMatrix)).rgb*(0.15+2.2*pow(fr,2.0));
+      c+=${lin('#ffe8ac')}*(bx*0.016*(0.5+0.5*smoothstep(0.80,1.0,dot(r,normalize(vec3(-0.7,0.4,0.56)))))+low*0.018)+${lin('#f0a468')}*sheen*0.03;
+      float ra=acos(clamp(dot(normalize(vP),uRip.xyz),-1.0,1.0));c+=${lin('#eeb070')}*exp(-196.0*(ra-uRip.w*1.75)*(ra-uRip.w*1.75))*exp(-uRip.w*1.1)*step(uRip.w,4.0)*0.28;
       gl_FragColor=vec4(c*uGlass,1.0);
       ${OUT}
     }`
@@ -195,8 +197,8 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   const rooms = new THREE.InstancedMesh(ball, new THREE.ShaderMaterial({
     uniforms: G, side: THREE.BackSide, transparent: true, blending: THREE.NoBlending, vertexShader: PV(true),
     fragmentShader: `uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
-      vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2c1804')},${lin('#0b0500')},f)+textureCube(uSky,bent).rgb*0.4;
-      float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=mix(${lin('#b0640e')},vC,0.35)*(0.20*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,1.0);
+      vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2a160a')},${lin('#0b0502')},f)+textureCube(uSky,bent).rgb*0.4;
+      float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=mix(${lin('#94541f')},vC,0.35)*(0.20*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,1.0);
       ${OUT}
     }`
   }), 76);
@@ -204,7 +206,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: PV(false),
     fragmentShader: `uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=clamp(1.0-dot(n,v),0.0,1.0);vec3 r=reflect(-v,n);
       float lit=0.35+0.65*max(dot(n,${KEY}),0.0),bx=smoothstep(0.80,0.84,dot(r,normalize(vec3(-0.55,0.62,0.56)))),low=smoothstep(0.90,0.99,dot(r,normalize(vec3(0.72,-0.5,0.48))));
-      vec3 c=mix(${lin('#ffa73a')},vC,0.35)*(pow(fr,3.2)*0.80*lit+pow(fr,14.0)*1.3*lit)+textureCube(uSky,r*mat3(viewMatrix)).rgb*(0.15+2.2*pow(fr,2.0));
+      vec3 c=mix(${lin('#dc9048')},vC,0.35)*(pow(fr,3.2)*0.80*lit+pow(fr,14.0)*1.3*lit)+textureCube(uSky,r*mat3(viewMatrix)).rgb*(0.15+2.2*pow(fr,2.0));
       c+=${lin('#ffe8ac')}*(bx*0.016+low*0.018);gl_FragColor=vec4(c,1.0);
       ${OUT}
     }`
@@ -217,8 +219,8 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   const dust = new THREE.Points(dg, new THREE.ShaderMaterial({
     uniforms: { ...G, uScale: VU.uScale, uReveal: VU.uReveal }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `uniform float uTime,uScale,uReveal,uGlass;attribute float aS;varying float vA;${HID}void main(){float t=uTime*(0.02+0.03*aS)+aS*6.0,c=cos(t),s=sin(t);vec3 p=position;p.xz=mat2(c,-s,s,c)*p.xz;p.y+=0.03*sin(uTime*0.4+aS*40.0);
-      vec4 mv=modelViewMatrix*vec4(p,1.0);float z=max(-mv.z,0.01);vA=(0.25+0.55*pow(max(0.5+0.5*sin(uTime*0.9+aS*60.0),0.0),3.0))*(1.0-hidden(p,cameraPosition))*smoothstep(0.25,0.7,z)*smoothstep(0.6,1.4,uReveal)*uGlass;gl_PointSize=clamp((0.0035+0.006*aS*aS)*uScale/z,1.5,26.0);gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying float vA;void main(){float r=length(gl_PointCoord*2.0-1.0);gl_FragColor=vec4(${lin('#f6d16a')},exp(-r*r*3.5)*(1.0-smoothstep(0.7,1.0,r))*vA);
+      vec4 mv=modelViewMatrix*vec4(p,1.0);float z=max(-mv.z,0.01);vA=(0.25+0.55*pow(max(0.5+0.5*sin(uTime*0.9+aS*60.0),0.0),3.0))*(1.0-hidden(p,cameraPosition))*smoothstep(0.25,0.7,z)*smoothstep(0.6,1.4,uReveal)*uGlass*0.5;gl_PointSize=clamp((0.0035+0.006*aS*aS)*uScale/z,1.5,26.0);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `varying float vA;void main(){float r=length(gl_PointCoord*2.0-1.0);gl_FragColor=vec4(${lin('#e0a468')},exp(-r*r*3.5)*(1.0-smoothstep(0.7,1.0,r))*vA);
       ${OUT}
     }`
   }));
