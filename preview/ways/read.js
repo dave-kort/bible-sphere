@@ -165,7 +165,7 @@ export function makePage(App, api) {
     const place = () => { if (quiet && !fresh && performance.now() - handAt < 8000) return;            // someone is looking around while they listen
       if (fresh && !quiet) { if (i === C.s) rBody.scrollTop = 0; else toVerse(i, 'new'); } else if (i !== C.s || !fresh) toVerse(i); };
     if (shown !== ci) {
-      shown = ci; if (sheet?.el !== pick) closeSheet(); rBody.scrollTop = 0; bare(false);
+      shown = ci; if (sheet?.el.id !== 'picker') closeSheet(); rBody.scrollTop = 0; bare(false);
       const lay = layoutOf(C.b);
       if (lay && !lay.then) draw(ci, lay);
       else { chap.innerHTML = ''; L = null; const slow = setTimeout(() => { if (me === token) { draw(ci, null); place(); } }, 1500); lay.then(j => { clearTimeout(slow); if (shown === ci) { draw(ci, j); place(); } }); }
