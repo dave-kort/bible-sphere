@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Page not found · Bible Sphere</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0703">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+html{background:#0a0703;color-scheme:dark}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 45%,#291b00,#0a0703 70%);color:#efe8d6;font:16px/1.5 Inter,system-ui,sans-serif}
+main{padding:24px;max-width:460px}
+img{width:88px;height:88px;border-radius:22px}
+h1{margin:18px 0 8px;font:600 34px/1.15 "Cormorant Garamond",Georgia,serif}
+p{margin:0 0 24px;color:#b6aa8d}
+a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;background:#f59e26;color:#160e01;font-weight:600;text-decoration:none}
+a:focus-visible{outline:2px solid #f3ecda;outline-offset:3px}
+body:is([data-look=cream],[data-look=white]){color-scheme:light;background:radial-gradient(ellipse at 50% 45%,#fffaf0,#f3e7d0 70%);color:#2c2117}
+body[data-look=white]{background:#fff;color:#1a1511}
+body:is([data-look=cream],[data-look=white]) p{color:#655340}
+body:is([data-look=cream],[data-look=white]) a{background:#8a4b08;color:#fff8ec}
+</style>
+</head>
+<body>
+<script>
+(function () { var l; try { l = JSON.parse(localStorage.getItem('bsb-sphere-v2')).prefs.look; } catch (e) {}
+  if (l === 'auto') l = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream'; document.body.dataset.look = l === 'dark' || l === 'white' ? l : 'cream'; })();
+</script>
+<main>
+<img src="/icons/icon-192.png" alt="">
+<h1>There’s no page here</h1>
+<p>The address may have a typing mistake in it, or be cut short. The whole Bible is one tap away.</p>
+<a href="/">Open Bible Sphere</a>
+</main>
+</body>
+</html>
