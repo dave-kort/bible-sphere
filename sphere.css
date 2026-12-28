@@ -4,17 +4,17 @@
 #bHome[hidden],#bHome .slim{display:none}
 #bHome svg{width:20px;height:20px;flex:none}
 @media (hover:hover) and (pointer:fine){#bHome:hover{background:linear-gradient(180deg,#fee5a3,#fdb460)}}
-/* beside it, the button for reading: a slip of page. It names your spot and opens all 66 books */
-#toRead{display:flex;min-width:0;height:44px;border-radius:14px;color:#2c2117;background:#f6eddb;box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6)}
+/* beside it, the button for reading: a slip of page, in the page's own look. It names your spot and opens all 66 books */
+#toRead{display:flex;min-width:0;height:44px;border-radius:14px;color:var(--ink);background:var(--slip,#261b0d);box-shadow:0 6px 22px rgba(0,0,0,.45),var(--rim,inset 0 0 0 1px rgba(247,168,72,.38))}
 #toRead button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;height:44px;font-size:15px;font-weight:600;white-space:nowrap}
 #wRead{flex:1 1 auto;padding:0 14px 0 13px;border-radius:14px;text-align:left}
-#wRead svg{width:21px;height:21px;flex:none;color:#8a4b08}
+#wRead svg{width:21px;height:21px;flex:none;color:var(--gold)}
 #wRead .dn{width:15px;height:15px;margin-left:auto}
 #wRead span{overflow:hidden;text-overflow:ellipsis}
-#wRead i{font-style:normal;font-weight:500;color:#6d5943}
+#wRead i{font-style:normal;font-weight:500;color:var(--mute)}
 #wRead b{font-weight:600}
-#wRead[aria-expanded=true]{background:rgba(136,84,8,.14)}
-@media (hover:hover) and (pointer:fine){#toRead button:hover{background:rgba(136,84,8,.1)}}
+#wRead[aria-expanded=true]{background:rgba(var(--ga,245,158,38),.14)}
+@media (hover:hover) and (pointer:fine){#toRead button:hover{background:rgba(var(--ga,245,158,38),.1)}}
 body:is(.reading,.solo) #toRead{display:none}
 /* beside an open card or panel they take short names, and never slip under the card */
 @media (min-width:701px){body.card #ways{max-width:calc(100vw - 396px - 60px)}body.side.card #ways{max-width:calc(100vw - 396px - var(--sw) - 76px)}}
@@ -33,10 +33,10 @@ body:is(.reading,.solo) #toRead{display:none}
 #card .ph{padding:16px 12px 12px 20px;align-items:center}
 #card .ph h2{font-size:32px}
 #card .pb{padding:4px 20px 22px}
-.cv{margin:14px 0 0;font:500 22px/1.42 var(--serif);color:#faf2dd}
+.cv{margin:14px 0 0;font:500 22px/1.42 var(--serif);color:var(--soft,#faf2dd)}
 .cacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .cacts .chip{height:44px;padding:0 18px;border-radius:12px;font-size:15px}
-#card .xr{padding:10px 12px;margin:2px -12px;width:calc(100% + 24px);font:500 17px/1.42 var(--serif);color:#ded5bd}
+#card .xr{padding:10px 12px;margin:2px -12px;width:calc(100% + 24px);font:500 17px/1.42 var(--serif);color:var(--soft,#ded5bd)}
 #card .xr .rf{display:block;font:600 13.5px/1.5 var(--sans)}
 #card .xr small{font-weight:400;color:var(--mute)}
 .way{margin:6px 0 10px}
@@ -67,4 +67,23 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
 }
 @media (max-width:350px){.way button{padding:0 6px}}
 @media (prefers-reduced-motion:reduce){#card,#facing{transition:none}}
-#card .chip.gold{color:#221600;border-color:transparent;background:linear-gradient(180deg,#fbdb82,#fba73d)}
+body[data-look=dark] #card .chip.gold{color:#221600;border-color:transparent;background:linear-gradient(180deg,#fbdb82,#fba73d)}
+
+/* One look for everything. Cream, White or Dark is chosen in Settings or under Aa, and every bar, panel, menu, message and pop-up
+   wears it. Dark is what the rules above say by themselves; the light looks give their colors here. */
+body:is([data-look=cream],[data-look=white]){color-scheme:light;--ink:#2c2117;--mute:#6d5943;--faint:#6d5943;--gold:#8a4b08;--line:rgba(124,79,22,.24);--glass:#fcf5e6;
+  --wa:124,79,22;--ga:196,128,40;--soft:#3a2d20;--on:#fff8ec;--pop:#fdf7ea;--field:#fffdf6;--slip:#f6eddb;--rim:inset 0 1px 0 rgba(255,255,255,.6);--knob:#7d6a53;--mk:rgba(230,144,5,.28);--off:none;--bad:#a3231a;
+  --trk:linear-gradient(90deg,#c0761a,#8a4b08);--map:radial-gradient(ellipse at 50% 40%,#fffaf0,#f1e4c9);--open:radial-gradient(ellipse at 50% 45%,#fffaf0,#f3e7d0 70%)}
+body[data-look=white]{--ink:#1a1511;--mute:#655d56;--faint:#655d56;--gold:#7a3d08;--line:rgba(37,29,14,.19);--glass:#fff;--wa:98,59,2;--soft:#29221c;--on:#fff;--pop:#fff;--field:#fbfaf8;--slip:#fff;
+  --map:radial-gradient(ellipse at 50% 40%,#fff,#f4f0ea);--open:radial-gradient(ellipse at 50% 45%,#fff,#f6f2ec 70%)}
+/* what is drawn on the night sky itself keeps its own colors */
+body :is(#stage,#labels,#facing,#caption,.brand){color-scheme:dark;color:var(--ink);--ink:#efe8d6;--mute:#b6aa8d;--faint:#958a6d;--gold:#f59e26;--line:rgba(255,255,255,.09);--soft:initial;--on:initial}
+/* the colors of the books are made for the night: on a light panel their names take the ink of the page, and their marks grow deeper */
+body:is([data-look=cream],[data-look=white]) :is(.rf,#tip b,#peek b,.rh-to,#bBack span,#bBack svg,#ribtip){color:var(--gold)!important}
+body:is([data-look=cream],[data-look=white]) :is(#ribbon,.lg i,.bg i,.grp i,.bar i[style*=background],.rh-bar i){filter:brightness(.78) saturate(1.25)}
+body:is([data-look=cream],[data-look=white]) :is(.bg i,.lg i,.grp i){box-shadow:none}
+body:is([data-look=cream],[data-look=white]) .chip.gold{color:var(--on);background:var(--gold);border-color:var(--gold)}
+/* a shadow that vanishes into the night would be a smudge on a light bar */
+body:is([data-look=cream],[data-look=white]) #caption{z-index:3}
+body:is([data-look=cream],[data-look=white]) #results{box-shadow:0 26px 40px -14px rgba(0,0,0,.45)}
+body:is([data-look=cream],[data-look=white]) :is(.glass:not(#results),#reader){box-shadow:0 8px 20px -6px rgba(0,0,0,.4)}

@@ -39,7 +39,7 @@ function back() {                                             // this window is 
   const turned = day !== today(); if (turned) { day = today(); plans.dawn(); refreshRead(); }
   if ((take() || turned) && /^(?:mine|settings|books)$/.test(App.sideName)) App.renderSide({ keepScroll: true });
 }
-document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('storage', e => { if (e.key === KEY) back(); });
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('storage', e => { if (e.key !== KEY) return; if (!App.solo) back(); else try { App.page.apply({ look: JSON.parse(e.newValue).prefs.look }); } catch (x) {} });
 addEventListener('pagehide', () => { if (typing != null) save(); });
 function save() {
   typing = null; S.read = [...readSet]; S.t = Date.now(); refreshSaved();
@@ -215,16 +215,16 @@ function drawMap(cvs, hot, route) {
   const sx = r.width / (lo1 - lo0), sy = r.height / (la1 - la0), s = Math.min(sx, sy * 1.25);
   const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
   const X = lon => r.width / 2 + (lon - cx) * s, Y = lat => r.height / 2 - (lat - cy) * s / 1.25;
-  x.fillStyle = 'rgba(247,193,134,.3)';
+  const light = App.lightLook(); x.fillStyle = light ? 'rgba(138,75,8,.3)' : 'rgba(247,193,134,.3)';
   for (const p of PLACES) if (p.lat != null) { const px = X(p.lon), py = Y(p.lat); if (px > -2 && px < r.width + 2 && py > -2 && py < r.height + 2) x.fillRect(px - .7, py - .7, 1.4, 1.4); }
-  if (route && pts.length > 1) { x.strokeStyle = 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
+  if (route && pts.length > 1) { x.strokeStyle = light ? 'rgba(138,75,8,.6)' : 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
   x.font = '500 12px Inter, system-ui, sans-serif'; const boxes = [];
   pts.forEach((p, n) => {
     const px = X(p.lon), py = Y(p.lat);
-    x.fillStyle = '#f59e26'; x.shadowColor = '#f59e26'; x.shadowBlur = 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
+    x.fillStyle = light ? '#a35a0c' : '#f59e26'; x.shadowColor = '#f59e26'; x.shadowBlur = light ? 0 : 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
     const w = x.measureText(p.n).width, lx = px + 6 + w > r.width ? px - 6 - w : px + 6, ly = py + 4;
     if (boxes.some(b => lx < b[0] + b[2] && lx + w > b[0] && ly - 11 < b[1] + 13 && ly + 2 > b[1])) return;
-    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = '#efe8d6'; x.fillText(p.n, lx, ly);
+    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = light ? '#2c2117' : '#efe8d6'; x.fillText(p.n, lx, ly);
   });
 }
 const sources = p => `<p class="credit">People, family links, events and places: ${App.credit.theographic}, spellings changed to the BSB’s.${p.d ? ' The description is from Easton’s Bible Dictionary (1897), an old book that quotes the King James Bible and spells names its way.' : ''}</p>`;
@@ -365,7 +365,7 @@ App.SIDES.mine = {
       if (a === 'share') {
         const code = conCode(c);
         try { history.replaceState({ own: 1 }, '', '#' + code); } catch (err) {}
-        $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:#ddd6c2">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
+        $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:var(--soft,#ddd6c2)">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
       }
       if (a === 'copycode') { navigator.clipboard.writeText(conCode(c)).then(() => toast('Code copied'), () => toast('Your browser didn’t allow the copy. Press and hold the code to copy it.', 5000)); }
       return;
@@ -551,6 +551,7 @@ function applyPrefs() {
   if (p.quality && p.quality !== App.quality) App.setQuality(p.quality);
 }
 App.setPref = setPref; applyPrefs();
+App.on('look', () => { const s = $('#sBody [data-pref=look]'); if (s) s.value = S.prefs.look || 'cream'; if ($('#sBody .map')) App.renderSide({ keepScroll: true }); });
 const feel = App.feel = initFeel(App, () => S.prefs.haptics !== false);
 const sw = (k, on, label, sub) => `<div class="opt"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" data-pref="${k}" aria-label="${label}"></button></div>`;
 // ---------- about: what this is, where everything in it comes from, and thanks ----------
@@ -579,6 +580,7 @@ App.SIDES.settings = {
     if (aboutOn) return about();
     const p = S.prefs;
     return { grp: 'Settings', title: 'View & sound', html: `
+      <div class="opt"><span>Look<small>For every page, menu and panel</small></span><select data-pref="look" aria-label="Look">${[['cream', 'Cream'], ['white', 'White'], ['dark', 'Dark'], ['auto', 'Match my device']].map(([k, n]) => `<option value="${k}"${(p.look || 'cream') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="sec"><span><b>The sphere</b></span></div>
       ${sw('arcs', p.arcs !== false, 'Lines to a verse’s cross-references')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
 ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Vibration', says())}

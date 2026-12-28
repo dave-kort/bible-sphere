@@ -17,8 +17,8 @@ const CSS = `
 .tops{display:flex;flex-wrap:wrap;gap:6px}
 .tops .tag{height:auto;min-height:38px;padding:5px 12px;text-align:left}
 .own{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mute);white-space:nowrap}
-.tv{display:block;width:calc(100% + 20px);margin:0 -10px;padding:9px 10px;border-radius:10px;text-align:left;font:500 17px/1.45 var(--serif);color:#e6dfcd}
-@media (hover:hover) and (pointer:fine){.tv:hover{background:rgba(255,255,255,.06)}}
+.tv{display:block;width:calc(100% + 20px);margin:0 -10px;padding:9px 10px;border-radius:10px;text-align:left;font:500 17px/1.45 var(--serif);color:var(--soft,#e6dfcd)}
+@media (hover:hover) and (pointer:fine){.tv:hover{background:rgba(var(--wa,255,255,255),.06)}}
 .tv .rf{display:block;margin-bottom:2px;font:600 13px/1.3 var(--sans)}`;
 // one earthy color for each island: greens, browns and reds, none of them blue, pink or purple, chosen so that neighbors differ; the last is the faint one
 const EARTH = ['#8f6846', '#b5402a', '#b98a2c', '#bd5a28', '#417530', '#7b8a30', '#98302a', '#a9762f', '#ab633f', '#6a8f3a', '#a06a3c', '#b5682c', '#8d784c', '#86803a', '#5a4a34'];

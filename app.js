@@ -13,7 +13,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lnum = $('#lnum'), lbar = $('#lbar');
-const fail = msg => { lnum.textContent = msg; lnum.style.color = '#ff8a8a'; };
+const fail = msg => { lnum.textContent = msg; lnum.style.color = 'var(--bad,#ff8a8a)'; };
 addEventListener('error', e => { if (!$('#loader').classList.contains('done')) fail('Something went wrong: ' + (e.message || 'unknown error')); });
 
 const BOOKS = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
@@ -434,14 +434,14 @@ const hud = document.createElement('div'); hud.id = 'rideHud'; hud.setAttribute(
 hud.innerHTML = '<div class="rh-route"><span class="rh-from"></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span class="rh-to"></span></div><div class="rh-bar"><i></i></div><p class="rh-text"></p>';
 document.body.appendChild(hud);
 const hudSt = document.createElement('style');
-hudSt.textContent = `#rideHud{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);z-index:6;width:min(440px,calc(100vw - 32px));padding:12px 16px 13px;border-radius:16px;background:rgba(21,16,5,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;text-align:center}
+hudSt.textContent = `#rideHud{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);z-index:6;width:min(440px,calc(100vw - 32px));padding:12px 16px 13px;border-radius:16px;background:var(--pop,rgba(21,16,5,.72));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(var(--wa,255,255,255),.08);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;text-align:center}
 #rideHud.on{opacity:1;transform:translate(-50%,0)}
 .rh-route{display:flex;align-items:center;justify-content:center;gap:10px;font:600 15px/1.2 var(--sans);letter-spacing:.01em}
 .rh-route svg{color:var(--mute);flex:none}
 .rh-from{color:var(--mute);font-weight:500}
-.rh-bar{height:2px;margin:10px 4px 0;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
-.rh-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,rgba(245,158,38,.2),var(--c,#f59e26));box-shadow:0 0 8px var(--c,#f59e26)}
-.rh-text{margin:9px 0 0;font:500 16px/1.38 var(--serif);color:#efe8d6;opacity:0;transition:opacity .6s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rh-bar{height:2px;margin:10px 4px 0;border-radius:2px;background:rgba(var(--wa,255,255,255),.08);overflow:hidden}
+.rh-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,rgba(var(--ga,245,158,38),.2),var(--c,#f59e26));box-shadow:0 0 8px var(--c,#f59e26)}
+.rh-text{margin:9px 0 0;font:500 16px/1.38 var(--serif);color:var(--soft,#efe8d6);opacity:0;transition:opacity .6s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .rh-text.on{opacity:1}
 body.riding #top,body.riding #dock,body.riding #labels,body.riding #hint{opacity:0!important;pointer-events:none}
 @media (min-width:701px){body.reading:not(.covered) #rideHud{left:calc((100vw - var(--rw) - 32px) / 2)}}
@@ -1077,12 +1077,14 @@ legend.addEventListener('click', e => {
 
 // ---------- ribbon ----------
 const rib = $('#ribbon'), rctx = rib.getContext('2d'), ribtip = $('#ribtip');
+App.lightLook = () => /cream|white/.test(document.body.dataset.look);   // the bars and panels are light: what is drawn on them is dark
+App.on('look', () => drawRibbon());
 function drawRibbon() {
   wake();                                                    // every change to what the sphere shows comes through here
   rib.parentElement.classList.toggle('hist', !!focus);
   const w = rib.clientWidth, h = rib.clientHeight; if (!w) return;
   rib.width = w * DPR; rib.height = h * DPR; rctx.setTransform(DPR, 0, 0, DPR, 0, 0); rctx.clearRect(0, 0, w, h);
-  const base = h - 18, X = i => i / N * w;
+  const base = h - 18, X = i => i / N * w, light = App.lightLook();
   let hist = null, mx = 0;
   if (focus) { hist = new Float32Array(66); for (const i of focus.set) hist[vb[i]]++; for (let b = 0; b < 66; b++) { hist[b] /= Math.sqrt(bookN[b]); mx = Math.max(mx, hist[b]); } }
   rctx.font = '500 11.5px Inter, system-ui, sans-serif'; rctx.textAlign = 'left';
@@ -1095,9 +1097,9 @@ function drawRibbon() {
   // chapters you have read
   if (App.readSet && App.readSet.size) { rctx.globalAlpha = 0.95; rctx.fillStyle = '#f59e26'; for (const ci of App.readSet) { const C = CH[ci]; rctx.fillRect(X(C.s), base + 6, Math.max(1, X(C.s + C.n) - X(C.s)), 2); } }
   rctx.globalAlpha = 1;
-  rctx.fillStyle = 'rgba(255,255,255,.35)'; rctx.fillRect(X(bookFirst[39]) - 0.5, base - 4, 1, 13);
-  if (hist) { rctx.fillStyle = '#efe8d6'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 14); }
-  if (sel >= 0) { const x = X(sel); rctx.fillStyle = '#fff'; rctx.shadowColor = '#f59e26'; rctx.shadowBlur = 10; rctx.fillRect(Math.max(0, Math.min(w - 2, x - 1)), base - 6, 2, 17); rctx.shadowBlur = 0; }
+  rctx.fillStyle = light ? 'rgba(70,40,8,.6)' : 'rgba(255,255,255,.35)'; rctx.fillRect(X(bookFirst[39]) - 0.5, base - 4, 1, 13);
+  if (hist) { rctx.fillStyle = light ? '#2c2117' : '#efe8d6'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 14); }
+  if (sel >= 0) { const x = X(sel); rctx.fillStyle = light ? '#2c2117' : '#fff'; rctx.shadowColor = '#f59e26'; rctx.shadowBlur = 10; rctx.fillRect(Math.max(0, Math.min(w - 2, x - 1)), base - 6, 2, 17); rctx.shadowBlur = 0; }
 }
 App.drawRibbon = drawRibbon;
 let ribDown = false;
@@ -1381,7 +1383,7 @@ function updateHover() {
   cv.classList.toggle('pt', i >= 0);
   if (i !== hover) {
     hover = i;
-    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:#b6aa8d">${App.topicTip(i)}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
+    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:var(--mute)">${App.topicTip(i)}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
     tip.style.opacity = i >= 0 ? 1 : 0;
   }
   if (i >= 0) {
