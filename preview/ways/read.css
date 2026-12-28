@@ -166,7 +166,7 @@ body.picked #reader .bar2{display:none}
 #picker.all .sc{flex:1;min-height:0;display:flex;padding:0 14px 14px}
 #picker .bx{flex:1;display:grid;gap:5px;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(30px,1fr)) auto repeat(4,minmax(30px,1fr))}
 #picker .bx h3{grid-column:1/-1;margin:3px 2px 0;font:600 13px/17px var(--sans);color:var(--mu)}
-#picker .bx button{min-width:0;padding:0 3px;border-radius:9px;border:1px solid color-mix(in srgb,var(--c) 46%,var(--card));background:color-mix(in srgb,var(--c) 17%,var(--card));font-size:14.5px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#picker .bx button{min-width:0;padding:0 1px;border-radius:9px;border:1px solid color-mix(in srgb,var(--c) 46%,var(--card));background:color-mix(in srgb,var(--c) 17%,var(--card));font-size:13.5px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden;-webkit-tap-highlight-color:transparent}
 #picker:not([data-look=dark]) .bx button{border-color:color-mix(in srgb,var(--c) 70%,#8a4b08);background:color-mix(in srgb,var(--c) 34%,var(--card))}
 #picker .bx :is(.m,.s){display:none}
 @media (max-width:900px){#picker .bx{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto repeat(7,minmax(30px,1fr)) auto repeat(5,minmax(30px,1fr))}#picker .bx .f{display:none}#picker .bx .m{display:inline}}
@@ -191,7 +191,7 @@ body.picked #reader .bar2{display:none}
   #picker .bx{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto repeat(8,minmax(30px,1fr)) auto repeat(6,minmax(30px,1fr))}
   #picker .bx button{padding:0;font-size:clamp(11px,3.2vw,14px)}
   /* a shorter or narrower phone: six across and shorter names, so that the boxes stay tall enough for a thumb */
-  @media (max-height:759px),(max-width:374px){#picker .bx{gap:4px;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto repeat(7,minmax(30px,1fr)) auto repeat(5,minmax(30px,1fr))}#picker .bx button{padding:0 1px;font-size:13px}#picker .bx .m{display:none}#picker .bx .s{display:inline}}
+  @media (max-height:759px),(max-width:374px){#picker .bx{gap:4px;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto repeat(7,minmax(30px,1fr)) auto repeat(5,minmax(30px,1fr))}#picker .bx button{padding:0 1px;font-size:clamp(11.5px,3.75vw,13px)}#picker .bx .m{display:none}#picker .bx .s{display:inline}}
   #picker .chs{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
 }
 #pop{width:360px;max-width:calc(100% - 20px);max-height:60%;overflow:auto}
