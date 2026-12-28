@@ -83,3 +83,7 @@ body:is([data-look=cream],[data-look=white]) :is(.rf,#tip b,#peek b,.rh-to,#bBac
 body:is([data-look=cream],[data-look=white]) :is(#ribbon,.lg i,.bg i,.grp i,.bar i[style*=background],.rh-bar i){filter:brightness(.78) saturate(1.25)}
 body:is([data-look=cream],[data-look=white]) :is(.bg i,.lg i,.grp i){box-shadow:none}
 body:is([data-look=cream],[data-look=white]) .chip.gold{color:var(--on);background:var(--gold);border-color:var(--gold)}
+/* a shadow that vanishes into the night would be a smudge on a light bar */
+body:is([data-look=cream],[data-look=white]) #caption{z-index:3}
+body:is([data-look=cream],[data-look=white]) #results{box-shadow:0 26px 40px -14px rgba(0,0,0,.45)}
+body:is([data-look=cream],[data-look=white]) :is(.glass:not(#results),#reader){box-shadow:0 8px 20px -6px rgba(0,0,0,.4)}
