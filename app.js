@@ -1167,12 +1167,16 @@ function snip(s, hl) {
   return (a > 0 ? '…' : '') + out + esc(part.slice(last)) + (b < s.length ? '…' : '');
 }
 new window.MutationObserver(() => qIn.setAttribute('aria-expanded', results.classList.contains('on'))).observe(results, { attributes: true, attributeFilter: ['class'] });
-qIn.addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(runSearch, 160); });
+qIn.addEventListener('input', () => { rIdx = -1; clearTimeout(sT); sT = setTimeout(runSearch, 160); });
 qIn.addEventListener('focus', () => { if (results.innerHTML) results.classList.add('on'); });
 qIn.addEventListener('keydown', e => {
   const items = [...results.querySelectorAll('.ri')];
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rIdx = Math.max(0, Math.min(items.length - 1, rIdx + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((el, k) => { el.classList.toggle('on', k === rIdx); el.setAttribute('aria-selected', k === rIdx); }); if (items[rIdx]) qIn.setAttribute('aria-activedescendant', items[rIdx].id); items[rIdx]?.scrollIntoView({ block: 'nearest' }); }
-  if (e.key === 'Enter') { clearTimeout(sT); runSearch(); const it = [...results.querySelectorAll('.ri')][Math.max(0, rIdx)]; if (it) pick(it); }
+  // Enter opens what the arrow keys stand on, or a reference that was typed. For anything else it keeps the list up, to choose from.
+  if (e.key === 'Enter') {
+    const k = rIdx; clearTimeout(sT); runSearch(); const all = [...results.querySelectorAll('.ri')], it = k >= 0 ? all[k] : all[0]?.matches('.go[data-i]:not([data-head]),[data-con]') ? all[0] : null;
+    if (it) pick(it); else if (page.covers() || W <= 700) qIn.blur();                                              // the phone's keyboard makes room for the list
+  }
   if (e.key === 'Escape') { if (qIn.value) { qIn.value = ''; runSearch(); } else qIn.blur(); }
 });
 function pick(it) {
