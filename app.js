@@ -7,7 +7,6 @@ import { makeWords } from './words.js';
 import { initPairs } from './pairs.js';
 import { initHeads } from './heads.js';
 import { GOLDS, WORDS, makeSky, makeLook, through, HID } from './sphere.js';
-import { schemeOf, tone, toneHex } from './colors.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -149,12 +148,11 @@ function loadThemes(quiet) {
 }
 
 // ---------- colours and attributes ----------
-let HUE = schemeOf('bronze');                                // the sphere's colors as they are now
 const GC = GROUPS.map((gr, k) => new THREE.Color(GOLDS[k]));
-const SV = new Float32Array(N), COL = new Float32Array(N * 3), SZ = new Float32Array(N), PH = new Float32Array(N), GR = new Float32Array(N), BK = new Float32Array(N), ORD = new Float32Array(N), HI = new Float32Array(N), RD = new Float32Array(N), JIT = new Float32Array(N);
+const SV = new Float32Array(N), COL = new Float32Array(N * 3), SZ = new Float32Array(N), PH = new Float32Array(N), GR = new Float32Array(N), BK = new Float32Array(N), ORD = new Float32Array(N), HI = new Float32Array(N), RD = new Float32Array(N);
 let avg = 0; for (let i = 0; i < N; i++) avg += T[i].length; avg /= N;
 for (let i = 0; i < N; i++) {
-  const c = GC[groupOf[vb[i]]], j = JIT[i] = 0.94 + Math.random() * 0.12;
+  const c = GC[groupOf[vb[i]]], j = 0.94 + Math.random() * 0.12;
   COL[i * 3] = c.r * j; COL[i * 3 + 1] = c.g * j; COL[i * 3 + 2] = c.b * j;
   SZ[i] = T[i] ? 0.75 + 0.55 * Math.min(1.7, Math.sqrt(T[i].length / avg)) : 0.45;
   PH[i] = Math.random(); GR[i] = groupOf[vb[i]]; BK[i] = vb[i]; ORD[i] = i / N;
@@ -237,11 +235,10 @@ if (sky) { scene.add(sky.mesh); cv.addEventListener('webglcontextrestored', () =
   }));
   st.renderOrder = -9; scene.add(st);
 }
-const HAZE = [[0.780, 0.330, 0.090], [0.940, 0.630, 0.310]];
 const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), new THREE.ShaderMaterial({
-  uniforms: { uK: { value: 1 }, uLow: { value: new THREE.Vector3(...HAZE[0]) }, uTop: { value: new THREE.Vector3(...HAZE[1]) } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uK: { value: 1 } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform float uK;uniform vec3 uLow,uTop;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.6)*uK;vec3 c=mix(uLow,uTop,pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.3,1.0);
+  fragmentShader: `uniform float uK;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.6)*uK;vec3 c=mix(vec3(0.780,0.330,0.090),vec3(0.940,0.630,0.310),pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.3,1.0);
     #include <colorspace_fragment>
   }`
 }));
@@ -382,13 +379,13 @@ const ribMesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = fa
 // The links of the chosen verse, each drawn twice: an amber line through the globe, and a pale gold line around it.
 // They shoot out from the verse, then a small spark travels along each. What runs behind the globe is drawn first and dimly.
 const LINK = { uGrow: { value: 1 }, uOp: { value: 0 } };
-const linkMat = (w, frag, more = {}) => { const m = ribMat(w, 0.34, `
+const linkMat = (w, frag) => { const m = ribMat(w, 0.34, `
   float hd=fract(uTime*0.16+vPh)*1.35-0.15,d=vT-hd,sp=exp(-d*d*1400.0)*step(d,0.01);
   float grown=1.0-smoothstep(uGrow-0.03,uGrow+0.005,vT),tip=exp(-676.0*(vT-uGrow)*(vT-uGrow))*step(uGrow,0.995);
-  float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow, ...more }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
+  float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
 const inMat = linkMat(3.6, `float near=smoothstep(-0.9,0.7,vDeep);a=(c*(0.42+1.3*sp+tip)+g*(0.13+0.4*sp+0.4*tip))*mix(0.5,1.0,near)*k;gl_FragColor=vec4(mix(col*mix(0.75,1.1,near),vec3(1.000,0.941,0.792),c*0.7*max(sp,tip)),a);`);
 const outMat = linkMat(3.0, `a=(c*(0.5+1.2*sp+tip)+g*(0.08+0.35*sp+0.35*tip))*(1.0-vHid)*k;if(a<0.002)discard;gl_FragColor=vec4(mix(col,vec3(1.000,0.971,0.893),c*0.7*max(sp,tip)),a);`);
-const hidMat = linkMat(2.4, `a=c*0.32*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(uRed,uGreen,uBlue,a);`, { uRed: { value: 0.550 }, uGreen: { value: 0.261 }, uBlue: { value: 0.072 } });
+const hidMat = linkMat(2.4, `a=c*0.32*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(vec3(0.550,0.261,0.072),a);`);
 const NOGEO = new THREE.BufferGeometry(), inMesh = ribMesh(NOGEO, inMat), outMesh = ribMesh(NOGEO, outMat), hidMesh = ribMesh(NOGEO, hidMat);
 hidMesh.renderOrder = 1; inMesh.renderOrder = 5; outMesh.renderOrder = 12; scene.add(hidMesh, inMesh, outMesh);
 const AMBER = new THREE.Color('#ff8a1c'), PALE = new THREE.Color('#fee8ab');
@@ -454,7 +451,7 @@ document.head.appendChild(hudSt);
 const hudBar = hud.querySelector('.rh-bar i'), hudText = hud.querySelector('.rh-text');
 function buildRide(a, b) {
   clearGroup(rideGroup);
-  rideGroup.add(ribMesh(ribbonGeo(beamPts(a, b, 160), C3.set(toneHex(HUE, '#fbe099')), 0), rideMat));
+  rideGroup.add(ribMesh(ribbonGeo(beamPts(a, b, 160), C3.set('#fbe099'), 0), rideMat));
 }
 // breadcrumbs: every ride remembers where it began, and Back rides you home in reverse
 const trail = [];
@@ -563,7 +560,7 @@ const look = makeLook(THREE, { vGeo, VU, N, sky: sky ? sky.texture : null }), LG
 for (const m of look.parts) scene.add(m);
 
 // planets of glass (one per section and one per book), the central light, and the orbits
-const paintBodies = () => { const c = new THREE.Color(); for (const m of [look.rooms, look.skins]) { for (let g = 0; g < 10; g++) m.setColorAt(g, c.set(GROUPS[g].c)); for (let b = 0; b < 66; b++) m.setColorAt(10 + b, c.set(bColor(b))); } for (const m of [look.rooms, look.skins]) m.instanceColor.needsUpdate = true; }; paintBodies();
+{ const c = new THREE.Color(); for (const m of [look.rooms, look.skins]) { for (let g = 0; g < 10; g++) m.setColorAt(g, c.set(GROUPS[g].c)); for (let b = 0; b < 66; b++) m.setColorAt(10 + b, c.set(bColor(b))); } }
 const BM = new THREE.Matrix4(), BV = new THREE.Vector3(), BQ = new THREE.Quaternion(), BS = new THREE.Vector3();
 function placeBodies(v) {
   const ws = v <= 1 ? sstep(0.4, 0.95, v) : 1 - sstep(1, 1.5, v), wb = sstep(1.45, 1.95, v), m = look.rooms;
@@ -571,35 +568,13 @@ function placeBodies(v) {
   for (let b = 0; b < 66; b++) m.setMatrixAt(10 + b, BM.compose(BV.fromArray(BKC[b]), BQ, BS.setScalar(Math.max(1e-4, BKR[b] * wb))));
   m.instanceMatrix.needsUpdate = true; m.count = look.skins.count = wb > 0 ? 76 : 10; m.visible = look.skins.visible = v > 0.4;
 }
-const SUN = [[0, '#fff8e6', 1], [0.18, '#fbde8e', 0.9], [0.45, '#fa9f17', 0.28], [1, '#dc8b11', 0]];
-const sunMap = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g2 = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, h, a] of SUN) { const t = toneHex(HUE, h); g2.addColorStop(at, `rgba(${[1, 3, 5].map(q => parseInt(t.slice(q, q + 2), 16)).join()},${a})`); } x.fillStyle = g2; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
-const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunMap(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g2 = x.createRadialGradient(64, 64, 0, 64, 64, 64); g2.addColorStop(0, 'rgba(255,248,230,1)'); g2.addColorStop(0.18, 'rgba(251,222,142,.9)'); g2.addColorStop(0.45, 'rgba(250,159,23,.28)'); g2.addColorStop(1, 'rgba(220,139,17,0)'); x.fillStyle = g2; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 sun.visible = false; scene.add(sun);
 const orbits = GROUPS.map((gr, g) => {
   const pts = []; for (let k = 0; k <= 160; k++) { const a = k / 160 * Math.PI * 2; pts.push(new THREE.Vector3(RING[g] * Math.cos(a), 0, -RING[g] * Math.sin(a))); }
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: gr.c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   l.visible = false; l.renderOrder = -1; scene.add(l); return l;
 });
-
-
-// ---------- another color for the sphere (colors.js), chosen in Settings ----------
-// The sphere, its sky, its names and its links turn together; the theme islands keep their own colors
-const hueCss = document.createElement('style'); document.head.append(hueCss);
-App.setHue = id => {
-  const to = schemeOf(id); if (to === HUE) return; HUE = to;
-  const f = c => tone(to, c), h = x => toneHex(to, x);
-  look.dye(f); sky?.dye(f); atmo.material.uniforms.uLow.value.set(...f(HAZE[0])); atmo.material.uniforms.uTop.value.set(...f(HAZE[1]));
-  GROUPS.forEach((gr, k) => { gr.c = h(WORDS[k]); GC[k].set(h(GOLDS[k])); orbits[k].material.color.set(gr.c); });
-  AMBER.set(h('#ff8a1c')); PALE.set(h('#fee8ab')); GOLD.set(h('#f59e26')); [hidMat.uniforms.uRed.value, hidMat.uniforms.uGreen.value, hidMat.uniforms.uBlue.value] = f([0.550, 0.261, 0.072]);
-  sun.material.map.dispose(); sun.material.map = sunMap(); paintBodies();
-  for (let i = 0; i < N; i++) { const c = GC[groupOf[vb[i]]], j = JIT[i]; COL[i * 3] = c.r * j; COL[i * 3 + 1] = c.g * j; COL[i * 3 + 2] = c.b * j; }
-  vGeo.attributes.aColor.needsUpdate = true; App.emit('hue', to.id); buildThread(); buildSel(); buildLens();
-  hueCss.textContent = to.c ? `#bHome{background:linear-gradient(180deg,${h('#fbdb82')},${h('#fba73d')});color:${h('#221600')}}#ftag{background:${h('#fde39a')};color:${h('#221600')}}.lb.x.far span{color:${h('#ebb273')};border-color:${h('#c87e10')}}.lb.x.far i{border-color:${h('#b8761d')}}
-    body :is(#stage,#labels,#facing,#caption,.brand){--gold:${h('#f59e26')}}@media (hover:hover) and (pointer:fine){#bHome:hover{background:linear-gradient(180deg,${h('#fee5a3')},${h('#fdb460')})}#facing:hover b{color:${h('#fbdb82')}}}` : '';
-  document.querySelectorAll('#legend .lg').forEach((el, k) => el.style.setProperty('--c', GROUPS[k].c));
-  bandCache = null; document.querySelectorAll('.lb').forEach(el => { el._t = null; });            // names and links on the sphere are written anew
-  if (cardAt >= 0) showCard(cardAt, cAll); drawRibbon();
-};
 
 let composer = null, bloom = null;
 if (!App.no3d)
