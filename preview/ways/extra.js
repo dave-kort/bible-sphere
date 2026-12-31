@@ -215,7 +215,7 @@ function drawMap(cvs, hot, route) {
   const sx = r.width / (lo1 - lo0), sy = r.height / (la1 - la0), s = Math.min(sx, sy * 1.25);
   const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
   const X = lon => r.width / 2 + (lon - cx) * s, Y = lat => r.height / 2 - (lat - cy) * s / 1.25;
-  const light = App.lightLook(); own = /green|amber/.test(document.body.dataset.look) && getComputedStyle(document.body), tone = own && own.getPropertyValue('--ga'), dot = own && own.getPropertyValue('--gold').trim();
+  const light = App.lightLook(), own = /green|amber/.test(document.body.dataset.look) && getComputedStyle(document.body), tone = own && own.getPropertyValue('--ga'), dot = own && own.getPropertyValue('--gold').trim();
   x.fillStyle = tone ? `rgba(${tone},.3)` : light ? 'rgba(138,75,8,.3)' : 'rgba(247,193,134,.3)';
   for (const p of PLACES) if (p.lat != null) { const px = X(p.lon), py = Y(p.lat); if (px > -2 && px < r.width + 2 && py > -2 && py < r.height + 2) x.fillRect(px - .7, py - .7, 1.4, 1.4); }
   if (route && pts.length > 1) { x.strokeStyle = tone ? `rgba(${tone},.55)` : light ? 'rgba(138,75,8,.6)' : 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
