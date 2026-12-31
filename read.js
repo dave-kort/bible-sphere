@@ -149,7 +149,7 @@ export function makePage(App, api) {
   function toVerse(i, how) {
     if (App.pairs?.holding) return;                                // a word was tapped: its line is where the eyes are
     const el = verseEl(i); if (!el) return;
-    const r = el.getBoundingClientRect(), p = rBody.getBoundingClientRect(), up = body.classList.contains('study') && !wide(), top = p.top + (up ? 50 : 70), end = up ? rd.getBoundingClientRect().bottom - $('#study').offsetHeight - 50 : p.bottom - 90;   // up: Study covers the lower part of the page
+    const r = el.getBoundingClientRect(), p = rBody.getBoundingClientRect(), up = body.classList.contains('study') && !wide(), top = p.top + (up ? 50 : 70), pl = $('#player.on')?.offsetTop || 0, end = up ? rd.getBoundingClientRect().bottom - $('#study').offsetHeight - 50 : Math.min(p.bottom - 90, pl > innerHeight / 2 ? pl - 70 : Infinity);   // up: Study covers the lower part of the page; pl: a verse being read never starts behind the player
     if (how === 'new' || r.top < top || r.top > end) { still = performance.now() + 900; bare(false); rBody.scrollTo({ top: rBody.scrollTop + r.top - p.top - (up ? 62 : p.height * 0.28), behavior: how === 'new' || RM ? 'auto' : 'smooth' }); }
   }
   // show verse i's chapter; pick: the person chose this verse, so mark it

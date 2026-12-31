@@ -1,9 +1,9 @@
 {
-"v": "fe9a346e5a01868d",
+"v": "3ea121af37abf2c6",
 "size": {
 "files": [
-14554210,
-6081888
+14554356,
+6081955
 ],
 "orig": [
 58410390,
@@ -130,7 +130,7 @@
 "plans.js": "20b3e22eff283a69af82dd46b3229dc0",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
 "read.css": "4ce6055c993545cbb49a1c8f3cf32ca9",
-"read.js": "c432e3fd276137c05833d4f5a2bca5f7",
+"read.js": "79997e2fbc6b9b7f2b7add74490a6c05",
 "readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "b89d52491284c7f3299bbc15bbe69746",
 "sound.js": "e7718a7d561dd7c000dd548f0a59a657",
