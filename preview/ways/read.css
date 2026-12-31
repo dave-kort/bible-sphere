@@ -175,6 +175,7 @@ body.picked #reader .bar2{display:none}
 #picker .bx h3{grid-column:1/-1;margin:3px 2px 0;font:600 13px/17px var(--sans);color:var(--mu)}
 #picker .bx button{min-width:0;padding:0 1px;border-radius:9px;border:1px solid color-mix(in srgb,var(--c) 46%,var(--card));background:color-mix(in srgb,var(--c) 17%,var(--card));font-size:13.5px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden;-webkit-tap-highlight-color:transparent}
 #picker:is([data-look=cream],[data-look=white]) .bx button{border-color:color-mix(in srgb,var(--c) 70%,#8a4b08);background:color-mix(in srgb,var(--c) 34%,var(--card))}
+#picker[data-look=green] .bx button{border-color:color-mix(in srgb,var(--c) 24%,#3d6830);background:color-mix(in srgb,var(--c) 9%,#13220d)}
 #picker .bx :is(.m,.s){display:none}
 @media (max-width:900px){#picker .bx{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto repeat(7,minmax(30px,1fr)) auto repeat(5,minmax(30px,1fr))}#picker .bx .f{display:none}#picker .bx .m{display:inline}}
 @media (min-width:701px) and (max-height:600px){#picker.all .sc{padding-bottom:8px}#picker .bx{gap:4px;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:auto repeat(4,minmax(30px,1fr)) auto repeat(3,minmax(30px,1fr))}#picker .bx button{font-size:13px}#picker .bx :is(.f,.m){display:none}#picker .bx .s{display:inline}}
