@@ -44,6 +44,8 @@ button{cursor:pointer;background:none;border:0}
 // the look the reader chose, on the page before anything is drawn (read.js keeps it from here on)
 (function () { var l; try { l = JSON.parse(localStorage.getItem('bsb-sphere-v2')).prefs.look; } catch (e) {}
   if (l === 'auto') l = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream'; document.body.dataset.look = l === 'dark' || l === 'white' ? l : 'cream'; })();
+// the globe alone while the verses fly in; app.js brings the menus once they have settled. A link to a verse goes straight there
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && (!location.hash || history.state?.own || navigator.standalone)) document.body.classList.add('intro');
 </script>
 
 <style>

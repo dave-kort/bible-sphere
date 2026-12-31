@@ -1297,6 +1297,13 @@ function pickAt(x, y, radius, reach = 1) {                  // up close a dot is
 }
 App.centerVerse = () => pickAt(W / 2 + VO.x * -1, H / 2 - VO.y, Math.max(W, H));
 const pickR = () => Math.max(9, Math.min(40, 0.018 * VU.uScale.value / DPR / Math.max(0.05, cam.dist - 1) * 0.55));
+// the opening shows the globe alone (index.html). The menus come when the last verse has settled, or at once with a first tap or key
+let introTap = false;
+const introEnd = () => { if (!document.body.classList.contains('intro')) return false; document.body.classList.replace('intro', 'arriving'); setTimeout(() => document.body.classList.remove('arriving'), 1000); wake(); return true; };
+addEventListener('pointerdown', () => { introTap = introEnd(); }, { capture: true, passive: true });
+for (const ev of ['keydown', 'wheel', 'focusin']) addEventListener(ev, introEnd, { capture: true, passive: true });
+for (const ev of ['userSelect', 'select', 'journey', 'hash']) App.on(ev, introEnd);
+if (App.no3d || SOLO) introEnd();
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   $('#hint').classList.remove('on'); results.classList.remove('on');
@@ -1346,7 +1353,7 @@ const endPtr = e => {
       lastTap = null; tween = null; zoomAt(e.clientX, e.clientY, 0.5); App._dblT = tapNow; drag = null; return;
     }
     if (drag.moved < 6 && tapNow - drag.t < 600) lastTap = { x: e.clientX, y: e.clientY, t: tapNow };
-    if (drag.moved < 6 && performance.now() - drag.t < 600) {
+    if (drag.moved < 6 && performance.now() - drag.t < 600 && !introTap) {
       const i = pickAt(e.clientX, e.clientY, e.pointerType === 'mouse' ? pickR() : Math.max(pickR(), 18));
       if (i < 0) { const g = hitGlobe(e.clientX, e.clientY); if (g) ripple(g); }
       if (i >= 0) {
@@ -1716,7 +1723,7 @@ function frame(now) {
     perf.t += dt; perf.n++;
     if (perf.t > 3) { if (perf.t / perf.n > 1 / 28) { perf.slow++; if (perf.slow >= 2 && DPR > 1) { DPR = DPR > 1.5 ? 1.5 : 1; perf.slow = 0; resize(); } else if (perf.slow >= 3 && view.bloom) { view.bloom = false; } } else perf.slow = 0; perf.t = 0; perf.n = 0; }
   }
-  if (VU.uReveal.value < 2) { if (!revealStart) { revealStart = App.openedAt = now; App.emit('opening'); } VU.uReveal.value = Math.min(2, (now - revealStart) / 4200 * 1.02); }
+  if (VU.uReveal.value < 2) { if (!revealStart) { revealStart = App.openedAt = now; App.emit('opening'); } VU.uReveal.value = Math.min(2, (now - revealStart) / 4200 * 1.02); if (VU.uReveal.value >= 2) introEnd(); }
   const rev = Math.min(1, VU.uReveal.value);
   threadGeo.setDrawRange(0, Math.floor(rev * N));
   if (morph) { const k = Math.min(1, (now - morph.t0) / morph.dur); VU.uMorph.value = k; if (k >= 1) endMorph(); }
@@ -1789,6 +1796,7 @@ addEventListener('resize', () => { refit = true; wake(); });      // a new size 
 resize();
 requestAnimationFrame(frame);
 setTimeout(() => $('#loader').classList.add('done'), 60);
+setTimeout(introEnd, 9000);                                       // whatever happens to the picture, the menus come
 setTimeout(() => { if (sel < 0 && !journey && !capEl.classList.contains('on')) $('#hint').classList.add('on'); }, 1800);   // gone again before the verse of the day needs its place
 setTimeout(() => $('#hint').classList.remove('on'), 13000);
 if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to turn · Pinch to zoom · Tap any dot';
@@ -1816,7 +1824,7 @@ App.hitGlobe = hitGlobe;
 App.replayOpening = RM || App.no3d ? null : () => {
   if (morph) return; if (ride) ride.t0 = -1e9; stopJourney(); stopPath(); openReader(false); clearSel(); clearFocus(); trail.length = 0; showBack(); tween = null;
   if (SP.v > 0 || SP.to > 0) { SP.v = SP.to = 0; placeBodies(0); settleSpread(); showSpread(); }
-  cam.vYaw = cam.vPitch = 0; cam.T.set(0, 0, 0); cam.rad = 1; qUpright(dirLL(HOME.lon, HOME.lat, new THREE.Vector3()), cam.q); cam.tDist = homeDist(); cam.dist = 7.5; revealStart = 0; VU.uReveal.value = 0; wake();
+  cam.vYaw = cam.vPitch = 0; cam.T.set(0, 0, 0); cam.rad = 1; qUpright(dirLL(HOME.lon, HOME.lat, new THREE.Vector3()), cam.q); cam.tDist = homeDist(); cam.dist = 7.5; revealStart = 0; VU.uReveal.value = 0; document.body.classList.add('intro'); wake();
 };
 App.ready = true;
 // Coming back or following a link? The app marks every address it writes itself (the mark stays with that page of the browser's

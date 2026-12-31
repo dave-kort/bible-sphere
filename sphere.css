@@ -67,6 +67,10 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
 }
 @media (max-width:350px){.way button{padding:0 6px}}
 @media (prefers-reduced-motion:reduce){#card,#facing{transition:none}}
+/* the opening: only the globe, until every verse is in its place. Then the menus come up around it */
+body.arriving :is(#top>*,#dock,#hint,#facing,#labels){animation:menusin .9s ease-out}
+@keyframes menusin{from{opacity:0}}
+body.intro :is(#top>*,#dock,#hint,#facing,#labels){opacity:0!important;pointer-events:none!important}
 body[data-look=dark] #card .chip.gold{color:#221600;border-color:transparent;background:linear-gradient(180deg,#fbdb82,#fba73d)}
 
 /* One look for everything. Cream, White or Dark is chosen in Settings or under Aa, and every bar, panel, menu, message and pop-up
