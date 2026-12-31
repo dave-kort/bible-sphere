@@ -196,7 +196,7 @@ export function makePage(App, api) {
   // ----- opening and closing
   function opened(on) {
     cover(); $('#bRead').classList.toggle('hot', on); $('#bRead').setAttribute('aria-pressed', on);
-    if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study) study(true); }
+    if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study && !body.classList.contains('focusread')) study(true); }      // the full page opens with nothing beside the words
     else { closeSheet(); $('#vs').hidden = true; unpick(); ways(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
   }
   // Read opens the verse on the small card or the one being read aloud, and otherwise the place you left

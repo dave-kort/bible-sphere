@@ -19,7 +19,7 @@ body:is(.reading,.solo) #toRead{display:none}
 /* with a verse chosen, the way back shares its place: one half goes out to the sphere, the other drops into the reading right there */
 #bHere,#wRead .all{display:none}
 body.card #ways #bHome{border-radius:14px 0 0 14px;padding-right:14px}
-body.card #bHere{flex:none;display:flex;align-items:center;gap:8px;height:44px;margin-left:-7px;padding:0 18px 0 13px;border-radius:0 14px 14px 0;font-size:15px;font-weight:600;color:var(--btt,#221600);background:var(--btn,linear-gradient(180deg,#fbdb82,#fba73d));box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
+body.card #bHere{clip-path:inset(-40px -40px -40px 0);flex:none;display:flex;align-items:center;gap:8px;height:44px;margin-left:-7px;padding:0 18px 0 13px;border-radius:0 14px 14px 0;font-size:15px;font-weight:600;color:var(--btt,#221600);background:var(--btn,linear-gradient(180deg,#fbdb82,#fba73d));box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
 #bHere svg{width:20px;height:20px;flex:none}
 @media (hover:hover) and (pointer:fine){body.card #bHere:hover{background:var(--bth,linear-gradient(180deg,#fee5a3,#fdb460))}}
 body.card #bHome .wide,body.card #wRead .mine{display:none}body.card #bHome .slim,body.card #wRead .all{display:inline}

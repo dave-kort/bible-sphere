@@ -1307,7 +1307,7 @@ let introTap = false;
 const introEnd = () => { if (!document.body.classList.contains('intro')) return false; document.body.classList.replace('intro', 'arriving'); setTimeout(() => document.body.classList.remove('arriving'), 1000); wake(); return true; };
 addEventListener('pointerdown', () => { introTap = introEnd(); }, { capture: true, passive: true });
 for (const ev of ['keydown', 'wheel', 'focusin']) addEventListener(ev, introEnd, { capture: true, passive: true });
-for (const ev of ['userSelect', 'journey', 'hash']) App.on(ev, introEnd);
+for (const ev of ['userSelect', 'select', 'journey', 'hash']) App.on(ev, introEnd);
 if (App.no3d || SOLO) introEnd();
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
