@@ -155,14 +155,18 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       void main(){vec2 q=(gl_PointCoord*2.0-1.0)*(vS*vE+1.0)/vS;float r=length(q);float a=1.0-smoothstep(1.0-2.4/max(vS,2.4),1.0,r);
         float h=vG*exp(-r*r*0.85)*(1.0-smoothstep(vE*0.7,vE,r));if(a+h<0.006)discard;
         vec3 n=vec3(q.x,-q.y,sqrt(max(0.0,1.0-min(r*r,1.0))));float d=max(0.0,dot(n,${KEY})),big=smoothstep(4.0,14.0,vS);
-        // a polished bead: a lamp inside it, the light above on its shoulder
-        vec2 o=q-vec2(0.16,0.20);float lamp=exp(-dot(o,o)*2.6),edge=pow(max(1.0-n.z,0.0),2.5),win=smoothstep(0.945,0.995,d);
-        vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,vec3(0.92,0.52,0.21),0.40)*lamp*0.80+vColor*vec3(1.0,0.60,0.28)*edge*0.55+vec3(1.0,0.86,0.70)*win*0.34)*big;
+        // a small crystal ball: clear glass at its edge, where what lies behind it shows through; milky in the middle, so a number on it reads as on paper.
+        // The light comes in on its shoulder, crosses it and gathers on the far side, and a fine bright line runs around the rim.
+        vec2 o=q-vec2(0.16,0.20),g=q-vec2(0.34,0.44);float lamp=exp(-dot(o,o)*2.6),rim=1.0-n.z,edge=pow(max(rim,0.0),2.5),win=smoothstep(0.945,0.985,d),pool=exp(-dot(g,g)*7.0)*(1.0-smoothstep(0.80,0.98,r));
+        float line=smoothstep(0.80,0.93,r)*(1.0-smoothstep(0.95,1.0,r)),up=0.5+0.5*dot(q,vec2(-0.55,-0.75)),milk=mix(0.0,1.0-smoothstep(0.38,0.80,r),clamp(vNum.z*1.3,0.45,1.0));
+        vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,vec3(0.92,0.52,0.21),0.40)*lamp*0.80+vColor*vec3(1.0,0.60,0.28)*edge*0.55)*big;
         // too bright a colour would run to lemon yellow on a screen; this keeps its own hue instead
         float top=max(c.r,max(c.g,c.b));c*=mix(1.0,1.0/max(top,1.0),0.75);
+        float clear=mix(1.0,mix(0.56,1.0,milk),big);   // how solid the glass is here
+        vec3 shine=(vec3(1.0,0.90,0.76)*(win*0.55+line*(0.10+0.55*up*up*up))+vColor*pool*0.40)*big*a;
       float ink=0.0;if(vNum.z>0.01){vec2 e=q*vS*0.5/vNum.y*${NUM.em.toFixed(1)};if(abs(e.x)<62.0&&abs(e.y)<30.0){float n=floor(vNum.x-0.5);vec2 tile=vec2(mod(n,${NUM.cols.toFixed(1)}),floor(n/${NUM.cols.toFixed(1)}))+0.5;
         ink=vNum.z*textureLod(uNums,(tile*vec2(${NUM.w.toFixed(1)},${NUM.h.toFixed(1)})+e)/vec2(${(NUM.cols * NUM.w).toFixed(1)},${(NUM.rows * NUM.h).toFixed(1)}),max(0.0,log2(${NUM.em.toFixed(1)}/vNum.y)-0.5)).a;}}
-        gl_FragColor=vec4(mix(c*a+vColor*h*(1.0-a*0.6),${lin('#251800')},ink),a)*vA;
+        gl_FragColor=vec4(mix(c*a*clear+shine+vColor*h*(1.0-a*0.6),${lin('#251800')},ink),a*max(clear,ink))*vA;
         ${OUT}
       }`
   });
