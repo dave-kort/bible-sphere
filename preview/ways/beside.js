@@ -159,7 +159,7 @@ function sphereSide({ App, ch, say, arrange, lay, going, later }) {
 
   // ----- what you've read and how you like the sphere to look come from the reading window as you change them there
   function mirror(json) {
-    try { const j = JSON.parse(json); if (!j) return; const { S } = App.extra; Object.assign(S, j); S.prefs = { ...j.prefs, sound: false, chimes: false, haptics: false }; App.readSet.clear(); for (const c of j.read || []) App.readSet.add(c); App.extra.refresh(); } catch (e) { console.warn('could not mirror', e); }
+    try { const j = JSON.parse(json); if (!j) return; const { S } = App.extra; Object.assign(S, j); S.prefs = { ...j.prefs, sound: false, chimes: false, haptics: false, taps: false }; App.readSet.clear(); for (const c of j.read || []) App.readSet.add(c); App.extra.refresh(); } catch (e) { console.warn('could not mirror', e); }
   }
   const KEY = 'bsb-sphere-v2'; try { mirror(localStorage.getItem(KEY)); } catch (e) {}
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) mirror(e.newValue); });

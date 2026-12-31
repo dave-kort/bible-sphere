@@ -719,6 +719,7 @@ let hashAt = -1e9;
 function select(i, opt = {}) {
   if (i < 0 || i >= N || morph) return;
   const prev = sel, chChanged = sel < 0 || chOf[sel] !== chOf[i];
+  App.emit('picked', { i, prev, opt });                       // for the sound: before the work of drawing, so that it answers at once
   sel = i; App.sel = i; readAt = -1; if (opt.fly !== false) ripple(V3.fromArray(P, i * 3));
   applyHi(); buildSel(); chLine.visible = layout !== 'theme';
   growAt = performance.now() + (opt.fly === false ? 0 : 350); LINK.uGrow.value = 0;   // its links shoot out as the globe turns to it
@@ -1411,7 +1412,7 @@ function updateHover() {
 // ---------- keyboard ----------
 function step(d) {
   const on = document.body.classList.contains('reading'), i = on && page.picked < 0 ? sel : Math.max(0, Math.min(N - 1, sel + d));
-  App.emit('userSelect'); select(i, { open: on, card: !on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
+  App.emit('userSelect'); select(i, { open: on, card: !on, pick: true, step: d }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
 }
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && e.target.closest?.('#side :is(input,textarea,select)')) { $('#sTitle').focus({ preventScroll: true }); return; }     // out of the box first; the next Esc closes the panel
@@ -1728,7 +1729,7 @@ function frame(now) {
     perf.t += dt; perf.n++;
     if (perf.t > 3) { if (perf.t / perf.n > 1 / 28) { perf.slow++; if (perf.slow >= 2 && DPR > 1) { DPR = DPR > 1.5 ? 1.5 : 1; perf.slow = 0; resize(); } else if (perf.slow >= 3 && view.bloom) { view.bloom = false; } } else perf.slow = 0; perf.t = 0; perf.n = 0; }
   }
-  if (VU.uReveal.value < 2) { if (!revealStart) revealStart = now; VU.uReveal.value = Math.min(2, (now - revealStart) / 4200 * 1.02); if (VU.uReveal.value >= 2) introEnd(); }
+  if (VU.uReveal.value < 2) { if (!revealStart) { revealStart = App.openedAt = now; App.emit('opening'); } VU.uReveal.value = Math.min(2, (now - revealStart) / 4200 * 1.02); if (VU.uReveal.value >= 2) introEnd(); }
   const rev = Math.min(1, VU.uReveal.value);
   threadGeo.setDrawRange(0, Math.floor(rev * N));
   if (morph) { const k = Math.min(1, (now - morph.t0) / morph.dur); VU.uMorph.value = k; if (k >= 1) endMorph(); }
@@ -1822,6 +1823,15 @@ addEventListener('hashchange', () => {
   if (!location.hash.slice(1)) { if (sel >= 0) { stopJourney(); openReader(false); clearSel(); if (!flat) flyTo(cam.lon, HOME.lat, homeDist(), undefined, O3, 1); } return; }   // back to where you started
   if (sel < 0 || location.hash.slice(1) !== slug(sel)) { stopJourney(); fromHash(); }
 });
+// for the sound (sound.js): what is moving, and why
+App.motion = () => ({ aim: tween ? tween.t : null, drag: !!(drag && drag.moved > 4), pinch: ptrs.size === 2, ride, reveal: VU.uReveal.value, flat, home: homeDist() });
+App.hitGlobe = hitGlobe;
+// the opening once more: the verses wrap around the globe again
+App.replayOpening = RM || App.no3d ? null : () => {
+  if (morph) return; if (ride) ride.t0 = -1e9; stopJourney(); stopPath(); openReader(false); clearSel(); clearFocus(); trail.length = 0; showBack(); tween = null;
+  if (SP.v > 0 || SP.to > 0) { SP.v = SP.to = 0; placeBodies(0); settleSpread(); showSpread(); }
+  cam.vYaw = cam.vPitch = 0; cam.T.set(0, 0, 0); cam.rad = 1; qUpright(dirLL(HOME.lon, HOME.lat, new THREE.Vector3()), cam.q); cam.tDist = homeDist(); cam.dist = 7.5; revealStart = 0; VU.uReveal.value = 0; document.body.classList.add('intro'); wake();
+};
 App.ready = true;
 // Coming back or following a link? The app marks every address it writes itself (the mark stays with that page of the browser's
 // history, never in the link). So a marked address is a reload or a restored tab, and the site opens fresh with the box closed;

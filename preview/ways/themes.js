@@ -21,7 +21,7 @@ const CSS = `
 @media (hover:hover) and (pointer:fine){.tv:hover{background:rgba(var(--wa,255,255,255),.06)}}
 .tv .rf{display:block;margin-bottom:2px;font:600 13px/1.3 var(--sans)}`;
 // one earthy color for each island: greens, browns and reds, none of them blue, pink or purple, chosen so that neighbors differ; the last is the faint one
-const EARTH = ['#8f6846', '#b5402a', '#b98a2c', '#bd5a28', '#417530', '#7b8a30', '#98302a', '#a9762f', '#ab633f', '#6a8f3a', '#a06a3c', '#b5682c', '#8d784c', '#86803a', '#5a4a34'];
+const EARTH = ['#8f6846', '#b5402a', '#b98a2c', '#6a8f3a', '#417530', '#7b8a30', '#98302a', '#bd5a28', '#a9762f', '#ab633f', '#86803a', '#b5682c', '#a06a3c', '#8d784c', '#5a4a34'];
 // the same colors, light enough to read as words
 const NAME = EARTH.map(h => 'rgb(' + [1, 3, 5].map((q, j) => Math.round(parseInt(h.slice(q, q + 2), 16) * 0.3 + [255, 246, 228][j] * 0.7)).join() + ')');
 const BOOK = 'The New Topical Text Book (1897)';
@@ -61,7 +61,7 @@ export function init(App, { load, labels }) {
       uniforms: { uK: { value: 0 }, uAt: { value: C.map((c, h) => new THREE.Vector4(...c, M.round[h])) }, uEdge: { value: M.round.map(r => Math.cos(r + 0.05)) }, uTint: { value: EARTH.map(h => new THREE.Color(h)) } },
       vertexShader: 'varying vec3 vP,vN;void main(){vP=normalize(position);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader: `uniform float uK,uEdge[${n}];uniform vec4 uAt[${n}];uniform vec3 uTint[${n}];varying vec3 vP,vN;void main(){vec3 p=normalize(vP),c=vec3(0.0);float a=0.0;
-        for(int h=0;h<${n};h++){float d=dot(p,uAt[h].xyz);if(d>uEdge[h]){float s=acos(min(d,1.0))-uAt[h].w,q=(s-0.015)/0.0045,inn=1.0-smoothstep(0.012,0.020,s),edge=exp(-q*q),faint=h==${n - 1}?0.35:1.0;c=uTint[h]*(0.30+0.75*edge);a=max(inn*0.62,edge*0.8)*faint;}}
+        for(int h=0;h<${n};h++){float d=dot(p,uAt[h].xyz);if(d>uEdge[h]){float s=acos(min(d,1.0))-uAt[h].w,q=(s-0.0115)/0.0035,inn=1.0-smoothstep(0.010,0.015,s),edge=exp(-q*q),faint=h==${n - 1}?0.35:1.0;c=uTint[h]*(0.30+0.75*edge);a=max(inn*0.62,edge*0.8)*faint;}}
         float key=max(dot(normalize(vN),normalize(vec3(-0.5,0.62,0.62))),0.0);if(a*uK<0.004)discard;gl_FragColor=vec4(c*(0.55+0.65*key),a*uK);
         #include <colorspace_fragment>
       }` }));
@@ -78,7 +78,7 @@ export function init(App, { load, labels }) {
   App.on('layoutStart', to => { goal = to === 'theme' ? 1 : 0; if (goal && !base) { shore(); if (!App.no3d && labels.scene) lay(); } if (labels.still && base) dye(goal); });
   App.on('frame', dt => { const to = goal && !labels.spread() ? 1 : 0; if (k !== to) dye(to > k ? Math.min(1, k + dt / 1.6) : Math.max(0, k - dt / 1.1)); });   // among the planets every verse is gold again
   // the island at a point of the globe, or -1 in the gaps between them
-  const island = (x, y, z) => { if (!M) return -1; const h = nearest([x, y, z], M._c ||= M.center.map(place), M.round); return nearest.d < 0.02 ? h : -1; };
+  const island = (x, y, z) => { if (!M) return -1; const h = nearest([x, y, z], M._c ||= M.center.map(place), M.round); return nearest.d < 0.015 ? h : -1; };
   const islandName = h => [M.names[h], h < M.names.length - 1 ? `${num(under[h].length, 'topic')} · ${num(M.count[h], 'verse')}` : num(M.count[h], 'verse'), 'See its topics', NAME[h]];
   App.on('openIsland', h => { topic = -1; head = h < M.names.length - 1 ? h : -1; filter = ''; App.openSide('explore', { tab: 'topics' }); });
   App.topicTip = i => { const o = M?.of[i]; return !M ? '' : !o.length ? 'not in the topic book' : o.slice(0, 2).map(n => esc(name(n))).join(', ') + (o.length > 2 ? ` and ${o.length - 2} more` : ''); };
@@ -93,11 +93,12 @@ export function init(App, { load, labels }) {
       const [x, y] = proj(c[0] * 1.01, c[1] * 1.01, c[2] * 1.01); const sub = num(M.count[h], 'verse') + (M.ours[h] && h < M.names.length - 1 ? ' · our shelf' : ''), [w, tall] = room(M.names[h], sub, W > 700 ? 10.2 : 8.8, 6.4, W > 700 ? 180 : 150);
       // where the island's near shore lies on screen, straight down and straight up from its middle
       const uc = up.x * c[0] + up.y * c[1] + up.z * c[2], u = [up.x - uc * c[0], up.y - uc * c[1], up.z - uc * c[2]], ul = Math.hypot(...u) || 1, r = M.round[h];
-      const shore = s => { const a = Math.cos(r), b = Math.sin(r) * s / ul; return proj(c[0] * a + u[0] * b, c[1] * a + u[1] * b, c[2] * a + u[2] * b)[1]; }, foot = shore(-1), top = shore(1), big = foot - top > tall + 34 && r > 0.2;
-      for (const y0 of big ? [y - tall / 2] : [foot + 5, top - tall - 1, y - tall / 2]) {
-        if (x < w / 2 || x > W - w / 2 || y0 < 8 || y0 > H - 40 || !free(x - w / 2, y0, w, tall)) continue;
+      const shore = s => { const a = Math.cos(r), b = Math.sin(r) * s / ul; return proj(c[0] * a + u[0] * b, c[1] * a + u[1] * b, c[2] * a + u[2] * b)[1]; }, foot = shore(-1), top = shore(1), big = foot - top > tall + 12;
+      // the name lies on its own island, so it can't be taken for a neighbor's; on a small one it goes without its count, and beside it only as a last resort
+      const bare = tall - 21; for (const [y0, high] of big ? [[y - tall / 2, tall], [y - bare / 2, bare]] : [[y - bare / 2, bare], [foot + 5, tall], [top - tall - 1, tall]]) {
+        if (x < w / 2 || x > W - w / 2 || y0 < 8 || y0 > H - 40 || !free(x - w / 2, y0, w, high)) continue;
         const el = pool[k++]; el.classList.remove('tp');
-        set(el, 'k' + h, x, y0, op * Math.min(1, (facing - 0.12) * 6) * (h === M.names.length - 1 ? 0.75 : 1), NAME[h], `${esc(M.names[h])}<small>${sub}</small>`); break;
+        set(el, 'k' + h + (high === bare ? 'b' : ''), x, y0, op * Math.min(1, (facing - 0.12) * 6) * (h === M.names.length - 1 ? 0.75 : 1), NAME[h], esc(M.names[h]) + (high === bare ? '' : `<small>${sub}</small>`)); break;
       }
     }
     const px = H / 2 / Math.tan(fov / 2) / Math.max(0.05, cd - 1), cand = [], near = Math.max(0, Math.min(1, (2.2 - cd) / 0.35));   // from afar only the headings
