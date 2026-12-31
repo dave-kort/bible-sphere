@@ -280,7 +280,7 @@ body.covered:has(#player.on) #stBody{padding-bottom:calc(140px + var(--rsb,0px))
 #player.on{z-index:9;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
 body.covered #player.on{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 /* no scrap of a line shows between the player and the bar: the words fade out above the player */
-body.covered:has(#player.on) #reader::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--pg) calc(100% - 34px),transparent);z-index:1;pointer-events:none}
+@media screen{body.covered:has(#player.on) #reader .pg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--pg) calc(100% - 34px),transparent);z-index:1;pointer-events:none}}
 #plNote{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(440px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:18px;background:rgba(30,22,15,.95);border:1px solid rgba(255,236,206,.18);color:#f4ead7;font-size:14px;line-height:1.4;text-align:left}
 #plNote[hidden]{display:none}
 #plNote .chip{flex:none;min-height:44px;background:#f59e26;border-color:#f59e26;color:#160e01}
