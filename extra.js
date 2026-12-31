@@ -7,6 +7,7 @@ import { initKeep } from './keep.js';
 import { initVoices } from './voices.js';
 import { initFeel, says } from './feel.js';
 import { initSound } from './sound.js';
+import { choices, schemeOf } from './colors.js';
 const $ = s => document.querySelector(s);
 
 export async function init(App) {
@@ -549,10 +550,11 @@ function setPref(k, v) {
 function applyPrefs() {
   const p = S.prefs;
   App.view.arcs = p.arcs !== false; App.view.fly = p.fly !== false; App.view.thread = !!p.thread; App.view.labels = p.labels !== false;
-  App.setLight(!!p.light); App.setHeat(!!p.heat);
+  App.setLight(!!p.light); App.setHeat(!!p.heat); App.setHue(p.hue);
   App.page.apply(p);
   if (p.quality && p.quality !== App.quality) App.setQuality(p.quality);
 }
+const pickHue = id => { setPref('hue', id); App.renderSide({ keepScroll: true }); $('#sBody [data-hue][aria-pressed=true]')?.focus({ preventScroll: true }); };
 App.setPref = setPref; applyPrefs();
 App.on('look', () => { const s = $('#sBody [data-pref=look]'); if (s) s.value = S.prefs.look || 'cream'; if ($('#sBody .map')) App.renderSide({ keepScroll: true }); });
 const feel = App.feel = initFeel(App, () => S.prefs.haptics !== false);
@@ -599,8 +601,9 @@ App.SIDES.settings = {
     return { grp: 'Settings', title: 'View & sound', html: `
       <div class="opt"><span>Look<small>For every page, menu and panel</small></span><select data-pref="look" aria-label="Look">${[['cream', 'Cream'], ['white', 'White'], ['dark', 'Dark'], ['green', 'Green on black'], ['amber', 'Amber on black'], ['auto', 'Match my device']].map(([k, n]) => `<option value="${k}"${(p.look || 'cream') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="sec"><span><b>The sphere</b></span></div>
+      ${choices(schemeOf(p.hue))}
       ${sw('arcs', p.arcs !== false, 'Lines to a verse’s cross-references')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
-${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Vibration', says())}
+${sw('heat', !!p.heat, 'Reading heat map', schemeOf(p.hue).c ? 'Chapters glow brighter the more you read them' : 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Vibration', says())}
       ${App.beside ? `<button class="li" data-act="beside" aria-pressed="${App.beside.open}"><span>${App.beside.open ? 'Close the sphere’s own window' : 'Sphere on a second screen'}<span class="sub">In its own window, turning to the verse you’re reading</span></span><small>${App.beside.open ? '✓' : '›'}</small></button>` : ''}
       <div class="sec"><span><b>Sound</b></span></div>
       ${tones()}${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
@@ -622,6 +625,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
     if (s) { const k = s.dataset.pref, on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(k, on); }
     if (f) { setPref('fs', Math.max(0.85, Math.min(2, Math.round(((S.prefs.fs || 1) + f.dataset.fs * 0.1) * 100) / 100))); App.renderSide({ keepScroll: true }); }
     if (a) App.resetView();
+    const hue = e.target.closest('[data-hue]'); if (hue) pickHue(hue.dataset.hue);
     if (e.target.closest('[data-act=backup]')) backup.open();
     if (e.target.closest('[data-act=home]')) kept.open();
     if (e.target.closest('[data-act=about]')) { App.renderSide({ about: true }); $('#sTitle').focus({ preventScroll: true }); }

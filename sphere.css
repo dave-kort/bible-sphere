@@ -108,3 +108,9 @@ body:is([data-look=cream],[data-look=white]) .chip.gold{color:var(--on);backgrou
 body:is([data-look=cream],[data-look=white]) #caption{z-index:3}
 body:is([data-look=cream],[data-look=white]) #results{box-shadow:0 26px 40px -14px rgba(0,0,0,.45)}
 body:is([data-look=cream],[data-look=white]) :is(.glass:not(#results),#reader){box-shadow:0 8px 20px -6px rgba(0,0,0,.4)}
+/* the colors to choose from, in Settings (colors.js) */
+.hues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.hues button{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:84px;padding:10px 4px 8px;border-radius:12px;border:1px solid transparent;font-size:13.5px;line-height:1.2;text-align:center;color:var(--soft,#ddd7c6)}
+.hues i{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fffdf8 0 7%,transparent 17%),radial-gradient(circle at 70% 74%,var(--h1),transparent 46%),linear-gradient(168deg,var(--h1) 8%,var(--h2) 46%,var(--h3) 92%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28),inset -4px -6px 10px rgba(0,0,0,.34),0 2px 6px rgba(0,0,0,.3)}
+.hues button[aria-pressed=true]{border-color:var(--gold);background:rgba(var(--ga,245,158,38),.13);font-weight:600;color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.hues button:hover{background:rgba(var(--wa,255,255,255),.07)}}

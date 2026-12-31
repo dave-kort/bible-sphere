@@ -11,20 +11,21 @@ const KEY = 'normalize(vec3(-0.5,0.62,0.62))', OUT = '#include <colorspace_fragm
 const RND = 'vec3 rnd(float s){return fract(sin(vec3(s*127.1,s*311.7,s*74.7)+1.7)*43758.5453)*2.0-1.0;}';
 
 // ---------- the sky: a warm, slow nebula, painted once into a box around the world, then only looked at ----------
+const NIGHT = [[0.0048, 0.0028, 0.0004], [0.0082, 0.0048, 0.0008], [0.0807, 0.0359, 0.0062], [0.1229, 0.0596, 0.0153], [0.0339, 0.0175, 0.0000]];   // the colors of that nebula: the dark at the foot and the top, then its clouds
 export function makeSky(THREE, renderer, size) {
   const NOISE = `float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
     float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
     float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n3(p);p=p*2.03+1.7;a*=.5;}return s;}`;
   const VSKY = 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
   const box = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const paint = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: VSKY, fragmentShader: `varying vec3 vP;${NOISE}
+  const paint = new THREE.ShaderMaterial({ uniforms: { uN: { value: NIGHT.map(c => new THREE.Vector3(...c)) } }, side: THREE.BackSide, depthWrite: false, vertexShader: VSKY, fragmentShader: `uniform vec3 uN[5];varying vec3 vP;${NOISE}
     void main(){vec3 d=normalize(vP);
       vec3 w=vec3(fbm(d*2.1+3.1),fbm(d*2.1+11.7),fbm(d*2.1+7.4))-0.5;float a=fbm(d*1.7+w*1.6),b=fbm(d*3.6-w*2.4+5.0),fine=fbm(d*8.0+w*3.0);
       float bd=dot(d,normalize(vec3(.35,.8,-.45)))*1.9,band=exp(-bd*bd),cloud=smoothstep(.42,.82,a)*(0.25+0.9*band),lane=smoothstep(.62,.36,b);
-      vec3 c=mix(vec3(0.0048,0.0028,0.0004),vec3(0.0082,0.0048,0.0008),d.y*0.5+0.5);
-      c+=vec3(0.0807,0.0359,0.0062)*cloud*(0.35+fine)*(1.0-0.75*lane);
-      c+=vec3(0.1229,0.0596,0.0153)*pow(smoothstep(.50,.86,b),2.0)*band*(0.3+fine);
-      c+=vec3(0.0339,0.0175,0.0000)*pow(smoothstep(.46,.9,fbm(d*2.6+w+9.0)),2.0);
+      vec3 c=mix(uN[0],uN[1],d.y*0.5+0.5);
+      c+=uN[2]*cloud*(0.35+fine)*(1.0-0.75*lane);
+      c+=uN[3]*pow(smoothstep(.50,.86,b),2.0)*band*(0.3+fine);
+      c+=uN[4]*pow(smoothstep(.46,.9,fbm(d*2.6+w+9.0)),2.0);
       gl_FragColor=vec4(c,1.0);}` });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 24), paint), stage = new THREE.Scene(), eye = new THREE.CubeCamera(1, 300, box);
   const show = new THREE.ShaderMaterial({ uniforms: { uSky: { value: box.texture } }, side: THREE.BackSide, depthWrite: false, vertexShader: VSKY,
@@ -33,7 +34,7 @@ export function makeSky(THREE, renderer, size) {
     }` });
   const bake = () => { const at = mesh.parent; mesh.material = paint; stage.add(mesh); try { eye.update(renderer, stage); mesh.material = show; } catch (e) { /* then it is painted each time instead */ } if (at) at.add(mesh); else stage.remove(mesh); };
   bake(); mesh.renderOrder = -10;
-  return { mesh, bake, texture: box.texture };
+  return { mesh, bake, texture: box.texture, dye(f) { NIGHT.forEach((c, k) => paint.uniforms.uN.value[k].set(...f(c))); bake(); } };
 }
 
 // The verse numbers, each painted in the exact middle of its own small tile (by the ink itself, not by the letter's box).
@@ -54,16 +55,19 @@ function numbers(THREE) {
   return t;
 }
 export function makeLook(THREE, { vGeo, VU, N, sky }) {
-  const lin = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
+  // every color of the look, written here in bronze; colors.js turns every one together when another scheme is picked
+  const OWN = [], uC = { value: Array.from({ length: 40 }, () => new THREE.Vector3()) }, CD = 'uniform vec3 uC[40];';
+  const put = c => { let k = OWN.findIndex(o => o.join() === c.join()); if (k < 0) { k = OWN.push(c) - 1; uC.value[k].set(...c); } return `uC[${k}]`; };
+  const lin = h => { const c = new THREE.Color(h); return put([c.r, c.g, c.b].map(v => +v.toFixed(4))); }, raw = (...c) => put(c);
   // uGlass: 1 on the sphere, 0 among the planets; uBack: how much of the far side shows; uSel: 1 while a verse is chosen; uOn: the book in front, or the chosen verse's
   // uRip: where a verse was touched, and how long ago; uTouch: where the pointer rests on the glass, and how strongly; uLive: 1 while the globe turns by itself
-  const G = { uGlass: { value: 1 }, uBack: { value: 1 }, uSel: { value: 0 }, uOn: { value: -1 }, uRip: { value: new THREE.Vector4(0, 1, 0, 99) }, uTouch: { value: new THREE.Vector4(0, 1, 0, 0) }, uLive: { value: 0 }, uIsle: { value: 0 },   // uIsle: 1 among the theme islands, which keep their own colors and full size
+  const G = { uC, uGlass: { value: 1 }, uBack: { value: 1 }, uSel: { value: 0 }, uOn: { value: -1 }, uRip: { value: new THREE.Vector4(0, 1, 0, 99) }, uTouch: { value: new THREE.Vector4(0, 1, 0, 0) }, uLive: { value: 0 }, uIsle: { value: 0 },   // uIsle: 1 among the theme islands, which keep their own colors and full size
     // uNums: every verse number, painted once; uNum: how strongly they show; uBox: places on the page where a number would sit under words
     uNums: { value: numbers(THREE) }, uNum: { value: 0 }, uDPR: { value: 1 }, uPage: { value: new THREE.Vector2(1, 1) }, uBox: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uBoxN: { value: 0 }, uTime: VU.uTime, uSky: { value: sky } };
 
   // ---------- the verses ----------
   // A device may allow no more than 16 inputs for each verse, and three adds three of its own (position, normal, uv), so several travel together here: 13 in all.
-  const VS = `uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass,uIsle,uNum,uDPR,uBoxN;uniform vec2 uPage;uniform vec3 uCam;uniform vec4 uRip,uTouch,uBox[32];uniform float uMask[10];
+  const VS = `${CD}uniform float uTime,uScale,uWorld,uReveal,uFocus,uPrev,uMorph,uLight,uFlat,uHeat,uFar,uBack,uSel,uOn,uLive,uGlass,uIsle,uNum,uDPR,uBoxN;uniform vec2 uPage;uniform vec3 uCam;uniform vec4 uRip,uTouch,uBox[32];uniform float uMask[10];
     attribute vec3 aColor,aTo,aCen;attribute vec4 aFix;attribute vec2 aRoom;attribute float aSize,aHi,aRead,aSaved,aNum;varying vec3 vColor,vNum;
     #define aPhase aFix.x
     #define aGroup aFix.y
@@ -95,13 +99,13 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       dim*=mix(1.0,hi>1.0?1.0:hi>0.5?0.85:max(on>0.5?0.72:0.50,aSaved*0.85),uSel*(1.0-foc));
       dim*=mix(1.0,mix(0.2,1.2,rd),uLight)*mix(1.0,mix(0.45,1.0+0.5*aRead,rd),uHeat);
       vec3 col=mix(aColor,${lin('#fedf8a')},rd*uLight*0.6);
-      vec3 heat=aRead<0.5?mix(vec3(0.78,0.22,0.07),vec3(1.0,0.56,0.16),aRead*2.0):mix(vec3(1.0,0.56,0.16),vec3(1.0,0.93,0.72),aRead*2.0-1.0);
+      vec3 heat=aRead<0.5?mix(${raw(0.78, 0.22, 0.07)},${raw(1.0, 0.56, 0.16)},aRead*2.0):mix(${raw(1.0, 0.56, 0.16)},${raw(1.0, 0.93, 0.72)},aRead*2.0-1.0);
       col=mix(col,heat,uHeat*rd);col=mix(col,${lin('#fff1cd')},aSaved*0.6);
       // a verse the chosen one leads to is warm amber; the chosen verse itself is white gold
       col=mix(col,${lin('#ec903c')}*1.6,smoothstep(1.0,1.2,aHi)*(1.0-smoothstep(1.4,2.0,aHi))*uSel);
-      col=mix(col,vec3(1.0,0.95,0.82)*1.8,smoothstep(1.6,2.2,aHi));
-      col=mix(col,vec3(1.0,0.9,0.66)*1.25,smoothstep(0.3,0.9,hi)*(1.0-smoothstep(1.0,1.2,aHi))*max(foc,uSel*0.5));
-      col*=mix(vec3(1.0,0.66,0.40),vec3(1.0),smoothstep(0.2,1.0,dim));      // what steps back turns to copper, never to grey
+      col=mix(col,${raw(1.0, 0.95, 0.82)}*1.8,smoothstep(1.6,2.2,aHi));
+      col=mix(col,${raw(1.0, 0.9, 0.66)}*1.25,smoothstep(0.3,0.9,hi)*(1.0-smoothstep(1.0,1.2,aHi))*max(foc,uSel*0.5));
+      col*=mix(${raw(1.0, 0.66, 0.4)},vec3(1.0),smoothstep(0.2,1.0,dim));      // what steps back turns to copper, never to grey
       vec3 e=normalize(normalMatrix*nn),v=normalize(-mv.xyz);float key=max(dot(e,${KEY}),0.0);
       // each verse is cut a little differently, so as the globe turns one after another flashes
       vec3 cut=normalize(normalMatrix*normalize(nn+rn*0.42));float fl=pow(max(dot(reflect(-v,cut),${KEY}),0.0),70.0);
@@ -118,14 +122,14 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
         // each keeps the color of its own part of the Bible; the light that comes in over your shoulder falls on the wall below and to the right,
         // so that wall looks round; toward the rim the verses sink back into the glass
         float glow=0.80+0.55*max(e.y*0.5-e.x*0.45,0.0)+0.75*pow(max(dot(e,normalize(vec3(0.55,-0.52,-0.62))),0.0),2.0);
-        vColor=mix(${lin('#86532a')},col*vec3(0.66,0.43,0.29),0.72)*glow*mix(mix(0.80,1.0,smoothstep(1.7,2.9,cl)),0.86,uFlat)*mix(dim,0.62,uSel)*(1.0+life*1.6);
+        vColor=mix(${lin('#86532a')},col*${raw(0.66, 0.43, 0.29)},0.72)*glow*mix(mix(0.80,1.0,smoothstep(1.7,2.9,cl)),0.86,uFlat)*mix(dim,0.62,uSel)*(1.0+life*1.6);
         vColor*=1.0-0.34*smoothstep(0.16,0.55,dot(vColor,vec3(0.3,0.6,0.1)));    // the palest parts never outshine the side that faces you
         if(hi>1.0)vColor=${lin('#dd8834')}*1.3;
         vA=rv*mix(0.05,1.0,mk)*uBack*mix(0.50,1.0,back)*(hi>1.0?1.35:1.0);w*=mix(1.18,1.5,max(uFlat,smoothstep(2.0,2.9,cl)));vG=0.0;
       }else{
         float rim=smoothstep(0.0,0.42,face);
-        vColor=col*mix(mix(vec3(0.40,0.27,0.17),vec3(0.62,0.58,0.54),uIsle),vec3(1.12),key)*mix(mix(vec3(0.46,0.30,0.18),vec3(0.62,0.56,0.50),uIsle),vec3(1.0),rim)*dim;
-        vColor*=mix(1.72,1.55,uIsle)+on*mix(0.22,0.12,uSel)+life*0.9;vColor+=vec3(1.0,0.86,0.6)*fl*(0.20+0.35*uLive)*dim*rim;
+        vColor=col*mix(mix(${raw(0.4, 0.27, 0.17)},vec3(0.62,0.58,0.54),uIsle),vec3(1.12),key)*mix(mix(${raw(0.46, 0.3, 0.18)},vec3(0.62,0.56,0.50),uIsle),vec3(1.0),rim)*dim;
+        vColor*=mix(1.72,1.55,uIsle)+on*mix(0.22,0.12,uSel)+life*0.9;vColor+=${raw(1.0, 0.86, 0.6)}*fl*(0.20+0.35*uLive)*dim*rim;
         vA=rv*mix(0.06,1.0,mk);
         vG=(0.05+0.10*key+0.16*smoothstep(0.012,0.05,w/dist)+fl*0.16+min(life,2.0)*0.26+smoothstep(0.9,1.3,hi)*0.45+smoothstep(1.8,2.3,aHi)*0.5)*mix(0.5,1.0,dim);
       }
@@ -151,7 +155,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
         float a=(1.0-smoothstep(mix(0.45,0.86,bk),1.0,r))*mix(1.0,0.62+0.38*smoothstep(0.35,0.92,r),bk);if(a<0.01)discard;
         vec2 o=q-vec2(0.30,0.36),k=q+vec2(0.36,0.42);gl_FragColor=vec4(vColor*mix(1.12,0.62+0.95*exp(-dot(o,o)*4.5)+0.55*smoothstep(0.55,0.95,r)+0.55*exp(-dot(k,k)*38.0),bk),a*vA);
         ${OUT}
-      }` : `uniform sampler2D uNums;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;
+      }` : `${CD}uniform float uIsle;uniform sampler2D uNums;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;
       void main(){vec2 q=(gl_PointCoord*2.0-1.0)*(vS*vE+1.0)/vS;float r=length(q);float a=1.0-smoothstep(1.0-2.4/max(vS,2.4),1.0,r);
         float h=vG*exp(-r*r*0.85)*(1.0-smoothstep(vE*0.7,vE,r));if(a+h<0.006)discard;
         vec3 n=vec3(q.x,-q.y,sqrt(max(0.0,1.0-min(r*r,1.0))));float d=max(0.0,dot(n,${KEY})),big=smoothstep(4.0,14.0,vS);
@@ -159,11 +163,11 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
         // The light comes in on its shoulder, crosses it and gathers on the far side, and a fine bright line runs around the rim.
         vec2 o=q-vec2(0.16,0.20),g=q-vec2(0.34,0.44);float lamp=exp(-dot(o,o)*2.6),rim=1.0-n.z,edge=pow(max(rim,0.0),2.5),win=smoothstep(0.945,0.985,d),pool=exp(-dot(g,g)*7.0)*(1.0-smoothstep(0.80,0.98,r));
         float line=smoothstep(0.80,0.93,r)*(1.0-smoothstep(0.95,1.0,r)),up=0.5+0.5*dot(q,vec2(-0.55,-0.75)),milk=mix(0.0,1.0-smoothstep(0.38,0.80,r),clamp(vNum.z*1.3,0.45,1.0));
-        vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,vec3(0.92,0.52,0.21),0.40)*lamp*0.80+vColor*vec3(1.0,0.60,0.28)*edge*0.55)*big;
+        vec3 c=vColor*mix(0.85+1.1*exp(-r*r*5.0),0.42+0.34*d,big);c+=(mix(vColor,mix(${raw(0.92, 0.52, 0.21)},vec3(0.92,0.52,0.21),uIsle),0.40)*lamp*0.80+vColor*mix(${raw(1.0, 0.6, 0.28)},vec3(1.0,0.60,0.28),uIsle)*edge*0.55)*big;
         // too bright a colour would run to lemon yellow on a screen; this keeps its own hue instead
         float top=max(c.r,max(c.g,c.b));c*=mix(1.0,1.0/max(top,1.0),0.75);
         float clear=mix(1.0,mix(0.56,1.0,milk),big);   // how solid the glass is here
-        vec3 shine=(vec3(1.0,0.90,0.76)*(win*0.55+line*(0.10+0.55*up*up*up))+vColor*pool*0.40)*big*a;
+        vec3 shine=(${raw(1.0, 0.9, 0.76)}*(win*0.55+line*(0.10+0.55*up*up*up))+vColor*pool*0.40)*big*a;
       float ink=0.0;if(vNum.z>0.01){vec2 e=q*vS*0.5/vNum.y*${NUM.em.toFixed(1)};if(abs(e.x)<62.0&&abs(e.y)<30.0){float n=floor(vNum.x-0.5);vec2 tile=vec2(mod(n,${NUM.cols.toFixed(1)}),floor(n/${NUM.cols.toFixed(1)}))+0.5;
         ink=vNum.z*textureLod(uNums,(tile*vec2(${NUM.w.toFixed(1)},${NUM.h.toFixed(1)})+e)/vec2(${(NUM.cols * NUM.w).toFixed(1)},${(NUM.rows * NUM.h).toFixed(1)}),max(0.0,log2(${NUM.em.toFixed(1)}/vNum.y)-0.5)).a;}}
         gl_FragColor=vec4(mix(c*a*clear+shine+vColor*h*(1.0-a*0.6),${lin('#251800')},ink),a*max(clear,ink))*vA;
@@ -178,7 +182,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   // inside the globe: a deep, warm room that bends the sky behind it, lit on the wall across from the light
   const room = new THREE.Mesh(new THREE.SphereGeometry(1.004, 96, 64), new THREE.ShaderMaterial({
     uniforms: G, side: THREE.BackSide, transparent: true, depthWrite: false, vertexShader: BALLV,
-    fragmentShader: `uniform float uGlass;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
+    fragmentShader: `${CD}uniform float uGlass;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
       vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2a160a')},${lin('#0b0502')},f)+textureCube(uSky,bent).rgb*0.4;
       float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=${lin('#94541f')}*(0.20*lit*lit+0.20*pow(lit,12.0)+0.17*pow(f,5.0)*(1.0-smoothstep(0.90,1.0,f)));gl_FragColor=vec4(c,0.95*uGlass);
       ${OUT}
@@ -188,7 +192,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   // the outer skin: a bright rim, a mirror of nebula and lamp, plus the fine sheen that the thread of verses gives the glass
   const skin = new THREE.Mesh(new THREE.SphereGeometry(1.004, 128, 96), new THREE.ShaderMaterial({
     uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: BALLV,
-    fragmentShader: `uniform float uGlass,uLive;uniform vec4 uRip;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=clamp(1.0-dot(n,v),0.0,1.0);vec3 r=reflect(-v,n);   // never below zero: a power of that is no number at all, and the glow blurs it into black patches
+    fragmentShader: `${CD}uniform float uGlass,uLive;uniform vec4 uRip;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=clamp(1.0-dot(n,v),0.0,1.0);vec3 r=reflect(-v,n);   // never below zero: a power of that is no number at all, and the glow blurs it into black patches
      
       float lit=0.35+0.65*max(dot(n,${KEY}),0.0),bx=smoothstep(0.80,0.84,dot(r,normalize(vec3(-0.55,0.62,0.56)))),low=smoothstep(0.90,0.99,dot(r,normalize(vec3(0.72,-0.5,0.48))));
       vec3 h=normalize(v+${KEY}),t=normalize(vec3(-vP.z,0.0001,vP.x)),tv=normalize((viewMatrix*vec4(t,0.0)).xyz);float th=dot(tv,h),sheen=pow(max(1.0-th*th,0.0),60.0)*max(dot(n,h),0.0)*smoothstep(1.0,0.8,abs(vP.y));
@@ -207,7 +211,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   const ball = new THREE.SphereGeometry(1, 40, 28);
   const rooms = new THREE.InstancedMesh(ball, new THREE.ShaderMaterial({
     uniforms: G, side: THREE.BackSide, transparent: true, blending: THREE.NoBlending, vertexShader: PV(true),
-    fragmentShader: `uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
+    fragmentShader: `${CD}uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
       vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2a160a')},${lin('#0b0502')},f)+textureCube(uSky,bent).rgb*0.4;
       float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=mix(${lin('#94541f')},vC,0.35)*(0.20*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,1.0);
       ${OUT}
@@ -215,7 +219,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
   }), 76);
   const skins = new THREE.InstancedMesh(ball, new THREE.ShaderMaterial({
     uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: PV(false),
-    fragmentShader: `uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=clamp(1.0-dot(n,v),0.0,1.0);vec3 r=reflect(-v,n);
+    fragmentShader: `${CD}uniform samplerCube uSky;varying vec3 vN,vV,vC;void main(){vec3 n=normalize(vN),v=normalize(vV);float fr=clamp(1.0-dot(n,v),0.0,1.0);vec3 r=reflect(-v,n);
       float lit=0.35+0.65*max(dot(n,${KEY}),0.0),bx=smoothstep(0.80,0.84,dot(r,normalize(vec3(-0.55,0.62,0.56)))),low=smoothstep(0.90,0.99,dot(r,normalize(vec3(0.72,-0.5,0.48))));
       vec3 c=mix(${lin('#dc9048')},vC,0.35)*(pow(fr,3.2)*0.80*lit+pow(fr,14.0)*1.3*lit)+textureCube(uSky,r*mat3(viewMatrix)).rgb*(0.15+2.2*pow(fr,2.0));
       c+=${lin('#ffe8ac')}*(bx*0.016+low*0.018);gl_FragColor=vec4(c,1.0);
@@ -231,12 +235,12 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     uniforms: { ...G, uScale: VU.uScale, uReveal: VU.uReveal }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `uniform float uTime,uScale,uReveal,uGlass;attribute float aS;varying float vA;${HID}void main(){float t=uTime*(0.02+0.03*aS)+aS*6.0,c=cos(t),s=sin(t);vec3 p=position;p.xz=mat2(c,-s,s,c)*p.xz;p.y+=0.03*sin(uTime*0.4+aS*40.0);
       vec4 mv=modelViewMatrix*vec4(p,1.0);float z=max(-mv.z,0.01);vA=(0.25+0.55*pow(max(0.5+0.5*sin(uTime*0.9+aS*60.0),0.0),3.0))*(1.0-hidden(p,cameraPosition))*smoothstep(0.25,0.7,z)*smoothstep(0.6,1.4,uReveal)*uGlass*0.5;gl_PointSize=clamp((0.0035+0.006*aS*aS)*uScale/z,1.5,26.0);gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying float vA;void main(){float r=length(gl_PointCoord*2.0-1.0);gl_FragColor=vec4(${lin('#e0a468')},exp(-r*r*3.5)*(1.0-smoothstep(0.7,1.0,r))*vA);
+    fragmentShader: `${CD}varying float vA;void main(){float r=length(gl_PointCoord*2.0-1.0);gl_FragColor=vec4(${lin('#e0a468')},exp(-r*r*3.5)*(1.0-smoothstep(0.7,1.0,r))*vA);
       ${OUT}
     }`
   }));
   dust.renderOrder = 13; dust.frustumCulled = false;
-  return { near, back, room, skin, dust, rooms, skins, G, parts: [room, rooms, back, skin, skins, near, dust] };
+  return { dye(f) { OWN.forEach((c, k) => uC.value[k].set(...f(c))); }, own: OWN, near, back, room, skin, dust, rooms, skins, G, parts: [room, rooms, back, skin, skins, near, dust] };
 }
 
 // Is a point behind the globe, seen from here? Lines that run around the outside use it, so a line behind the glass never seems to be in front.

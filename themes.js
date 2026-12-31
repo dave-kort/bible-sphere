@@ -77,6 +77,7 @@ export function init(App, { load, labels }) {
   }
   App.on('layoutStart', to => { goal = to === 'theme' ? 1 : 0; if (goal && !base) { shore(); if (!App.no3d && labels.scene) lay(); } if (labels.still && base) dye(goal); });
   App.on('frame', dt => { const to = goal && !labels.spread() ? 1 : 0; if (k !== to) dye(to > k ? Math.min(1, k + dt / 1.6) : Math.max(0, k - dt / 1.1)); });   // among the planets every verse is gold again
+  App.on('hue', () => { if (base) { base = labels.col.slice(); dye(k); } });      // another color for the sphere: the islands keep theirs
   // the island at a point of the globe, or -1 in the gaps between them
   const island = (x, y, z) => { if (!M) return -1; const h = nearest([x, y, z], M._c ||= M.center.map(place), M.round); return nearest.d < 0.015 ? h : -1; };
   const islandName = h => [M.names[h], h < M.names.length - 1 ? `${num(under[h].length, 'topic')} · ${num(M.count[h], 'verse')}` : num(M.count[h], 'verse'), 'See its topics', NAME[h]];
