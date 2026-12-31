@@ -402,7 +402,7 @@ function startListen(from, opt = {}) {
   V.start(from, { rate: +$('#plRate').value, t: opt.t, k: opt.k || V.reader() });
 }
 // the human readers
-const V = App.voices = initVoices(App, { S, aud, on: {
+const V = App.voices = initVoices(App, { S, aud, line: 'BroadcastChannel' in window ? new BroadcastChannel('bible-sphere-voice') : null, on: {
   play: () => goOn(),
   chapter(ci, was) { if (!L) return; App.emit('hearing', ci); const v = V.now.asked || V.now.verse || 1; L.i = CH[ci].s + v - 1; L.name = v > 1 ? ref(L.i) : chRef(ci); shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
   near() { shown(); },
@@ -416,6 +416,7 @@ const V = App.voices = initVoices(App, { S, aud, on: {
       : { taken: 'No sound yet. Something else on this device may be holding it, like a call. End that first, then try again.', still: `No sound yet. ${who}’s recording opened, but hasn’t started.`, shut: `No sound yet. ${who}’s recording hasn’t opened.`, none: `${who}’s recording can’t be reached right now.` }[w];
     if ($('#plSay').textContent !== m) $('#plSay').textContent = m;
   },
+  other() { toast('Paused here: the reading goes on in another window'); },
   slept() { toast('Sleep timer: your place is saved'); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); },
   stop() { stopListen(); },
   fail(why) {

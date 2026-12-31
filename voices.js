@@ -20,7 +20,8 @@ const SLEEP = [['', 'Off'], ['15', '15 minutes'], ['30', '30 minutes'], ['45', '
 // it is making sound, so there is never a gap: the next chapter is loaded early in a second player and takes over at once,
 // a finished chapter starts over until the next one speaks, and while a lost signal is being tried again a
 // hum too faint to hear keeps the page awake. All three players are opened by the first tap, because an iPhone asks for that.
-export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, make = () => new Audio(), apple = APPLE, rough = ROUGH }) {
+// line: a way to reach another copy of the site open on this device, so that only one of them reads aloud.
+export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, make = () => new Audio(), line = null, apple = APPLE, rough = ROUGH }) {
   const { CH, BOOKS, chOf, chRef, toast } = App;
   let P = null, tries = 0, sleep = null, told = false, want = false, held = 0, retry = 0, quiet = 0, look = 0, open = false; const times = new Map();
   let cur = aud, nxt = make(), next = '', nextBad = 0; const hum = make();
@@ -94,10 +95,23 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   // one tap on Try again: a new player, opened inside that tap, at the same place, and never muted
   function afresh() {
     if (!P) return; const old = cur, t = P.aim ? P.aim.t : Math.max(P.prev || 0, P.t || 0); cur = make(); wire(cur); cur.preload = 'auto'; try { old.pause(); old.muted = false; old.removeAttribute('src'); old.load(); } catch (e) {}
-    P = { ...P, t, prev: 0, skew: 0, own: false, aim: null, going: false, loud: true, off: 0, cut: 0, ...ear(true) }; tries = 0; want = true; calm(); clearTimeout(look); hush1(false); claim('playback'); run(cur, src()); const mine = P;
+    P = { ...P, t, prev: 0, skew: 0, own: false, aim: null, going: false, loud: true, off: 0, cut: 0, ...ear(true) }; tries = 0; want = true; calm(); clearTimeout(look); hush1(false); claim('playback'); take(); run(cur, src()); const mine = P;
     cur.play()?.catch?.(e => { if (P === mine && e?.name === 'NotAllowedError') on.fail('tap'); }); state(); on.quiet?.(''); on.pause(false);
     if (P.verse) startsOf(P.ci, P.k).then(st => { if (P !== mine || !P.verse) return; P.st = st; if (st) go(P.verse); else P.verse = 0; });
   }
+  // ---------- one voice at a time, always ----------
+  // The next chapter waits in a player of its own, and a phone's play button, on the lock screen or the headphones, can start that
+  // one by mistake, over the voice being heard. A player that isn't the current one is stopped the moment it starts and put back to
+  // its beginning. If the reading stood paused, the press was meant for the reading, so the reading goes on.
+  // leave: the last chapter's player, already muted, is let go once the next one is heard.
+  let leave = null;
+  const press = () => { if (!on.play?.()) resume(); };
+  function stray(el) { if (el === cur || el === leave?.el || el.paused) return; el.pause(); try { if (el.currentTime) el.currentTime = 0; } catch (e) {} if (P && !want) press(); }
+  hum.addEventListener('play', () => { if (P && !want && !hum.paused) { hum.pause(); press(); } });
+  // The site open twice, in two tabs or windows: the one started last goes on, and the other one pauses, with its place kept.
+  const me = Math.random().toString(36).slice(2); let since = 0;
+  const tell = () => { try { line?.postMessage({ me, since }); } catch (e) {} }, take = () => { since = Date.now(); tell(); };
+  if (line) line.onmessage = ({ data: d }) => { if (!P || !want || !d?.since || d.me === me) return; if (d.since > since || (d.since === since && d.me > me)) { pause(); on.other?.(); } else tell(); };
   // the file is set and started at once, inside the tap or as the last chapter ends; everything else can wait
   function begin(ci, t, verse) {
     const was = P?.ci; P = { ...P, ci, t: t || 0, verse: verse || 0, st: null, last: -1, prev: 0, own: false, going: was != null, asked: 0, near: 0, from: 0, floor: 0, skew: 0, aim: null, ...ear(true) }; want = true; calm(); if (was != null) fill(true);
@@ -122,8 +136,8 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     const was = P.ci, n = following(was);
     if (next === P.k + n && nxt.readyState >= 1) {
       if (nxt.readyState < 3) fill(true);
-      const old = cur; cur = nxt; nxt = old; next = ''; calm(); try { cur.volume = 1; } catch (e) {} cur.playbackRate = P.rate; cur.loop = true; old.muted = true;
-      P = { ...P, ci: n, t: 0, verse: 0, st: null, last: -1, prev: 0, own: false, going: true, asked: 0, near: 0, from: 0, floor: 0, skew: 0, aim: null, ...ear(false) }; const mine = P, off = () => { if (cur !== old) { old.pause(); old.loop = false; } old.muted = false; };
+      const old = cur; cur = nxt; nxt = old; next = ''; calm(); try { cur.volume = 1; } catch (e) {} cur.playbackRate = P.rate; cur.loop = true; old.muted = true; if (cur.currentTime) try { cur.currentTime = 0; } catch (e) {}
+      P = { ...P, ci: n, t: 0, verse: 0, st: null, last: -1, prev: 0, own: false, going: true, asked: 0, near: 0, from: 0, floor: 0, skew: 0, aim: null, ...ear(false) }; const mine = P, off = () => { if (leave?.off === off) leave = null; if (cur !== old) { old.pause(); old.loop = false; } old.muted = false; }; leave = { el: old, off };
       const p = cur.play(); if (p?.then) p.then(off, () => { off(); if (P === mine && want) again(); }); else off(); setTimeout(off, 1500); opened(was);
     } else { begin(n); Object.assign(P, ear(false)); }
     if (unheard !== true) on.done(was);
@@ -149,7 +163,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   const state = () => { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = want ? 'playing' : 'paused'; } catch (e) {} };
   const pause = () => { want = false; calm(); fill(false); cur.pause(); if (P) P.off = Date.now(); keep(true); state(); on.pause(true); };
   // after a longer pause the file is opened afresh, because a page reopened from the Home Screen can play without a sound
-  function resume() { if (!P) return; spent(); if (cur.error || (!P.going && (P.taken || !P.since))) { afresh(); return; } want = true; calm(); claim('playback'); Object.assign(P, ear(true)); on.quiet?.(''); if (Date.now() - (P.off || P.cut || Infinity) > 60000) reload(); else cur.play()?.catch?.(() => {}); P.off = P.cut = 0; state(); on.pause(false); }
+  function resume() { if (!P) return; spent(); if (cur.error || (!P.going && (P.taken || !P.since))) { afresh(); return; } want = true; calm(); claim('playback'); Object.assign(P, ear(true)); on.quiet?.(''); if (Date.now() - (P.off || P.cut || Infinity) > 60000) reload(); else cur.play()?.catch?.(() => {}); P.off = P.cut = 0; take(); state(); on.pause(false); }
   // Back: first to the verse that was chosen, then to the start of the chapter, then to the chapter before
   function step(d) { if (!P) return; const c = P.aim ? P.aim.t : clk(); if (d < 0 && P.from && c > P.from + 6) { hush1(true); seek(P.from); return; } if (d < 0 && c > 6) { seek(0); return; } const n = d > 0 ? following(P.ci) : App.nextCh(P.ci, d); if (n >= 0) begin(n); }
   const close = done => { if (done !== true) keep(true); want = false; calm(); clearTimeout(look); P = null; next = ''; fill(false); hush1(false); claim('auto'); on.quiet?.(''); for (const el of [cur, nxt]) try { el.pause(); el.loop = false; el.removeAttribute('src'); el.load(); } catch (e) {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) {} };
@@ -181,11 +195,12 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   const over = () => P && want && P.going && cur.loop && P.prev > 3 && !P.own && (cur.currentTime < 1.5 || (P.prev > cur.duration - 2 && clk() < P.prev - 3));
 
   function wire(el) {
+    for (const n of ['play', 'playing']) el.addEventListener(n, () => stray(el));
     const at = (n, f) => el.addEventListener(n, () => { if (el === cur && P) f(); });
     at('loadedmetadata', () => { if (P.aim) { P.aim.at = Date.now(); el.currentTime = P.aim.t + P.skew; landed(); } else if (P.t) jump(Math.min(P.t, Math.max(0, (el.duration || 1e9) - 1))); clock(); });
-    at('playing', () => { P.going = true; tries = 0; calm(); if (landed()) fill(false); card(); clock(); });
+    at('playing', () => { if (want) tell(); P.going = true; tries = 0; calm(); if (landed()) fill(false); card(); clock(); });
     for (const n of ['canplay', 'loadeddata']) at(n, landed);
-    at('play', () => { if (!want && !P.off) { spent(); want = true; P.taken = false; state(); on.pause(false); } });                                        // the phone goes on by itself after a call
+    at('play', () => { if (!want && !el.paused) { spent(); want = true; P.taken = false; P.off = P.cut = 0; take(); state(); on.pause(false); } });                                        // the phone goes on by itself, after a call or by a button of its own
     at('pause', () => { if (want && !el.ended && !el.error && !retry) { want = false; P.cut = Date.now(); keep(true); state(); on.pause(true); if (P.since && !P.heard) { P.taken = true; on.quiet?.('taken'); } } });       // a call, an alarm, or headphones pulled out
     at('seeked', () => { if (P.aim) landed(); else { P.own = false; if (!P.verse) hush1(false); } });
     at('waiting', () => { if (want) fill(true); });
@@ -193,7 +208,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     at('timeupdate', () => {
       // floor: a jump may land a hair before its verse, which must not light the one before it
       if (!el.readyState) return;                                  // a file that broke or is being opened again says 0:00
-      hear(el.currentTime); if (!landed()) { held = Date.now(); return; }
+      if (leave && el.currentTime > 0.3) leave.off(); stray(nxt); hear(el.currentTime); if (!landed()) { held = Date.now(); return; }
       if (over()) { turn(); return; } const c = clk(); if (c !== P.prev) held = Date.now(); P.prev = c; if (dozing()) return;
       el.loop = !halts(); keep(); prepare(); if (P.st) { const v = lineAt(P.st, c < P.floor && c > P.floor - 1.5 ? P.floor : c); if (v && v !== P.last) { P.last = v; on.verse(CH[P.ci].s + v - 1); } }
     });
@@ -212,7 +227,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
     READERS, SLEEP, reader, place, step, seek, pause, resume, afresh, close, file, startsOf,
     get on() { return !!P; }, get now() { return P; }, get el() { return cur; }, get sleep() { return sleep?.at || ''; }, timed: k => timed.includes(k),
     start(i, { rate = 1, t = 0, k = reader() } = {}) {
-      const ci = chOf[i], v = i - CH[ci].s + 1; P = { k, rate }; tries = 0; claim('playback'); if (sleep?.until) sleep.until = Date.now() + sleep.at * 60000; try { cur.volume = 1; } catch (e) {}
+      const ci = chOf[i], v = i - CH[ci].s + 1; P = { k, rate }; tries = 0; claim('playback'); take(); if (sleep?.until) sleep.until = Date.now() + sleep.at * 60000; try { cur.volume = 1; } catch (e) {}
       if (v > 1 && !t && !timed.includes(k) && !told) { told = true; toast(`${READERS[k].n} starts ${chRef(ci)} from verse 1 for now. Starting on a verse comes next.`, 5000); }
       begin(ci, t, v > 1 ? v : 0); unlock();
     },

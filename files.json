@@ -1,9 +1,9 @@
 {
-"v": "d82f1574d31094c5",
+"v": "8b42783c6a789240",
 "size": {
 "files": [
-14551499,
-6081014
+14553550,
+6081710
 ],
 "orig": [
 58410390,
@@ -29,7 +29,7 @@
 "colors.js": "19849f75009602efb70b70bb41effed9",
 "download.js": "0db0f666c9980e61fed8f3565d526b53",
 "events.json": "fd13397d490607e43707bac730fc104b",
-"extra.js": "ff248f3c1ca33dedf8f21311805a5869",
+"extra.js": "cd73c6c4f7ba1a147e1df67283ef8d60",
 "feel.js": "2cada056090af50c9e7de9cd8d03c983",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
 "fonts/cormorant-500.woff2": "8197bf53615ddc8c423f444c7f0eec63",
@@ -164,7 +164,7 @@
 "three/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802d",
 "titles.json": "f174cf02ec9a0f9070f496a8a2b75871",
 "tones.js": "770840081fd0af87afe5e8975a88b5cf",
-"voices.js": "07968d64da403030f83da2aa7ac6fd97",
+"voices.js": "c802b0296dfd0b2c1546b97ffc81e0a4",
 "words.js": "c2733de160e04c3eb018a23e87c78ac9",
 "xref.json": "dad3c36c86eb68430321098d7ede6515",
 "yearplans.js": "ed5c626fb7aff8656239393968791314"
