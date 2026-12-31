@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Sound check</title>
+<style>body{font:14px/1.5 monospace;background:#14100b;color:#f4ead7;padding:16px}pre{white-space:pre-wrap}</style>
+<p>Measures a recording, and compares it with a sound file picked here. Nothing leaves this page.</p>
+<label>Files, one on each line <textarea id="u" rows="4" cols="80"></textarea></label><br><label>Sound file <input type="file" id="f"></label> <button id="go">Measure</button><pre id="o">ready</pre>
+<script>
+const $ = s => document.querySelector(s), out = t => { $('#o').textContent += '\n' + t; }, dB = x => (20 * Math.log10(x + 1e-9)).toFixed(1), SR = 44100;
+const dec = async b => { const c = new OfflineAudioContext(1, 1, SR), a = await c.decodeAudioData(b); const n = a.numberOfChannels, x = new Float32Array(a.length); let diff = 0; for (let k = 0; k < n; k++) { const d = a.getChannelData(k); for (let i = 0; i < x.length; i++) x[i] += d[i] / n; } if (n > 1) { const p = a.getChannelData(0), q = a.getChannelData(1); for (let i = 0; i < x.length; i++) diff = Math.max(diff, Math.abs(p[i] - q[i])); } return { x, n, diff }; };
+const env = (x, h) => { const e = new Float32Array(Math.floor(x.length / h)); for (let i = 0; i < e.length; i++) { let s = 0; for (let j = i * h; j < i * h + h; j++) s += x[j] * x[j]; e[i] = Math.log10(Math.sqrt(s / h) + 1e-3); } return e; };
+function stats(x, name) {
+  let p = 0, c = 0, run = 0, runs = 0; for (const v of x) { const a = Math.abs(v); if (a > p) p = a; if (a >= 0.985) { c++; run++; if (run === 3) runs++; } else run = 0; }
+  const h = SR * 0.4 | 0, b = []; for (let i = 0; i + h < x.length; i += h) { let s = 0; for (let j = i; j < i + h; j++) s += x[j] * x[j]; b.push(s / h); } const g = b.filter(v => v > 1e-5), m = g.reduce((a, v) => a + v, 0) / g.length, m2 = g.filter(v => v > m / 10);
+  out(`${name}: ${(x.length / SR).toFixed(2)} s, peak ${p.toFixed(3)} (${dB(p)} dB), at or over the ceiling ${(100 * c / x.length).toFixed(3)}% (${c}), flat runs ${runs}, speech level ${dB(Math.sqrt(m2.reduce((a, v) => a + v, 0) / m2.length))} dB`);
+}
+function match(x, y) {          // where in x does y lie: by loudness first, then sample by sample, a quarter second at a time
+  const h = 441, X = env(x, h), Y = env(y, h), my = Y.reduce((a, v) => a + v, 0) / Y.length; let sy = 0; const Z = Y.map(v => v - my); for (const v of Z) sy += v * v; const best = [];
+  for (let o = 0; o + Y.length < X.length; o++) { let m = 0; for (let k = 0; k < Y.length; k++) m += X[o + k]; m /= Y.length; let s = 0, q = 0; for (let k = 0; k < Y.length; k++) { const d = X[o + k] - m; s += d * Z[k]; q += d * d; } best.push([s / Math.sqrt(q * sy + 1e-9), o]); }
+  best.sort((a, b) => b[0] - a[0]); out('by loudness: ' + best.slice(0, 5).map(([r, o]) => `${(o * h / SR).toFixed(2)} s (${r.toFixed(3)})`).join(', ')); const at = best[0][1] * h;
+  const w = SR / 4 | 0, R = SR * 0.06 | 0; let res = 0, tot = 0;
+  for (let a = 0; a + w <= y.length; a += w) { let b = [0, 0, 0], yy = 0; for (let k = 0; k < w; k++) yy += y[a + k] ** 2;
+    for (let l = -R; l <= R; l++) { const o = at + a + l; if (o < 0 || o + w > x.length) continue; let s = 0, q = 0; for (let k = 0; k < w; k += 2) { s += x[o + k] * y[a + k]; q += x[o + k] ** 2; } const r = s / Math.sqrt(q * yy / 2 + 1e-12); if (r > b[0]) b = [r, l, s / (q + 1e-12)]; }
+    const o = at + a + b[1]; let e = 0, px = 0, py = 0, clip = 0; for (let k = 0; k < w; k++) { e += (y[a + k] - b[2] * x[o + k]) ** 2; px = Math.max(px, Math.abs(x[o + k])); py = Math.max(py, Math.abs(y[a + k])); if (Math.abs(x[o + k]) >= 0.985) clip++; } res += e; tot += yy;
+    out(`${(a / SR).toFixed(2)} s = ${(o / SR).toFixed(3)} s, alike ${b[0].toFixed(4)}, times ${b[2].toFixed(3)}, left over ${dB(Math.sqrt(e / yy))} dB, peak there ${px.toFixed(3)} here ${py.toFixed(3)}, ceiling there ${clip}`); }
+  out(`left over in all ${dB(Math.sqrt(res / tot))} dB`);
+}
+$('#u').value = new URLSearchParams(location.search).get('u')?.split(',').join('\n') || '';
+$('#go').onclick = async () => { $('#o').textContent = 'working'; let y = null; try { const f = $('#f').files[0]; if (f) { y = (await dec(await f.arrayBuffer())).x; stats(y, 'picked'); } } catch (e) { out('picked: ' + e); }
+  for (const u of $('#u').value.split('\n').map(s => s.trim()).filter(Boolean)) try { const r = await fetch(u); if (!r.ok) { out(u + ': ' + r.status); continue; } const b = await r.arrayBuffer(), n = b.byteLength, { x, n: ch, diff } = await dec(b); out(''); out(`${u}: ${n} bytes, ${(n * 8 / (x.length / SR) / 1000).toFixed(0)} kbps, ${ch} channel(s), sides differ by ${diff.toFixed(3)}`); stats(x, 'file'); if (y) match(x, y); await new Promise(r => setTimeout(r, 30)); } catch (e) { out(u + ': ' + e); }
+  out('done'); };
+</script>
