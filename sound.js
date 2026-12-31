@@ -44,7 +44,7 @@ export function initSound(App, pref) {
   const rest = soon => { clearTimeout(asleep); asleep = setTimeout(() => { if (ctx?.state === 'running' && (out() || performance.now() - heard > 5000)) ctx.suspend().catch(() => {}); }, soon ? 300 : 0); };
   const hush = () => { cur?.v.stop(); spin = zoom = null; };
   const LISTEN = '#bListen,#rListen,#player,#plNote,[data-do=listen],[data-act=listen],[data-v]';      // these start a reader: the first sound of that tap is the reader's
-  for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, e => { if (e.target.closest?.(LISTEN) || ev === 'keydown' && /^l$/i.test(e.key)) return; acted = heard = performance.now(); if (out()) return; if (ctx?.state === 'running') join(); else wake().then(join); }, { capture: true, passive: true });
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(ev, e => { if (e.target.closest?.(LISTEN) || ev === 'keydown' && /^l$/i.test(e.key)) return; acted = heard = performance.now(); if (out()) return; if (ctx?.state === 'running') join(); else wake().then(join); }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); rest(true); } else heard = performance.now(); });
   function quieter() { const r = reading(); if (r === hushed) return; hushed = r; if (!ctx) return; back.gain.cancelScheduledValues(ctx.currentTime); back.gain.setTargetAtTime(r ? 0 : 1, ctx.currentTime, r ? 0.06 : 0.2); if (r) { hush(); rest(true); } }
   setInterval(() => { quieter(); if (ctx?.state === 'running' && performance.now() - heard > 14000 && !spin && !zoom) rest(); }, 1000);
@@ -62,7 +62,7 @@ export function initSound(App, pref) {
   // Once there may be sound, it joins in at the moment the picture has reached: a browser that trusts the site plays all of it, others from the first touch on
   let joined = false;
   function join() {
-    const t0 = App.openedAt, past = t0 ? (performance.now() - t0) / 1000 : -1; if (joined || past < 0 || past > OPENING - 0.6 || !cur || out() || ctx.state !== 'running' || App.sel >= 0) return; joined = true;
+    const t0 = App.openedAt, past = t0 ? (performance.now() - t0) / 1000 : -1; if (joined || past < 0 || past > OPENING - 0.1 || !cur || out() || ctx.state !== 'running' || App.sel >= 0) return; joined = true;
     const N = App.N, h = cam.q.clone().invert(), books = App.BOOKS.map((_, b) => {
       const i = App.bookFirst[b], n = App.bookN[b], [x, y, z] = App.posOf(i + (n >> 1)); V.set(x, y, z).applyQuaternion(h); return { t: (i / N + 0.2) * 4.118, group: App.groupOf[b], pos: { x: r3(V.x), z: r3(V.z) } }; });
     say('open', { dur: OPENING, past, books });

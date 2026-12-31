@@ -50,7 +50,7 @@ export function makeTaps(ctx, out, t, buf, air, { rand = Math.random } = {}) {
     f.setValueAtTime(from, t0); f.exponentialRampToValueAtTime(to, t0 + up); f.setTargetAtTime(from * 0.8, t0 + up, (dur - up) / 2.5);
     if (h.p) { h.p.pan.setValueAtTime(clamp(x0, -0.6, 0.6), t0); h.p.pan.linearRampToValueAtTime(clamp(x1, -0.6, 0.6), t0 + dur); } h.end(t0 + dur * 1.7); const me = { s: { stop: w => h.end(w) }, v: h.v, now: t0 }; live.add(me); setTimeout(() => live.delete(me), (at + dur * 1.8) * 1000);
   }
-  const later = () => { for (const h of [...live]) if (h.now > ctx.currentTime + 0.01) { try { h.v.gain.cancelScheduledValues(0); h.v.gain.value = 0; h.s.stop(0); } catch (e) {} live.delete(h); } };      // what has not sounded yet, and now shouldn't
+  const later = all => { for (const h of [...live]) if (h.now > ctx.currentTime + 0.01 && (all || !h.opening)) { try { h.v.gain.cancelScheduledValues(0); h.v.gain.value = 0; h.s.stop(0); } catch (e) {} live.delete(h); } };      // what has not sounded yet, and now shouldn't. The opening plays to its end, whatever is touched meanwhile
   const w = p => ({ x: p?.x || 0, back: clamp(-(p?.z ?? 1), 0, 1) });
   // tapping fast: each one a little softer, down to 4 dB, and back again after a pause
   function quick(count = true) { const now = ctx.currentTime, d = now - ranAt; if (!count) return -0.5 * (d < 0.9 ? runs : Math.max(0, runs - d * 2)); ranAt = now; runs = d < 0.9 ? Math.min(8, runs + 1) : Math.max(0, runs - d * 2); return -0.5 * runs; }
@@ -66,15 +66,15 @@ export function makeTaps(ctx, out, t, buf, air, { rand = Math.random } = {}) {
     // The verses wrap around the globe and settle. The keys come in as the books arrive, growing a little, and one full press closes it.
     // past: how much of it had gone by before there could be sound
     open(e) {
-      later(); const end = e.dur, past = e.past || 0; let was = -9, group = -1, n = 0;
-      if (!notes) swish({ at: 0, dur: end - past + 0.5, peak: 0.8, level: -16, from: 450, to: 2200, x0: -0.35, x1: 0.3 });
+      later(true); const end = e.dur, past = e.past || 0, was0 = new Set(live); let was = -9, group = -1, n = 0;
+      if (!notes) swish({ at: 0, dur: end - past + 0.5, peak: 0.8, level: -14, from: 450, to: 2200, x0: -0.35, x1: 0.3 });
       for (const b of e.books) {
         const k = b.t / end, turn = b.group !== group; if (b.t < past) { group = b.group; continue; }
-        if (notes) { if (turn) hit('tick', { at: b.t - past, g: -4 + 4 * k, i: n++ % 4, ...w(b.pos) }); }
-        else if (b.t - was >= (calm ? 0.2 : 0.09) || turn && b.t - was >= 0.09) { was = b.t; hit(turn ? 'mod' : calm ? 'tick' : 'press', { at: b.t - past, g: (calm ? -8 : -10) + 5.5 * k + (turn ? 1.5 : 0), ...w(b.pos) }); }
+        if (notes) { if (turn) hit('tick', { at: b.t - past, g: -1 + 3 * k, i: n++ % 4, ...w(b.pos) }); }
+        else if (b.t - was >= 0.09) { was = b.t; hit(turn ? 'mod' : 'press', { at: b.t - past, g: -6 + 3.5 * k + (turn ? 1.5 : 0), ...w(b.pos) }); }
         group = b.group;
       }
-      hit('land', { at: end - past, g: calm ? -2 : 0 });
+      hit('land', { at: end - past }); for (const h of live) if (!was0.has(h)) h.opening = true;
     },
     touch(e) { downAt = ctx.currentTime; hit('press', { ...w(e.pos), g: quick(false) }); },
     press(e) { downAt = ctx.currentTime; hit('mod', { x: e.x, g: -2 }); },
