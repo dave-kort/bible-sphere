@@ -286,7 +286,7 @@ body.covered #plNote{top:auto;bottom:calc(100% + 8px)}
 @media (max-width:700px){#plNote{top:auto;bottom:calc(100% + 8px)}}
 /* the player keeps off the words, the card and the buttons: over the bar beside an open panel or card, at the foot of an open page */
 #player{width:max-content}
-body.reading #player{background:rgba(30,22,15,.95)}
+body.reading #player{background:var(--pop,rgba(30,22,15,.95))}
 @media (min-width:701px){
   body:is(.card,.side,.reading):not(.covered) #player{top:auto;bottom:calc(128px + var(--sab));transform:translate(-50%,260%)}
   body:is(.card,.side,.reading):not(.covered) #player.on{transform:translate(-50%,0)}

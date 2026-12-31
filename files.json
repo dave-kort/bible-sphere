@@ -1,9 +1,9 @@
 {
-"v": "d7fd36afd46a7fa6",
+"v": "d82f1574d31094c5",
 "size": {
 "files": [
-14551488,
-6081004
+14551499,
+6081014
 ],
 "orig": [
 58410390,
@@ -129,7 +129,7 @@
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
 "plans.js": "20b3e22eff283a69af82dd46b3229dc0",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
-"read.css": "2f8e18d2fb87665a89cf6801a8e789e4",
+"read.css": "10a69770578d91783c0dbbf6bbc7b9d5",
 "read.js": "c432e3fd276137c05833d4f5a2bca5f7",
 "readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "b89d52491284c7f3299bbc15bbe69746",
