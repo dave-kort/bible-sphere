@@ -115,9 +115,13 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
       if(uFar<0.5)w*=mix(1.0,mix(0.72,1.12,uIsle),smoothstep(0.15,0.9,face)*smoothstep(1.2,2.2,dist/rr));                       // from afar the front opens up, so you look in through it
       if(uFar>0.5){
         float back=1.0-smoothstep(-0.95,0.0,face);                      // the wall opposite you is deepest
-        vColor=mix(${lin('#86532a')},col*vec3(0.46,0.27,0.16),0.45)*(0.70+0.75*max(-e.x*0.5+e.y*0.6,0.0))*mix(dim,0.55,uSel)*(1.0+life*1.6);
+        // each keeps the color of its own part of the Bible; the light that comes in over your shoulder falls on the wall below and to the right,
+        // so that wall looks round; toward the rim the verses sink back into the glass
+        float glow=0.80+0.55*max(e.y*0.5-e.x*0.45,0.0)+0.75*pow(max(dot(e,normalize(vec3(0.55,-0.52,-0.62))),0.0),2.0);
+        vColor=mix(${lin('#86532a')},col*vec3(0.66,0.43,0.29),0.72)*glow*mix(mix(0.80,1.0,smoothstep(1.7,2.9,cl)),0.86,uFlat)*mix(dim,0.62,uSel)*(1.0+life*1.6);
+        vColor*=1.0-0.34*smoothstep(0.16,0.55,dot(vColor,vec3(0.3,0.6,0.1)));    // the palest parts never outshine the side that faces you
         if(hi>1.0)vColor=${lin('#dd8834')}*1.3;
-        vA=rv*mix(0.05,1.0,mk)*uBack*mix(0.55,1.0,back)*(hi>1.0?1.35:1.0);w*=1.5;vG=0.0;
+        vA=rv*mix(0.05,1.0,mk)*uBack*mix(0.50,1.0,back)*(hi>1.0?1.35:1.0);w*=mix(1.18,1.5,max(uFlat,smoothstep(2.0,2.9,cl)));vG=0.0;
       }else{
         float rim=smoothstep(0.0,0.42,face);
         vColor=col*mix(mix(vec3(0.40,0.27,0.17),vec3(0.62,0.58,0.54),uIsle),vec3(1.12),key)*mix(mix(vec3(0.46,0.30,0.18),vec3(0.62,0.56,0.50),uIsle),vec3(1.0),rim)*dim;
@@ -142,7 +146,10 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     uniforms: { ...VU, ...G, uFar: { value: far } }, transparent: true, depthWrite: false, vertexShader: VS,
     // near: solid gold and the glow around it in one drawing, so the colour goes out already mixed
     ...(far ? {} : { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
-    fragmentShader: far ? `varying vec3 vColor;varying float vA,vS;void main(){float r=length(gl_PointCoord*2.0-1.0);float bk=smoothstep(7.0,18.0,vS);float a=(1.0-smoothstep(mix(0.35,0.82,bk),1.0,r))*mix(1.0,0.55+0.45*smoothstep(0.45,0.9,r),bk);if(a<0.01)discard;gl_FragColor=vec4(vColor,a*vA);
+    fragmentShader: far ? `varying vec3 vColor;varying float vA,vS;void main(){vec2 q=gl_PointCoord*2.0-1.0;float r=length(q),bk=smoothstep(6.0,16.0,vS);
+        // small: a clear point of light. Large enough to see: a glass bead of its own, dark in the middle, with the light gathered low on its far wall
+        float a=(1.0-smoothstep(mix(0.45,0.86,bk),1.0,r))*mix(1.0,0.62+0.38*smoothstep(0.35,0.92,r),bk);if(a<0.01)discard;
+        vec2 o=q-vec2(0.30,0.36),k=q+vec2(0.36,0.42);gl_FragColor=vec4(vColor*mix(1.12,0.62+0.95*exp(-dot(o,o)*4.5)+0.55*smoothstep(0.55,0.95,r)+0.55*exp(-dot(k,k)*38.0),bk),a*vA);
         ${OUT}
       }` : `uniform sampler2D uNums;varying vec3 vColor,vNum;varying float vA,vS,vG,vE;
       void main(){vec2 q=(gl_PointCoord*2.0-1.0)*(vS*vE+1.0)/vS;float r=length(q);float a=1.0-smoothstep(1.0-2.4/max(vS,2.4),1.0,r);
@@ -169,7 +176,7 @@ export function makeLook(THREE, { vGeo, VU, N, sky }) {
     uniforms: G, side: THREE.BackSide, transparent: true, depthWrite: false, vertexShader: BALLV,
     fragmentShader: `uniform float uGlass;uniform samplerCube uSky;varying vec3 vN,vV,vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(1.0-abs(dot(n,v)),0.0,1.0);
       vec3 bent=normalize(refract(-v,-n,0.72))*mat3(viewMatrix);vec3 c=mix(${lin('#2a160a')},${lin('#0b0502')},f)+textureCube(uSky,bent).rgb*0.4;
-      float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=${lin('#94541f')}*(0.16*lit*lit+0.20*pow(lit,12.0));gl_FragColor=vec4(c,0.95*uGlass);
+      float lit=max(dot(n,normalize(vec3(0.55,-0.52,-0.62))),0.0);c+=${lin('#94541f')}*(0.20*lit*lit+0.20*pow(lit,12.0)+0.17*pow(f,5.0)*(1.0-smoothstep(0.90,1.0,f)));gl_FragColor=vec4(c,0.95*uGlass);
       ${OUT}
     }`
   }));

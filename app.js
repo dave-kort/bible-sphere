@@ -272,7 +272,7 @@ const arcMat = (base, pulse, speed) => new THREE.ShaderMaterial({
   vertexShader: `${HID}uniform float uBall;attribute vec3 aC;attribute float aT,aPh;varying vec3 vC;varying float vT,vPh,vHid;void main(){vC=aC;vHid=hidden(position,cameraPosition)*uBall;vT=aT;vPh=aPh;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader: `uniform float uTime,uBase,uPulse,uSpeed,uOp;varying vec3 vC;varying float vT,vPh,vHid;
     void main(){float hd=fract(uTime*uSpeed+vPh)*1.3-0.15;float d=vT-hd;float p=exp(-d*d*140.0)*step(d,0.04);
-      float body=0.3+0.7*sin(3.14159*vT);float a=(uBase*body+uPulse*p)*uOp*mix(1.0,0.16,vHid);
+      float body=0.3+0.7*sin(3.14159*vT);float a=(uBase*body+uPulse*p)*uOp*mix(1.0,0.26,vHid);
       gl_FragColor=vec4(vC*(1.0+p*1.5),a);
       #include <colorspace_fragment>
     }`
@@ -385,7 +385,7 @@ const linkMat = (w, frag) => { const m = ribMat(w, 0.34, `
   float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
 const inMat = linkMat(3.6, `float near=smoothstep(-0.9,0.7,vDeep);a=(c*(0.42+1.3*sp+tip)+g*(0.13+0.4*sp+0.4*tip))*mix(0.5,1.0,near)*k;gl_FragColor=vec4(mix(col*mix(0.75,1.1,near),vec3(1.000,0.941,0.792),c*0.7*max(sp,tip)),a);`);
 const outMat = linkMat(3.0, `a=(c*(0.5+1.2*sp+tip)+g*(0.08+0.35*sp+0.35*tip))*(1.0-vHid)*k;if(a<0.002)discard;gl_FragColor=vec4(mix(col,vec3(1.000,0.971,0.893),c*0.7*max(sp,tip)),a);`);
-const hidMat = linkMat(2.4, `a=c*0.2*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(vec3(0.550,0.261,0.072),a);`);
+const hidMat = linkMat(2.4, `a=c*0.32*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(vec3(0.550,0.261,0.072),a);`);
 const NOGEO = new THREE.BufferGeometry(), inMesh = ribMesh(NOGEO, inMat), outMesh = ribMesh(NOGEO, outMat), hidMesh = ribMesh(NOGEO, hidMat);
 hidMesh.renderOrder = 1; inMesh.renderOrder = 5; outMesh.renderOrder = 12; scene.add(hidMesh, inMesh, outMesh);
 const AMBER = new THREE.Color('#ff8a1c'), PALE = new THREE.Color('#fee8ab');
@@ -1745,7 +1745,7 @@ function frame(now) {
     look.room.visible = look.skin.visible = gw > 0.01;
     look.dust.visible = gw > 0.01 && !RM; LG.uLive.value = drift; LG.uRip.value.w += dt;
     { const t = LG.uTouch.value, on = touchAt ? 1 : 0; if (on) { V3.set(t.x, t.y, t.z).lerp(touchAt, Math.min(1, dt * 14)).normalize(); t.set(V3.x, V3.y, V3.z, t.w); } t.w += (on - t.w) * Math.min(1, dt * 7); if (t.w < 0.002) t.w = 0; }
-    LG.uBack.value = (0.12 + 0.88 * sstep(1.3, 2.3, cam.dist / Math.max(cam.rad, 0.01))) * (1 - 0.9 * LG.uIsle.value); if (SP.v > 0 && cam.rad < 0.01) LG.uBack.value = 1; look.back.visible = LG.uBack.value > 0.02;
+    LG.uBack.value = (0.44 + 0.56 * sstep(1.2, 2.2, cam.dist / Math.max(cam.rad, 0.01))) * (1 - 0.9 * LG.uIsle.value); if (SP.v > 0 && cam.rad < 0.01) LG.uBack.value = 1; look.back.visible = LG.uBack.value > 0.02;
     LG.uSel.value += ((sel >= 0 && !morph && !journey ? 1 : 0) - LG.uSel.value) * Math.min(1, dt * 5); LG.uOn.value = sel >= 0 ? vb[sel] : layout === 'theme' ? -1 : faceB; }
   { faceFrame(); const on = away(); if (homeBtn.hidden === on) homeBtn.hidden = !on;
     VU.uFlat.value = Math.min(1, SP.v); }
