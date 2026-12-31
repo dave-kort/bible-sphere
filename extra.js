@@ -5,6 +5,9 @@ import { readyPlans } from './readyplans.js';
 import { initBackup } from './backup.js';
 import { initKeep } from './keep.js';
 import { initVoices } from './voices.js';
+import { initFeel, says } from './feel.js';
+import { initSound } from './sound.js';
+import { choices, schemeOf } from './colors.js';
 const $ = s => document.querySelector(s);
 
 export async function init(App) {
@@ -38,7 +41,7 @@ function back() {                                             // this window is 
   const turned = day !== today(); if (turned) { day = today(); plans.dawn(); refreshRead(); }
   if ((take() || turned) && /^(?:mine|settings|books)$/.test(App.sideName)) App.renderSide({ keepScroll: true });
 }
-document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('storage', e => { if (e.key === KEY) back(); });
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('storage', e => { if (e.key !== KEY) return; if (!App.solo) back(); else try { App.page.apply({ look: JSON.parse(e.newValue).prefs.look }); } catch (x) {} });
 addEventListener('pagehide', () => { if (typing != null) save(); });
 function save() {
   typing = null; S.read = [...readSet]; S.t = Date.now(); refreshSaved();
@@ -214,16 +217,17 @@ function drawMap(cvs, hot, route) {
   const sx = r.width / (lo1 - lo0), sy = r.height / (la1 - la0), s = Math.min(sx, sy * 1.25);
   const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
   const X = lon => r.width / 2 + (lon - cx) * s, Y = lat => r.height / 2 - (lat - cy) * s / 1.25;
-  x.fillStyle = 'rgba(247,193,134,.3)';
+  const light = App.lightLook(), own = /green|amber/.test(document.body.dataset.look) && getComputedStyle(document.body), tone = own && own.getPropertyValue('--ga'), dot = own && own.getPropertyValue('--gold').trim();
+  x.fillStyle = tone ? `rgba(${tone},.3)` : light ? 'rgba(138,75,8,.3)' : 'rgba(247,193,134,.3)';
   for (const p of PLACES) if (p.lat != null) { const px = X(p.lon), py = Y(p.lat); if (px > -2 && px < r.width + 2 && py > -2 && py < r.height + 2) x.fillRect(px - .7, py - .7, 1.4, 1.4); }
-  if (route && pts.length > 1) { x.strokeStyle = 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
+  if (route && pts.length > 1) { x.strokeStyle = tone ? `rgba(${tone},.55)` : light ? 'rgba(138,75,8,.6)' : 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
   x.font = '500 12px Inter, system-ui, sans-serif'; const boxes = [];
   pts.forEach((p, n) => {
     const px = X(p.lon), py = Y(p.lat);
-    x.fillStyle = '#f59e26'; x.shadowColor = '#f59e26'; x.shadowBlur = 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
+    x.fillStyle = dot || (light ? '#a35a0c' : '#f59e26'); x.shadowColor = dot || '#f59e26'; x.shadowBlur = light ? 0 : 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
     const w = x.measureText(p.n).width, lx = px + 6 + w > r.width ? px - 6 - w : px + 6, ly = py + 4;
     if (boxes.some(b => lx < b[0] + b[2] && lx + w > b[0] && ly - 11 < b[1] + 13 && ly + 2 > b[1])) return;
-    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = '#efe8d6'; x.fillText(p.n, lx, ly);
+    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = own ? own.getPropertyValue('--ink').trim() : light ? '#2c2117' : '#efe8d6'; x.fillText(p.n, lx, ly);
   });
 }
 const sources = p => `<p class="credit">People, family links, events and places: ${App.credit.theographic}, spellings changed to the BSB’s.${p.d ? ' The description is from Easton’s Bible Dictionary (1897), an old book that quotes the King James Bible and spells names its way.' : ''}</p>`;
@@ -364,7 +368,7 @@ App.SIDES.mine = {
       if (a === 'share') {
         const code = conCode(c);
         try { history.replaceState({ own: 1 }, '', '#' + code); } catch (err) {}
-        $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:#ddd6c2">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
+        $('#shareBox').innerHTML = `<div class="today" style="margin:0 0 12px"><div style="color:var(--gold);font-weight:600;font-size:13px;margin-bottom:4px">Ready to share</div><p style="margin:0 0 8px;font-size:14px;color:var(--soft,#ddd6c2)">This constellation is now in the page’s address, so the page’s own Share link carries it. You can also send this code; anyone can paste it into the search box.</p><code style="display:block;font-size:12.5px;color:var(--mute);margin-bottom:8px">${esc(code)}</code><button class="chip" data-act="copycode">Copy code</button></div>`;
       }
       if (a === 'copycode') { navigator.clipboard.writeText(conCode(c)).then(() => toast('Code copied'), () => toast('Your browser didn’t allow the copy. Press and hold the code to copy it.', 5000)); }
       return;
@@ -386,20 +390,25 @@ const player = $('#player');
 const aud = new Audio(); aud.preload = 'auto';
 let L = null; // { i, paused }
 App.speaking = false;
+// Whoever has fallen asleep isn't reading along: after an hour without a touch, the chapters that go by are no longer marked as read.
+// A tap, a key, the mouse's wheel and the lock screen's own buttons all count as a touch. Listening itself goes on.
+const AWAKE = 60 * 60000; let touchedAt = Date.now(); const touched = () => { touchedAt = Date.now(); };
+for (const n of ['pointerdown', 'touchstart', 'keydown', 'wheel']) addEventListener(n, touched, { capture: true, passive: true });
 function startListen(from, opt = {}) {
   stopListen(true);
   App.stopJourney();
-  L = { paused: false, i: from, pick: -1, fresh: false, name: '' };
+  touched(); L = { paused: false, i: from, pick: -1, fresh: false, name: '' };
   player.classList.add('on'); $('#bListen').classList.add('hot'); $('#rListen').classList.add('hot'); shown();
   V.start(from, { rate: +$('#plRate').value, t: opt.t, k: opt.k || V.reader() });
 }
 // the human readers
-const V = App.voices = initVoices(App, { S, aud, on: {
+const V = App.voices = initVoices(App, { S, aud, line: 'BroadcastChannel' in window ? new BroadcastChannel('bible-sphere-voice') : null, on: {
   play: () => goOn(),
   chapter(ci, was) { if (!L) return; App.emit('hearing', ci); const v = V.now.asked || V.now.verse || 1; L.i = CH[ci].s + v - 1; L.name = v > 1 ? ref(L.i) : chRef(ci); shown(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); if (was != null && App.sel >= 0 && chOf[App.sel] === was) App.select(CH[ci].s, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
   near() { shown(); },
   verse(i) { if (!L) return; L.i = i; L.name = ref(i); if (L.pick === i) L.pick = -1; shown(); App.page.speak(i); if (App.sel >= 0 && chOf[App.sel] === chOf[i]) App.select(i, { quiet: true, card: document.body.classList.contains('card'), open: document.body.classList.contains('reading') }); },
-  done(ci) { markRead(ci, true); },
+  touch: touched,
+  done(ci) { if (Date.now() - touchedAt < AWAKE) markRead(ci, true); },
   pause(p) { if (L) { L.paused = p; if (!p) L.fresh = false; shown(); } },
   // nothing has been heard: it says why, as far as that can be known, with one tap to try again
   quiet(w) {
@@ -407,6 +416,7 @@ const V = App.voices = initVoices(App, { S, aud, on: {
       : { taken: 'No sound yet. Something else on this device may be holding it, like a call. End that first, then try again.', still: `No sound yet. ${who}’s recording opened, but hasn’t started.`, shut: `No sound yet. ${who}’s recording hasn’t opened.`, none: `${who}’s recording can’t be reached right now.` }[w];
     if ($('#plSay').textContent !== m) $('#plSay').textContent = m;
   },
+  other() { toast('Paused here: the reading goes on in another window'); },
   slept() { toast('Sleep timer: your place is saved'); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); },
   stop() { stopListen(); },
   fail(why) {
@@ -472,6 +482,7 @@ App.SIDES.listen = {
       <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap" aria-label="Sleep timer">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="opt"><span>Speed</span><select id="vRate" aria-label="Speed">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
       ${sw('cont', S.prefs.cont !== false, 'Keep going', 'On through every chapter until you stop it, all night if you like')}
+      <p class="credit" style="margin:4px 0 0">A chapter you hear to its end is marked as read. After an hour without a touch that stops, in case you’ve fallen asleep. The reading goes on.</p>
       <div class="sec"><span><b>In a podcast app</b></span></div>
       <p class="credit" style="margin:2px 0 10px">Another way to listen with the screen off. This gives your podcast app the whole Bible, read by ${V.READERS[r].n}, one chapter after another. It can also save chapters to play with no signal.</p>
       ${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? `<a class="chip gold" href="${feedAt(r).replace(/^https?:/, 'podcast:')}">Open in Podcasts</a> ` : ''}<button class="chip" data-v="feed">Copy its address</button>
@@ -534,26 +545,69 @@ App.on('gesture', () => { if ((S.prefs.sound || S.prefs.chimes) && (!ac || ac.st
 function setPref(k, v) {
   S.prefs[k] = v; save(); applyPrefs();
   if (k === 'sound' || k === 'chimes') soundOn();
+  if (k === 'taps') { taps.set(); App.renderSide({ keepScroll: true }); tryTone(); }
+  if (k === 'haptics' && v) feel.play('verse');               // turned on: feel what it's like
 }
 function applyPrefs() {
   const p = S.prefs;
   App.view.arcs = p.arcs !== false; App.view.fly = p.fly !== false; App.view.thread = !!p.thread; App.view.labels = p.labels !== false;
-  App.setLight(!!p.light); App.setHeat(!!p.heat);
+  App.setLight(!!p.light); App.setHeat(!!p.heat); App.setHue(p.hue);
   App.page.apply(p);
   if (p.quality && p.quality !== App.quality) App.setQuality(p.quality);
 }
+const pickHue = id => { setPref('hue', id); App.renderSide({ keepScroll: true }); $('#sBody [data-hue][aria-pressed=true]')?.focus({ preventScroll: true }); };
 App.setPref = setPref; applyPrefs();
+App.on('look', () => { const s = $('#sBody [data-pref=look]'); if (s) s.value = S.prefs.look || 'cream'; if ($('#sBody .map')) App.renderSide({ keepScroll: true }); });
+const feel = App.feel = initFeel(App, () => S.prefs.haptics !== false);
+const taps = App.sound = initSound(App, () => ({ on: S.prefs.taps !== false, id: S.prefs.tone, vol: S.prefs.tapvol >= 0 && S.prefs.tapvol <= 1 ? S.prefs.tapvol : 0.7 }));
 const sw = (k, on, label, sub) => `<div class="opt"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" data-pref="${k}" aria-label="${label}"></button></div>`;
+// ---------- the sounds of the sphere: ten to choose from, one step at a time or from the list ----------
+const toneAt = () => Math.max(0, taps.TONES.findIndex(t => t.id === S.prefs.tone));
+const HELD = 'Your device is holding the sound back. Ending a call, or closing another app that plays sound, usually frees it.';
+const tones = () => { if (!taps.can) return ''; const on = S.prefs.taps !== false, k = toneAt(), t = taps.TONES[k], n = taps.TONES.length;
+  return `${sw('taps', on, 'Sphere sounds', 'Soft presses as you tap and turn. Quiet while a reader is on')}${on ? `<div class="tones" role="group" aria-label="Choose the sound">
+      <button class="chip" data-tone="-1" aria-label="The sound before">‹</button><label><span><b>${k + 1}. ${t.name}</b><small>${k + 1} of ${n}${k ? '' : ', the one it starts with'}</small></span><select data-tones aria-label="Choose from all ${n} sounds">${taps.TONES.map((x, j) => `<option value="${j}"${j === k ? ' selected' : ''}>${j + 1}. ${x.name}</option>`).join('')}</select></label><button class="chip" data-tone="1" aria-label="The next sound">›</button></div>
+      <p class="tonesay" aria-live="polite">${t.line}</p>
+      <div class="opt"><span>How loud</span><input type="range" class="vol" data-tapvol min="0" max="1" step="0.05" value="${S.prefs.tapvol >= 0 && S.prefs.tapvol <= 1 ? S.prefs.tapvol : 0.7}" aria-label="How loud the sphere sounds are"></div>
+      <div class="plc"><button class="chip" data-tone="0">Hear it</button>${App.replayOpening ? '<button class="chip" data-act="opening">Play the opening</button>' : ''}</div>
+      <p class="credit">A browser lets a page make sound only after your first touch, so the opening may start in silence.${/iPhone|iPad/.test(navigator.userAgent) ? ' With the ringer off, your device keeps these sounds silent.' : ''}</p>` : ''}`; };
+async function tryTone() { const id = S.prefs.tone, ok = await taps.demo(), bad = ok ? await taps.held() : true, p = $('#sBody .tonesay'); if (bad && p && S.prefs.tone === id) p.textContent = ok ? HELD : 'This sound couldn’t load. Check your connection, then try again.'; }
+function setTone(k) { const n = taps.TONES.length; S.prefs.tone = taps.TONES[(k + n) % n].id; save(); const at = document.activeElement?.dataset?.tone; App.renderSide({ keepScroll: true }); if (at) $(`#sBody [data-tone="${at}"]`)?.focus({ preventScroll: true }); tryTone(); }
+// ---------- about: what this is, where everything in it comes from, and thanks ----------
+const CONTACT = '';                                           // an address people can write to. While it is empty, the page doesn't mention one
+let aboutOn = false;
+const out = App.out, kinds = [
+  ['The Bible text', () => `The ${out('https://berean.bible', 'Berean Standard Bible')}, with its headings and footnotes, given to the public domain by its publisher. This is release ${esc(App.SOURCE.version)} of ${esc(App.SOURCE.released)}. Every verse was compared with the publisher’s own files on ${esc(App.SOURCE.checked)}.`],
+  ['The readers', () => 'Bob Souer, Barry Hays and Jordan Gilbert. Their recordings are public domain too, from openbible.com.'],
+  ['Hebrew and Greek', () => `The Berean Bible translation tables, public domain. Word meanings and dictionary: ${App.credit.stepBy}, shortened by us.`],
+  ['Cross-references', () => `${App.credit.open}. Quotations of the Old Testament in the New were found by the wording they share.`],
+  ['People, events and places', () => `${App.credit.theographic}, spellings changed to the BSB’s, with descriptions from Easton’s Bible Dictionary, 1897. Maps open in OpenStreetMap.`],
+  ['Themes', () => 'The New Topical Text Book, 1897, under headings after William Evans, sorted by us.'],
+  ['The sounds', () => `Quiet key, Cedar key, Soft key, Deep thock, Laptop keys and Phone keys were made for this site by calculation, with no recordings. Creamy keys and Heavy keys are cut from recordings of real keyboards in ${out('https://github.com/tplai/kbsim', 'kbsim')} by Thomas Lai, under the MIT license below. Simple piano and Felt taps come from a Steinway B and a marimba in ${out('https://github.com/sgossner/VCSL', 'VCSL')} by Versilian Studios, public domain (CC0). The wind is “wind_gust” by joseph.larralde, Freesound 352421, public domain (CC0).</dd><dd><details><summary>MIT license for the keyboard recordings</summary><p>Copyright (c) Thomas Lai</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></details>`],
+  ['How it’s made', () => `The sphere is drawn with ${out('https://threejs.org', 'three.js')}, and reading plans in PDF files are opened with ${out('https://mozilla.github.io/pdf.js/', 'PDF.js')}.`]
+];
+const about = () => ({ grp: 'Settings', title: 'About Bible Sphere', back: () => { App.renderSide(); const b = $('#sBody [data-act=about]'); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); }, html: `<div class="about">
+      <p>Bible Sphere is a place to read, hear and explore the Bible. Every verse is a dot on one sphere, from Genesis to Revelation, so you can see where a passage stands and what it’s tied to.</p>
+      <p>It’s free, with no ads and nothing to sign up for. ${where === 'account' ? 'What you save is kept privately in your account.' : unkept ? UNKEPT : 'What you save stays in this browser.'}</p>
+      <div class="sec"><span><b>Sources and thanks</b></span></div>
+      <p>This site stands on work that others chose to give away. Our thanks go to all who made it.</p>
+      <dl>${kinds.map(([t, f]) => `<dt>${t}</dt><dd>${f()}</dd>`).join('')}</dl>
+      <p class="credit">None of them made or endorsed this site. Any mistake in how it’s put together is ours.</p>
+      ${CONTACT ? `<div class="sec"><span><b>Write to us</b></span></div><p>Found a mistake, or have a question? <a href="mailto:${CONTACT}">${CONTACT}</a></p>` : ''}</div>` });
 App.SIDES.settings = {
-  render() {
+  render(o) {
+    if (!o.keepScroll) aboutOn = !!o.about;                    // Settings always opens on its own first page
+    if (aboutOn) return about();
     const p = S.prefs;
     return { grp: 'Settings', title: 'View & sound', html: `
+      <div class="opt"><span>Look<small>For every page, menu and panel</small></span><select data-pref="look" aria-label="Look">${[['cream', 'Cream'], ['white', 'White'], ['dark', 'Dark'], ['green', 'Green on black'], ['amber', 'Amber on black'], ['auto', 'Match my device']].map(([k, n]) => `<option value="${k}"${(p.look || 'cream') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="sec"><span><b>The sphere</b></span></div>
+      ${choices(schemeOf(p.hue))}
       ${sw('arcs', p.arcs !== false, 'Lines to a verse’s cross-references')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
-${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Haptics', 'A soft tap when you land on a verse or pass into a new book')}
+${sw('heat', !!p.heat, 'Reading heat map', schemeOf(p.hue).c ? 'Chapters glow brighter the more you read them' : 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Vibration', says())}
       ${App.beside ? `<button class="li" data-act="beside" aria-pressed="${App.beside.open}"><span>${App.beside.open ? 'Close the sphere’s own window' : 'Sphere on a second screen'}<span class="sub">In its own window, turning to the verse you’re reading</span></span><small>${App.beside.open ? '✓' : '›'}</small></button>` : ''}
       <div class="sec"><span><b>Sound</b></span></div>
-      ${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
+      ${tones()}${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
       <div class="sec"><span><b>Listening</b></span></div>
       <button class="li" data-act="listen"><span>${V.READERS[V.reader()].n}<span class="sub">Choose a reader, or set a sleep timer</span></span><small>›</small></button>
       <div class="sec"><span><b>Reading</b></span></div>
@@ -561,26 +615,25 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
       <div class="opt"><span>Quality<small>Auto eases off on slower devices</small></span><select data-pref="quality" aria-label="Quality">${['auto', 'high', 'low'].map(q => `<option value="${q}"${(p.quality || 'auto') === q ? ' selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select></div>
       <div class="kbd"><b style="color:var(--ink)">Keys</b><br><kbd>/</kbd> search · <kbd>←</kbd> <kbd>→</kbd> verses · <kbd>[</kbd> <kbd>]</kbd> chapters · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> canon, time, themes · <kbd>S</kbd> study · <kbd>L</kbd> listen · <kbd>J</kbd> journey · <kbd>B</kbd> books · <kbd>E</kbd> explore · <kbd>M</kbd> my path · <kbd>R</kbd> random · <kbd>0</kbd> reset · <kbd>Esc</kbd> back</div>
       <div class="plc" style="margin-top:14px"><button class="chip" data-act="reset">Reset the view</button><button class="chip" data-act="backup">Backup</button><button class="chip" data-act="home">${kept.name}</button></div>
+      <button class="li" data-act="about" style="margin-top:10px"><span>About Bible Sphere<span class="sub">What it is, sources and thanks</span></span><small>›</small></button>
       <p class="credit">${where === 'account' ? 'Your reading, notes, constellations and settings are saved privately to your account.' : unkept ? UNKEPT : 'Your reading, notes, constellations and settings are saved in this browser.'}</p>` };
   },
   click(e) {
     const s = e.target.closest('.sw'), f = e.target.closest('[data-fs]'), a = e.target.closest('[data-act=reset]');
     if (e.target.closest('[data-act=listen]')) App.openSide('listen');
+    const tn = e.target.closest('[data-tone]'); if (tn) { if (+tn.dataset.tone) setTone(toneAt() + +tn.dataset.tone); else tryTone(); }
+    if (e.target.closest('[data-act=opening]')) { App.closeSide(); App.replayOpening(); }
     if (s) { const k = s.dataset.pref, on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(k, on); }
     if (f) { setPref('fs', Math.max(0.85, Math.min(2, Math.round(((S.prefs.fs || 1) + f.dataset.fs * 0.1) * 100) / 100))); App.renderSide({ keepScroll: true }); }
     if (a) App.resetView();
+    const hue = e.target.closest('[data-hue]'); if (hue) pickHue(hue.dataset.hue);
     if (e.target.closest('[data-act=backup]')) backup.open();
     if (e.target.closest('[data-act=home]')) kept.open();
+    if (e.target.closest('[data-act=about]')) { App.renderSide({ about: true }); $('#sTitle').focus({ preventScroll: true }); }
     if (e.target.closest('[data-act=beside]')) App.beside.start();
   },
-  change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
+  change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); if (e.target.matches('[data-tones]')) setTone(+e.target.value); if (e.target.matches('[data-tapvol]')) { S.prefs.tapvol = +e.target.value; save(); taps.set(); tryTone(); } }
 };
-// a soft tap when you land: vibration where the phone allows it, and the switch trick Safari on iPhone answers with a tick
-const hapEl = (() => { const l = document.createElement('label'); l.className = 'sr'; l.setAttribute('aria-hidden', 'true'); const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); l.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(l); return l; })();
-function buzz() { if (S.prefs.haptics === false) return; try { if (navigator.vibrate) navigator.vibrate(14); else hapEl.click(); } catch (e) {} }
-App.on('land', () => buzz());
-App.on('crossBook', () => { if (S.prefs.haptics === false) return; try { if (navigator.vibrate) navigator.vibrate(6); else hapEl.click(); } catch (e) {} });
-App.on('userSelect', () => buzz());
 const backup = App.backup = initBackup(App, { S, readSet, save, today, uid, plans, redo: () => { conView = null; conConfirm = false; plans.reset(); applyPrefs(); refreshRead(); App.page.redraw(); } });
 const kept = App.keep = initKeep(App, { S, save }); if (!App.solo) setTimeout(kept.start, 4000);
 // verse of the day: the same verse all day, a new one tomorrow

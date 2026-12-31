@@ -42,7 +42,7 @@ function boot(info) {
 
 // list: files.json. get(f): the bytes of a file of the site. home: the site's address. words: with the Hebrew and Greek.
 export async function makeCopy({ list, get, home, words = true, day, step = () => {} }) {
-  const files = Object.keys(list.files), SELF = 'download.js', js = files.filter(f => /\.m?js$/.test(f) && f !== SELF), blocks = [...files.filter(f => f.endsWith('.json')), ...Object.keys(list.more.times), ...(words ? Object.keys(list.more.orig) : [])];
+  const files = Object.keys(list.files), SELF = 'download.js', js = files.filter(f => /\.m?js$/.test(f) && f !== SELF), blocks = [...files.filter(f => /\.json$|^sound\//.test(f)), ...Object.keys(list.more.times), ...(words ? Object.keys(list.more.orig) : [])];
   let done = 0; const all = files.length + blocks.length, took = f => { step(Math.min(0.9, ++done / all)); return f; };
   const text = async f => dec.decode(await get(f)), must = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('The page has changed: ' + a); return s.replace(a, () => b); };
 

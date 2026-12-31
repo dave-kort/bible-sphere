@@ -5,14 +5,16 @@ import { makePage } from './read.js';
 import { SOLO, initBeside } from './beside.js';               // two screens: SOLO is the window that shows only the sphere
 import { makeWords } from './words.js';
 import { initPairs } from './pairs.js';
+import { initHeads } from './heads.js';
 import { GOLDS, WORDS, makeSky, makeLook, through, HID } from './sphere.js';
+import { schemeOf, tone, toneHex } from './colors.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lnum = $('#lnum'), lbar = $('#lbar');
-const fail = msg => { lnum.textContent = msg; lnum.style.color = '#ff8a8a'; };
+const fail = msg => { lnum.textContent = msg; lnum.style.color = 'var(--bad,#ff8a8a)'; };
 addEventListener('error', e => { if (!$('#loader').classList.contains('done')) fail('Something went wrong: ' + (e.message || 'unknown error')); });
 
 const BOOKS = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
@@ -147,11 +149,12 @@ function loadThemes(quiet) {
 }
 
 // ---------- colours and attributes ----------
+let HUE = schemeOf('bronze');                                // the sphere's colors as they are now
 const GC = GROUPS.map((gr, k) => new THREE.Color(GOLDS[k]));
-const SV = new Float32Array(N), COL = new Float32Array(N * 3), SZ = new Float32Array(N), PH = new Float32Array(N), GR = new Float32Array(N), BK = new Float32Array(N), ORD = new Float32Array(N), HI = new Float32Array(N), RD = new Float32Array(N);
+const SV = new Float32Array(N), COL = new Float32Array(N * 3), SZ = new Float32Array(N), PH = new Float32Array(N), GR = new Float32Array(N), BK = new Float32Array(N), ORD = new Float32Array(N), HI = new Float32Array(N), RD = new Float32Array(N), JIT = new Float32Array(N);
 let avg = 0; for (let i = 0; i < N; i++) avg += T[i].length; avg /= N;
 for (let i = 0; i < N; i++) {
-  const c = GC[groupOf[vb[i]]], j = 0.94 + Math.random() * 0.12;
+  const c = GC[groupOf[vb[i]]], j = JIT[i] = 0.94 + Math.random() * 0.12;
   COL[i * 3] = c.r * j; COL[i * 3 + 1] = c.g * j; COL[i * 3 + 2] = c.b * j;
   SZ[i] = T[i] ? 0.75 + 0.55 * Math.min(1.7, Math.sqrt(T[i].length / avg)) : 0.45;
   PH[i] = Math.random(); GR[i] = groupOf[vb[i]]; BK[i] = vb[i]; ORD[i] = i / N;
@@ -167,7 +170,7 @@ const SECR = gN.map(n => 0.12 + 0.36 * Math.sqrt(n / maxG));
 const gapOf = (r, n) => Math.min(0.0201, r * Math.sqrt(4 * Math.PI / n)), SECG = SECR.map((r, g) => gapOf(r, gN[g])), BKG = BOOKS.map((_, b) => gapOf(0.05 + 0.2 * Math.sqrt(bookN[b] / 2461), bookN[b]));
 const BKC = [], BKR = BOOKS.map((_, b) => 0.05 + 0.2 * Math.sqrt(bookN[b] / 2461));
 GROUPS.forEach((gr, g) => { const n = gr.b - gr.a + 1, d = Math.min(0.5, 2 * Math.PI * 0.85 / n); for (let k = 0; k < n; k++) { const a = GANG[g] + (k - (n - 1) / 2) * d; BKC[gr.a + k] = [RING[g] * Math.cos(a), 0.05 * Math.sin(k * 1.9 + g), -RING[g] * Math.sin(a)]; } });
-const SECP = new Float32Array(N * 3), BKP = new Float32Array(N * 3), CEN = new Float32Array(N * 3), RAD = new Float32Array(N).fill(1), GAP = new Float32Array(N).fill(0.0201);   // GAP: the room between one verse and the next
+const SECP = new Float32Array(N * 3), BKP = new Float32Array(N * 3), CEN = new Float32Array(N * 3), RAD = new Float32Array(N).fill(1), GAP = new Float32Array(N).fill(0.0201), GAP0 = new Float32Array(GAP);   // GAP: the room between one verse and the next; GAP0: the same on the whole sphere (themes.js packs its islands closer)
 {
   const put = (out, i, k, n, c, r) => { const z = 1 - (2 * k + 1) / n, th = Math.acos(z), ph = Math.sqrt(n * Math.PI) * th, sn = Math.sin(th); out[i * 3] = c[0] + r * sn * Math.cos(ph); out[i * 3 + 1] = c[1] + r * z; out[i * 3 + 2] = c[2] - r * sn * Math.sin(ph); };
   GROUPS.forEach((gr, g) => { for (let k = 0; k < gN[g]; k++) put(SECP, gFirst[g] + k, k, gN[g], SECC[g], SECR[g]); });
@@ -183,7 +186,7 @@ function applySpread(v) {
     if (v <= 1) {
       const k = sm(v * 1.3 - st), c = SECC[g];
       for (let q = 0; q < 3; q++) { P[o + q] = base[o + q] + (SECP[o + q] - base[o + q]) * k; CEN[o + q] = c[q] * k; }
-      RAD[i] = 1 + (SECR[g] - 1) * k; GAP[i] = 0.0201 + (SECG[g] - 0.0201) * k;
+      RAD[i] = 1 + (SECR[g] - 1) * k; GAP[i] = GAP0[i] + (SECG[g] - GAP0[i]) * k;
     } else {
       const k = sm((v - 1) * 1.3 - st), c0 = SECC[g], c1 = BKC[b];
       for (let q = 0; q < 3; q++) { P[o + q] = SECP[o + q] + (BKP[o + q] - SECP[o + q]) * k; CEN[o + q] = c0[q] + (c1[q] - c0[q]) * k; }
@@ -234,10 +237,11 @@ if (sky) { scene.add(sky.mesh); cv.addEventListener('webglcontextrestored', () =
   }));
   st.renderOrder = -9; scene.add(st);
 }
+const HAZE = [[0.780, 0.330, 0.090], [0.940, 0.630, 0.310]];
 const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), new THREE.ShaderMaterial({
-  uniforms: { uK: { value: 1 } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uK: { value: 1 }, uLow: { value: new THREE.Vector3(...HAZE[0]) }, uTop: { value: new THREE.Vector3(...HAZE[1]) } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform float uK;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.6)*uK;vec3 c=mix(vec3(0.850,0.371,0.073),vec3(1.000,0.789,0.359),pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.3,1.0);
+  fragmentShader: `uniform float uK;uniform vec3 uLow,uTop;varying vec3 vN;void main(){float i=pow(smoothstep(0.0,0.62,-vN.z),2.6)*uK;vec3 c=mix(uLow,uTop,pow(i,2.0)*0.45);gl_FragColor=vec4(c*i*0.3,1.0);
     #include <colorspace_fragment>
   }`
 }));
@@ -271,7 +275,7 @@ const arcMat = (base, pulse, speed) => new THREE.ShaderMaterial({
   vertexShader: `${HID}uniform float uBall;attribute vec3 aC;attribute float aT,aPh;varying vec3 vC;varying float vT,vPh,vHid;void main(){vC=aC;vHid=hidden(position,cameraPosition)*uBall;vT=aT;vPh=aPh;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader: `uniform float uTime,uBase,uPulse,uSpeed,uOp;varying vec3 vC;varying float vT,vPh,vHid;
     void main(){float hd=fract(uTime*uSpeed+vPh)*1.3-0.15;float d=vT-hd;float p=exp(-d*d*140.0)*step(d,0.04);
-      float body=0.3+0.7*sin(3.14159*vT);float a=(uBase*body+uPulse*p)*uOp*mix(1.0,0.16,vHid);
+      float body=0.3+0.7*sin(3.14159*vT);float a=(uBase*body+uPulse*p)*uOp*mix(1.0,0.26,vHid);
       gl_FragColor=vec4(vC*(1.0+p*1.5),a);
       #include <colorspace_fragment>
     }`
@@ -378,13 +382,13 @@ const ribMesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = fa
 // The links of the chosen verse, each drawn twice: an amber line through the globe, and a pale gold line around it.
 // They shoot out from the verse, then a small spark travels along each. What runs behind the globe is drawn first and dimly.
 const LINK = { uGrow: { value: 1 }, uOp: { value: 0 } };
-const linkMat = (w, frag) => { const m = ribMat(w, 0.34, `
+const linkMat = (w, frag, more = {}) => { const m = ribMat(w, 0.34, `
   float hd=fract(uTime*0.16+vPh)*1.35-0.15,d=vT-hd,sp=exp(-d*d*1400.0)*step(d,0.01);
   float grown=1.0-smoothstep(uGrow-0.03,uGrow+0.005,vT),tip=exp(-676.0*(vT-uGrow)*(vT-uGrow))*step(uGrow,0.995);
-  float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
+  float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow, ...more }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
 const inMat = linkMat(3.6, `float near=smoothstep(-0.9,0.7,vDeep);a=(c*(0.42+1.3*sp+tip)+g*(0.13+0.4*sp+0.4*tip))*mix(0.5,1.0,near)*k;gl_FragColor=vec4(mix(col*mix(0.75,1.1,near),vec3(1.000,0.941,0.792),c*0.7*max(sp,tip)),a);`);
 const outMat = linkMat(3.0, `a=(c*(0.5+1.2*sp+tip)+g*(0.08+0.35*sp+0.35*tip))*(1.0-vHid)*k;if(a<0.002)discard;gl_FragColor=vec4(mix(col,vec3(1.000,0.971,0.893),c*0.7*max(sp,tip)),a);`);
-const hidMat = linkMat(2.4, `a=c*0.2*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(vec3(0.550,0.261,0.072),a);`);
+const hidMat = linkMat(2.4, `a=c*0.32*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(uRed,uGreen,uBlue,a);`, { uRed: { value: 0.550 }, uGreen: { value: 0.261 }, uBlue: { value: 0.072 } });
 const NOGEO = new THREE.BufferGeometry(), inMesh = ribMesh(NOGEO, inMat), outMesh = ribMesh(NOGEO, outMat), hidMesh = ribMesh(NOGEO, hidMat);
 hidMesh.renderOrder = 1; inMesh.renderOrder = 5; outMesh.renderOrder = 12; scene.add(hidMesh, inMesh, outMesh);
 const AMBER = new THREE.Color('#ff8a1c'), PALE = new THREE.Color('#fee8ab');
@@ -433,14 +437,14 @@ const hud = document.createElement('div'); hud.id = 'rideHud'; hud.setAttribute(
 hud.innerHTML = '<div class="rh-route"><span class="rh-from"></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span class="rh-to"></span></div><div class="rh-bar"><i></i></div><p class="rh-text"></p>';
 document.body.appendChild(hud);
 const hudSt = document.createElement('style');
-hudSt.textContent = `#rideHud{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);z-index:6;width:min(440px,calc(100vw - 32px));padding:12px 16px 13px;border-radius:16px;background:rgba(21,16,5,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;text-align:center}
+hudSt.textContent = `#rideHud{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);z-index:6;width:min(440px,calc(100vw - 32px));padding:12px 16px 13px;border-radius:16px;background:var(--pop,rgba(21,16,5,.72));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(var(--wa,255,255,255),.08);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;text-align:center}
 #rideHud.on{opacity:1;transform:translate(-50%,0)}
 .rh-route{display:flex;align-items:center;justify-content:center;gap:10px;font:600 15px/1.2 var(--sans);letter-spacing:.01em}
 .rh-route svg{color:var(--mute);flex:none}
 .rh-from{color:var(--mute);font-weight:500}
-.rh-bar{height:2px;margin:10px 4px 0;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
-.rh-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,rgba(245,158,38,.2),var(--c,#f59e26));box-shadow:0 0 8px var(--c,#f59e26)}
-.rh-text{margin:9px 0 0;font:500 16px/1.38 var(--serif);color:#efe8d6;opacity:0;transition:opacity .6s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rh-bar{height:2px;margin:10px 4px 0;border-radius:2px;background:rgba(var(--wa,255,255,255),.08);overflow:hidden}
+.rh-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,rgba(var(--ga,245,158,38),.2),var(--c,#f59e26));box-shadow:0 0 8px var(--c,#f59e26)}
+.rh-text{margin:9px 0 0;font:500 16px/1.38 var(--serif);color:var(--soft,#efe8d6);opacity:0;transition:opacity .6s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .rh-text.on{opacity:1}
 body.riding #top,body.riding #dock,body.riding #labels,body.riding #hint{opacity:0!important;pointer-events:none}
 @media (min-width:701px){body.reading:not(.covered) #rideHud{left:calc((100vw - var(--rw) - 32px) / 2)}}
@@ -450,7 +454,7 @@ document.head.appendChild(hudSt);
 const hudBar = hud.querySelector('.rh-bar i'), hudText = hud.querySelector('.rh-text');
 function buildRide(a, b) {
   clearGroup(rideGroup);
-  rideGroup.add(ribMesh(ribbonGeo(beamPts(a, b, 160), C3.set('#fbe099'), 0), rideMat));
+  rideGroup.add(ribMesh(ribbonGeo(beamPts(a, b, 160), C3.set(toneHex(HUE, '#fbe099')), 0), rideMat));
 }
 // breadcrumbs: every ride remembers where it began, and Back rides you home in reverse
 const trail = [];
@@ -559,7 +563,7 @@ const look = makeLook(THREE, { vGeo, VU, N, sky: sky ? sky.texture : null }), LG
 for (const m of look.parts) scene.add(m);
 
 // planets of glass (one per section and one per book), the central light, and the orbits
-{ const c = new THREE.Color(); for (const m of [look.rooms, look.skins]) { for (let g = 0; g < 10; g++) m.setColorAt(g, c.set(GROUPS[g].c)); for (let b = 0; b < 66; b++) m.setColorAt(10 + b, c.set(bColor(b))); } }
+const paintBodies = () => { const c = new THREE.Color(); for (const m of [look.rooms, look.skins]) { for (let g = 0; g < 10; g++) m.setColorAt(g, c.set(GROUPS[g].c)); for (let b = 0; b < 66; b++) m.setColorAt(10 + b, c.set(bColor(b))); } for (const m of [look.rooms, look.skins]) m.instanceColor.needsUpdate = true; }; paintBodies();
 const BM = new THREE.Matrix4(), BV = new THREE.Vector3(), BQ = new THREE.Quaternion(), BS = new THREE.Vector3();
 function placeBodies(v) {
   const ws = v <= 1 ? sstep(0.4, 0.95, v) : 1 - sstep(1, 1.5, v), wb = sstep(1.45, 1.95, v), m = look.rooms;
@@ -567,13 +571,35 @@ function placeBodies(v) {
   for (let b = 0; b < 66; b++) m.setMatrixAt(10 + b, BM.compose(BV.fromArray(BKC[b]), BQ, BS.setScalar(Math.max(1e-4, BKR[b] * wb))));
   m.instanceMatrix.needsUpdate = true; m.count = look.skins.count = wb > 0 ? 76 : 10; m.visible = look.skins.visible = v > 0.4;
 }
-const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g2 = x.createRadialGradient(64, 64, 0, 64, 64, 64); g2.addColorStop(0, 'rgba(255,248,230,1)'); g2.addColorStop(0.18, 'rgba(251,222,142,.9)'); g2.addColorStop(0.45, 'rgba(250,159,23,.28)'); g2.addColorStop(1, 'rgba(220,139,17,0)'); x.fillStyle = g2; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+const SUN = [[0, '#fff8e6', 1], [0.18, '#fbde8e', 0.9], [0.45, '#fa9f17', 0.28], [1, '#dc8b11', 0]];
+const sunMap = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g2 = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, h, a] of SUN) { const t = toneHex(HUE, h); g2.addColorStop(at, `rgba(${[1, 3, 5].map(q => parseInt(t.slice(q, q + 2), 16)).join()},${a})`); } x.fillStyle = g2; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
+const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunMap(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 sun.visible = false; scene.add(sun);
 const orbits = GROUPS.map((gr, g) => {
   const pts = []; for (let k = 0; k <= 160; k++) { const a = k / 160 * Math.PI * 2; pts.push(new THREE.Vector3(RING[g] * Math.cos(a), 0, -RING[g] * Math.sin(a))); }
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: gr.c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   l.visible = false; l.renderOrder = -1; scene.add(l); return l;
 });
+
+
+// ---------- another color for the sphere (colors.js), chosen in Settings ----------
+// The sphere, its sky, its names and its links turn together; the theme islands keep their own colors
+const hueCss = document.createElement('style'); document.head.append(hueCss);
+App.setHue = id => {
+  const to = schemeOf(id); if (to === HUE) return; HUE = to;
+  const f = c => tone(to, c), h = x => toneHex(to, x);
+  look.dye(f); sky?.dye(f); atmo.material.uniforms.uLow.value.set(...f(HAZE[0])); atmo.material.uniforms.uTop.value.set(...f(HAZE[1]));
+  GROUPS.forEach((gr, k) => { gr.c = h(WORDS[k]); GC[k].set(h(GOLDS[k])); orbits[k].material.color.set(gr.c); });
+  AMBER.set(h('#ff8a1c')); PALE.set(h('#fee8ab')); GOLD.set(h('#f59e26')); [hidMat.uniforms.uRed.value, hidMat.uniforms.uGreen.value, hidMat.uniforms.uBlue.value] = f([0.550, 0.261, 0.072]);
+  sun.material.map.dispose(); sun.material.map = sunMap(); paintBodies();
+  for (let i = 0; i < N; i++) { const c = GC[groupOf[vb[i]]], j = JIT[i]; COL[i * 3] = c.r * j; COL[i * 3 + 1] = c.g * j; COL[i * 3 + 2] = c.b * j; }
+  vGeo.attributes.aColor.needsUpdate = true; App.emit('hue', to.id); buildThread(); buildSel(); buildLens();
+  hueCss.textContent = to.c ? `#bHome{background:linear-gradient(180deg,${h('#fbdb82')},${h('#fba73d')});color:${h('#221600')}}#ftag{background:${h('#fde39a')};color:${h('#221600')}}.lb.x.far span{color:${h('#ebb273')};border-color:${h('#c87e10')}}.lb.x.far i{border-color:${h('#b8761d')}}
+    body :is(#stage,#labels,#facing,#caption,.brand){--gold:${h('#f59e26')}}@media (hover:hover) and (pointer:fine){#bHome:hover{background:linear-gradient(180deg,${h('#fee5a3')},${h('#fdb460')})}#facing:hover b{color:${h('#fbdb82')}}}` : '';
+  document.querySelectorAll('#legend .lg').forEach((el, k) => el.style.setProperty('--c', GROUPS[k].c));
+  bandCache = null; document.querySelectorAll('.lb').forEach(el => { el._t = null; });            // names and links on the sphere are written anew
+  if (cardAt >= 0) showCard(cardAt, cAll); drawRibbon();
+};
 
 let composer = null, bloom = null;
 if (!App.no3d)
@@ -718,6 +744,7 @@ let hashAt = -1e9;
 function select(i, opt = {}) {
   if (i < 0 || i >= N || morph) return;
   const prev = sel, chChanged = sel < 0 || chOf[sel] !== chOf[i];
+  App.emit('picked', { i, prev, opt });                       // for the sound: before the work of drawing, so that it answers at once
   sel = i; App.sel = i; readAt = -1; if (opt.fly !== false) ripple(V3.fromArray(P, i * 3));
   applyHi(); buildSel(); chLine.visible = layout !== 'theme';
   growAt = performance.now() + (opt.fly === false ? 0 : 350); LINK.uGrow.value = 0;   // its links shoot out as the globe turns to it
@@ -777,7 +804,7 @@ function showCard(i, all) {
   $('#cGrp').innerHTML = `<i style="--c:${bColor(vb[i])}"></i>${esc(GROUPS[groupOf[vb[i]]].n)}`; $('#cRef').textContent = ref(i);
   const show = cAll ? rows : rows.slice(0, 8), had = cBody.contains(document.activeElement);
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
-    <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
+    <div class="cacts"><button class="chip gold" data-do="read" aria-label="Read the full page from ${esc(ref(i))}">Read here</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
     <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Around and through</button><button data-way="out">Around</button><button data-way="in">Through</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
@@ -792,8 +819,9 @@ cardEl.addEventListener('click', e => {
   else if (d === 'all') showCard(cardAt, true);
   else if (d === 'close') { clearSel(); App.emit('userSelect'); }
   else if (d === 'listen') App.extra?.startListen(cardAt);
-  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); else setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); }
-  else if (r) { App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
+  else if (d === 'read') App.readHere(cardAt);
+  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); App.page.study(true); }
+  else if (r) { App.emit('tapVerse', { i: +r.dataset.i, link: true }); App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
 });
 Object.assign(App, { hideCard, showCard, links: { in: inMesh, out: outMesh }, verseOn, look: LG, posOf: i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], pointOf: i => { V3.fromArray(P, i * 3).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H]; } });
 
@@ -812,6 +840,7 @@ async function setLayout(name) {
   const tags = { chron: 'Every chapter, placed where it most likely belongs in history. Dates: most scholars today, except where the text gives its own count. Order: International Standard Bible Encyclopedia, 1915.', theme: 'Verses gathered by topic. Topics: The New Topical Text Book, 1897. Headings: William Evans. The sorting is our own.' };
   if (tags[name]) toast(tags[name], 7000);
   App.emit('layoutStart', name);
+  if (name === 'theme' && sel < 0) flyTo(HOME.lon, HOME.lat, homeDist(), 2400, O3, 1);   // the great doctrines face you first
 }
 function endMorph() {
   layout = morph.name; App.layout = layout; morph = null;
@@ -838,6 +867,7 @@ function setSpread(to, fromSlider) {
   if (morph) { showSpread(); return; }
   to = Math.max(0, Math.min(2, to));
   const was = SP.to; SP.to = to; SP.moving = true; stopJourney();
+  if (Math.round(to) !== Math.round(was)) App.emit('spreadStop', Math.round(to));
   if (ride) ride.t0 = -1e9;
   showSpread();
   if (to === 0 && was > 0) flyTo(cam.lon, Math.min(Math.max(cam.lat, 0.3), 0.7), homeDist(), 2200, O3, 1);
@@ -845,7 +875,7 @@ function setSpread(to, fromSlider) {
 }
 function settleSpread() {
   SP.moving = false; flat = SP.v > 0.001;
-  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.fill(0.0201); posAttr.needsUpdate = cenAttr.needsUpdate = true; sendRoom(); calcLL(); }
+  if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.set(GAP0); posAttr.needsUpdate = cenAttr.needsUpdate = true; sendRoom(); calcLL(); }
   buildThread(); buildSel(); buildLens(); bandCache = null;
   if (SP.pending) { const n = SP.pending; SP.pending = null; setLayout(n); }
   App.emit('spread', SP.v);
@@ -881,6 +911,7 @@ showSpread();
 const rBody = $('#rBody');
 // who made what: STEPBible, OpenBible.info and Theographic ask for their name with a link, and the licence
 const out = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, by = (sa = '') => out(`https://creativecommons.org/licenses/by${sa ? '-sa' : ''}/4.0/`, `CC BY${sa} 4.0`);
+App.out = out;
 App.credit = { step: out('https://www.stepbible.org', 'STEPBible'), stepBy: `${out('https://www.stepbible.org', 'STEPBible.org')} (${by()})`, open: `${out('https://www.openbible.info/labs/cross-references/', 'OpenBible.info')} (${by()})`, theographic: `${out('https://github.com/robertrouse/theographic-bible-metadata', 'Theographic Bible Metadata')} (${by('-SA')})` };
 rBody.innerHTML = `<div class="chap" id="rChap"></div><p class="credit">Scripture and headings: ${out('https://berean.bible', 'Berean Standard Bible')}, public domain, release ${esc(SOURCE.version)} of ${esc(SOURCE.released)}. Every verse was checked against the publisher’s release on ${esc(SOURCE.checked)}. Cross-references: ${App.credit.open}. Hebrew, Greek and grammar: Berean Bible translation tables, public domain. Word meanings and dictionary: ${App.credit.stepBy}, shortened by us. Recordings: Bob Souer, Barry Hays and Jordan Gilbert, public domain, from openbible.com. People, events and places: ${App.credit.theographic}, with descriptions from Easton’s Bible Dictionary, 1897. Quotations found by shared wording. Topics: The New Topical Text Book, 1897; headings after William Evans, sorted by us.</p>`;
 let xAll = false;
@@ -927,6 +958,7 @@ function renderTop() {
 // the Hebrew and Greek behind the words
 const words = App.words = makeWords(App, { setFocus, openReader, page });
 App.pairs = initPairs(App, { page, words, select });
+initHeads(App);
 $('#reader').addEventListener('click', async e => {
   const act = e.target.closest('[data-act]');
   if (act) {
@@ -944,7 +976,12 @@ $('#reader').addEventListener('click', async e => {
   if (t.closest('#rChap')) select(+t.dataset.i, { pick: true, dist: Math.min(cam.dist, 1.75) }); else jump(+t.dataset.i, { pick: true });
 });
 $('#rClose').onclick = closeBox;
-$('#rFocus').onclick = () => { const on = document.body.classList.toggle('focusread'); $('#rFocus').setAttribute('aria-pressed', on); page.cover(); };
+// the reading as the whole page, or beside the sphere on a wide screen. A phone has only the whole page
+App.full = on => { if (document.body.classList.contains('focusread') === on) return; const go = () => { document.body.classList.toggle('focusread', on); page.cover(); }; document.body.classList.contains('reading') ? page.steady(go) : go(); };
+$('#rFocus').onclick = () => App.full(!document.body.classList.contains('focusread'));
+// a verse was chosen on the sphere: drop straight into the reading, on that verse
+App.readHere = i => { App.emit('userSelect'); App.full(true); select(i, { pick: true, dist: 1.75 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+$('#bHere').onclick = () => { if (sel >= 0) App.readHere(sel); };
 $('#rMenu').onclick = () => openSide('mine');
 let toastT;
 function toast(m, ms = 2200) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
@@ -1072,12 +1109,14 @@ legend.addEventListener('click', e => {
 
 // ---------- ribbon ----------
 const rib = $('#ribbon'), rctx = rib.getContext('2d'), ribtip = $('#ribtip');
+App.lightLook = () => /cream|white/.test(document.body.dataset.look);   // the bars and panels are light: what is drawn on them is dark
+App.on('look', () => drawRibbon());
 function drawRibbon() {
   wake();                                                    // every change to what the sphere shows comes through here
   rib.parentElement.classList.toggle('hist', !!focus);
   const w = rib.clientWidth, h = rib.clientHeight; if (!w) return;
   rib.width = w * DPR; rib.height = h * DPR; rctx.setTransform(DPR, 0, 0, DPR, 0, 0); rctx.clearRect(0, 0, w, h);
-  const base = h - 18, X = i => i / N * w;
+  const base = h - 18, X = i => i / N * w, light = App.lightLook();
   let hist = null, mx = 0;
   if (focus) { hist = new Float32Array(66); for (const i of focus.set) hist[vb[i]]++; for (let b = 0; b < 66; b++) { hist[b] /= Math.sqrt(bookN[b]); mx = Math.max(mx, hist[b]); } }
   rctx.font = '500 11.5px Inter, system-ui, sans-serif'; rctx.textAlign = 'left';
@@ -1090,9 +1129,9 @@ function drawRibbon() {
   // chapters you have read
   if (App.readSet && App.readSet.size) { rctx.globalAlpha = 0.95; rctx.fillStyle = '#f59e26'; for (const ci of App.readSet) { const C = CH[ci]; rctx.fillRect(X(C.s), base + 6, Math.max(1, X(C.s + C.n) - X(C.s)), 2); } }
   rctx.globalAlpha = 1;
-  rctx.fillStyle = 'rgba(255,255,255,.35)'; rctx.fillRect(X(bookFirst[39]) - 0.5, base - 4, 1, 13);
-  if (hist) { rctx.fillStyle = '#efe8d6'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 14); }
-  if (sel >= 0) { const x = X(sel); rctx.fillStyle = '#fff'; rctx.shadowColor = '#f59e26'; rctx.shadowBlur = 10; rctx.fillRect(Math.max(0, Math.min(w - 2, x - 1)), base - 6, 2, 17); rctx.shadowBlur = 0; }
+  rctx.fillStyle = light ? 'rgba(70,40,8,.6)' : 'rgba(255,255,255,.35)'; rctx.fillRect(X(bookFirst[39]) - 0.5, base - 4, 1, 13);
+  if (hist) { rctx.fillStyle = light ? '#2c2117' : '#efe8d6'; rctx.font = '600 12px Inter, system-ui, sans-serif'; rctx.fillText(`${focus.set.length.toLocaleString()} verses · where they fall`, 2, 14); }
+  if (sel >= 0) { const x = X(sel); rctx.fillStyle = light ? '#2c2117' : '#fff'; rctx.shadowColor = '#f59e26'; rctx.shadowBlur = 10; rctx.fillRect(Math.max(0, Math.min(w - 2, x - 1)), base - 6, 2, 17); rctx.shadowBlur = 0; }
 }
 App.drawRibbon = drawRibbon;
 let ribDown = false;
@@ -1124,13 +1163,13 @@ function runSearch() {
   $('#sclear').style.display = q ? 'block' : 'none';
   if (!q) { results.classList.remove('on'); results.innerHTML = ''; clearFocus('search'); return; }
   const found = parseRefs(q), pr = found[0];
-  let html = '';
+  let html = '', tail = '';
   for (const p of found.slice(0, 8)) {
     if (p.none) { html += `<div class="rhead"><span>${esc(p.none)}.</span></div>`; continue; }
     html += `<button class="ri go" data-i="${verseIdx(p.b, p.c, p.v)}"${p.chapterOnly ? ' data-ch="1"' : ''}${p.end ? ` data-e="${verseIdx(p.end.b, p.end.c, p.end.v)}" data-l="${esc(p.label)}"` : ''}><span>Go to</span>${esc(p.label)}${p.note ? ` <small>· ${esc(p.note)}</small>` : ''}</button>`;
   }
-  if (App.searchExtra) html += App.searchExtra(q);
-  if (App.topicSearch) html += App.topicSearch(q);
+  if (App.searchExtra) tail += App.searchExtra(q);
+  if (App.topicSearch) tail += App.topicSearch(q);
   // an iPhone types curly quotes, and a sentence often ends in a mark the verse has elsewhere
   const phrase = /^["“”„«].+["“”»]$/.test(q), bare = q.replace(/^['‘]([^]*)['’]$/, '$1').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}’']+$/gu, '') || q;
   const terms = phrase ? [bare] : bare.split(/\s+/).map(w => w.replace(/[,;:!?“”"]+$|^[“”"]+/g, '')).filter(Boolean);
@@ -1146,6 +1185,8 @@ function runSearch() {
       hl = new RegExp('\\b(' + pats.join('|') + ')', 'gi');
     }
   }
+  if (!(pr && !pr.none && /\d/.test(q))) html += App.headSearch(q, terms.length === 1 && res.length > 0);
+  html += tail;
   if (res.length) setFocus({ key: 'search', set: res, label: `“${esc(bare)}” · <b>${res.length.toLocaleString()}</b> verse${res.length > 1 ? 's' : ''}`, fly: false });
   else clearFocus('search');
   lastRes = res; lastQ = bare;
@@ -1166,12 +1207,16 @@ function snip(s, hl) {
   return (a > 0 ? '…' : '') + out + esc(part.slice(last)) + (b < s.length ? '…' : '');
 }
 new window.MutationObserver(() => qIn.setAttribute('aria-expanded', results.classList.contains('on'))).observe(results, { attributes: true, attributeFilter: ['class'] });
-qIn.addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(runSearch, 160); });
+qIn.addEventListener('input', () => { rIdx = -1; clearTimeout(sT); sT = setTimeout(runSearch, 160); });
 qIn.addEventListener('focus', () => { if (results.innerHTML) results.classList.add('on'); });
 qIn.addEventListener('keydown', e => {
   const items = [...results.querySelectorAll('.ri')];
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rIdx = Math.max(0, Math.min(items.length - 1, rIdx + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((el, k) => { el.classList.toggle('on', k === rIdx); el.setAttribute('aria-selected', k === rIdx); }); if (items[rIdx]) qIn.setAttribute('aria-activedescendant', items[rIdx].id); items[rIdx]?.scrollIntoView({ block: 'nearest' }); }
-  if (e.key === 'Enter') { clearTimeout(sT); runSearch(); const it = [...results.querySelectorAll('.ri')][Math.max(0, rIdx)]; if (it) pick(it); }
+  // Enter opens what the arrow keys stand on, or a reference that was typed. For anything else it keeps the list up, to choose from.
+  if (e.key === 'Enter') {
+    const k = rIdx; clearTimeout(sT); runSearch(); const all = [...results.querySelectorAll('.ri')], it = k >= 0 ? all[k] : all[0]?.matches('.go[data-i]:not([data-head]),[data-con]') ? all[0] : null;
+    if (it) pick(it); else if (page.covers() || W <= 700) qIn.blur();                                              // the phone's keyboard makes room for the list
+  }
   if (e.key === 'Escape') { if (qIn.value) { qIn.value = ''; runSearch(); } else qIn.blur(); }
 });
 function pick(it) {
@@ -1283,6 +1328,13 @@ function pickAt(x, y, radius, reach = 1) {                  // up close a dot is
 }
 App.centerVerse = () => pickAt(W / 2 + VO.x * -1, H / 2 - VO.y, Math.max(W, H));
 const pickR = () => Math.max(9, Math.min(40, 0.018 * VU.uScale.value / DPR / Math.max(0.05, cam.dist - 1) * 0.55));
+// the opening shows the globe alone (index.html). The menus come when the last verse has settled, or at once with a first tap or key
+let introTap = false;
+const introEnd = () => { if (!document.body.classList.contains('intro')) return false; document.body.classList.replace('intro', 'arriving'); setTimeout(() => document.body.classList.remove('arriving'), 1000); wake(); return true; };
+addEventListener('pointerdown', () => { introTap = introEnd(); }, { capture: true, passive: true });
+for (const ev of ['keydown', 'wheel', 'focusin']) addEventListener(ev, introEnd, { capture: true, passive: true });
+for (const ev of ['userSelect', 'select', 'journey', 'hash']) App.on(ev, introEnd);
+if (App.no3d || SOLO) introEnd();
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   $('#hint').classList.remove('on'); results.classList.remove('on');
@@ -1332,13 +1384,14 @@ const endPtr = e => {
       lastTap = null; tween = null; zoomAt(e.clientX, e.clientY, 0.5); App._dblT = tapNow; drag = null; return;
     }
     if (drag.moved < 6 && tapNow - drag.t < 600) lastTap = { x: e.clientX, y: e.clientY, t: tapNow };
-    if (drag.moved < 6 && performance.now() - drag.t < 600) {
+    if (drag.moved < 6 && performance.now() - drag.t < 600 && !introTap) {
       const i = pickAt(e.clientX, e.clientY, e.pointerType === 'mouse' ? pickR() : Math.max(pickR(), 18));
       if (i < 0) { const g = hitGlobe(e.clientX, e.clientY); if (g) ripple(g); }
       if (i >= 0) {
-        stopJourney(); xAll = false; App.emit('userSelect');
+        stopJourney(); xAll = false; const link = sel >= 0 && HI[i] >= 1.2 && chOf[i] !== chOf[sel];
+        App.emit('tapVerse', { i, link }); App.emit('userSelect');
         if (i === sel && cardAt === i) select(i, { pick: true, dist: 1.75 });                    // a second tap opens its page
-        else if (sel >= 0 && HI[i] >= 1.2 && chOf[i] !== chOf[sel]) rideTo(i, { card: true, dist: Math.min(cam.dist, 1.75) });
+        else if (link) rideTo(i, { card: true, dist: Math.min(cam.dist, 1.75) });
         else select(i, { card: true, near: cam.tDist < 2.1, dist: Math.min(cam.dist, 1.75) });   // close in, stay close in
       }
     }
@@ -1369,7 +1422,7 @@ function updateHover() {
   cv.classList.toggle('pt', i >= 0);
   if (i !== hover) {
     hover = i;
-    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:#b6aa8d">${App.topicTip(i)}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
+    if (i >= 0) { tip.innerHTML = `<b style="color:${bColor(vb[i])}">${esc(ref(i))}${layout === 'theme' && THEMES ? ` · <span style="font:inherit;color:var(--mute)">${App.topicTip(i)}</span>` : ''}</b><span>${T[i] ? esc(clip(T[i], 220)) : 'Verse omitted in the BSB.'}</span>`; App.emit('hover', i); }
     tip.style.opacity = i >= 0 ? 1 : 0;
   }
   if (i >= 0) {
@@ -1384,7 +1437,7 @@ function updateHover() {
 // ---------- keyboard ----------
 function step(d) {
   const on = document.body.classList.contains('reading'), i = on && page.picked < 0 ? sel : Math.max(0, Math.min(N - 1, sel + d));
-  App.emit('userSelect'); select(i, { open: on, card: !on, pick: true }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
+  App.emit('userSelect'); select(i, { open: on, card: !on, pick: true, step: d }); if (on) $(`#rChap .n[data-n="${i}"]`)?.focus({ preventScroll: true });
 }
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && e.target.closest?.('#side :is(input,textarea,select)')) { $('#sTitle').focus({ preventScroll: true }); return; }     // out of the box first; the next Esc closes the panel
@@ -1418,10 +1471,10 @@ addEventListener('keydown', e => {
 const labelsEl = $('#labels'), reticle = $('#reticle');
 const pool = (n, cls) => Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'lb ' + cls; labelsEl.appendChild(d); d._t = ''; return d; });
 const xPool = Array.from({ length: 14 }, () => { const d = document.createElement('button'); d.type = 'button'; d.className = 'lb x'; d.style.pointerEvents = 'none'; labelsEl.appendChild(d); d._t = ''; d._i = -1; return d; });
-labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
+labelsEl.addEventListener('click', e => { const b = e.target.closest('.lb.x'); if (b && b._i >= 0) { App.emit('tapVerse', { i: b._i, link: true }); App.emit('userSelect'); rideTo(b._i, { card: true, dist: 1.7 }); } });
 const lkPool = pool(66, 'lk'), bPool = pool(66, 'b'), thPool = pool(48, 'th'), cPool = pool(48, 'c'), vPool = pool(90, 'v'), tPool = pool(14, 't');
 const bookOrder = BOOKS.map((_, b) => b).sort((a, b) => bookN[b] - bookN[a]);
-const V3 = new THREE.Vector3();
+const V3 = new THREE.Vector3(), V4 = new THREE.Vector3();
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function setLabel(el, txt, x, y, op, color, html) {
   if (el._t !== txt) { if (html) el.innerHTML = html; else el.textContent = txt; el._t = txt; }
@@ -1450,12 +1503,14 @@ function verseOn(d) {
 }
 const bookAt = lat => vb[verseOn(PA.set(Math.cos(lat), Math.sin(lat), 0))], PA = new THREE.Vector3();
 function faceFrame() {
-  const on = layout === 'canon' && !flat && !SP.moving && !morph && !ride && !journey && !path && sel < 0 && !bodyCL.contains('reading') && !bodyCL.contains('side') && !capEl.classList.contains('on') && VU.uReveal.value > 0.6 && cam.dist > 2;
+  const isle = layout === 'theme' && cam.dist < 1.8 ? TH.island(CD.x, CD.y, CD.z) : -1;       // among the themes: the island you are in, once you are too close to see its name
+  const on = (layout === 'canon' ? cam.dist > 2 : isle >= 0) && !flat && !SP.moving && !morph && !ride && !journey && !path && sel < 0 && !bodyCL.contains('reading') && !bodyCL.contains('side') && !capEl.classList.contains('on') && VU.uReveal.value > 0.6;
   if (on !== facing.classList.contains('on')) { facing.classList.toggle('on', on); facing.inert = !on; }
+  if (isle >= 0 && !flat && faceB !== -2 - isle) { faceB = -2 - isle; [fName.textContent, fMore.textContent, facing.title, fName.style.color] = TH.islandName(isle); facing.classList.add('isle'); }
   if (layout !== 'canon' || flat) return; const b = bookAt(cam.lat);
-  if (b !== faceB || !fName.textContent) { faceB = b; fName.textContent = BOOKS[b]; const n = bookCh[b].length; fMore.textContent = `${GROUPS[groupOf[b]].n} · ${n} ${n === 1 ? 'chapter' : 'chapters'}`; }
+  if (b !== faceB || !fName.textContent) { faceB = b; facing.title = 'See this book’s chapters'; facing.classList.remove('isle'); fName.style.color = ''; fName.textContent = BOOKS[b]; const n = bookCh[b].length; fMore.textContent = `${GROUPS[groupOf[b]].n} · ${n} ${n === 1 ? 'chapter' : 'chapters'}`; }
 }
-facing.onclick = () => { bookView = faceB; openSide('books', {}); };
+facing.onclick = () => { if (faceB < -1) { App.emit('openIsland', -2 - faceB); return; } bookView = faceB; openSide('books', {}); };
 // the book under your finger, while you turn the globe
 const ftag = $('#ftag');
 function fingerTag(e) {
@@ -1539,7 +1594,7 @@ function placeWords(now, near, free, proj, op, pc) {
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList; LG.uNum.value = 0;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, facing.classList.contains('on') ? facing : null]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, bodyC.contains('card') ? $('#bHere') : null, $('#toRead'), facing.classList.contains('on') ? facing : null]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };
@@ -1613,7 +1668,7 @@ function updateLabels(now) {
   hideRest(bPool, nb); hideRest(lkPool, nl);
   // themes: the names of the headings, then of the topics (themes.js)
   let nth = 0;
-  if (layout === 'theme' && THEMES && !flat && !SP.moving) nth = App.themeLabels({ pool: thPool, set: setLabel, free, proj, cp, cd, W, H, fov: THREE.MathUtils.degToRad(camera.fov), op: sstep(1.3, 1.75, cd) });
+  if (layout === 'theme' && THEMES && !flat && !SP.moving) nth = App.themeLabels({ pool: thPool, set: setLabel, free, proj, cp, cd, W, H, fov: THREE.MathUtils.degToRad(camera.fov), op: sstep(1.6, 1.95, cd), up: V4.set(0, 1, 0).applyQuaternion(camera.quaternion) });
   hideRest(thPool, nth);
   // chapters
   const inBead = layout !== 'theme' && !SP.moving; let nc = 0; const cOp = sstep(2.05, 1.7, cd);
@@ -1699,7 +1754,7 @@ function frame(now) {
     perf.t += dt; perf.n++;
     if (perf.t > 3) { if (perf.t / perf.n > 1 / 28) { perf.slow++; if (perf.slow >= 2 && DPR > 1) { DPR = DPR > 1.5 ? 1.5 : 1; perf.slow = 0; resize(); } else if (perf.slow >= 3 && view.bloom) { view.bloom = false; } } else perf.slow = 0; perf.t = 0; perf.n = 0; }
   }
-  if (VU.uReveal.value < 2) { if (!revealStart) revealStart = now; VU.uReveal.value = Math.min(2, (now - revealStart) / 4200 * 1.02); }
+  if (VU.uReveal.value < 2) { if (!revealStart) { revealStart = App.openedAt = now; App.emit('opening'); } VU.uReveal.value = Math.min(2, (now - revealStart) / 4200 * 1.02); if (VU.uReveal.value >= 2) introEnd(); }
   const rev = Math.min(1, VU.uReveal.value);
   threadGeo.setDrawRange(0, Math.floor(rev * N));
   if (morph) { const k = Math.min(1, (now - morph.t0) / morph.dur); VU.uMorph.value = k; if (k >= 1) endMorph(); }
@@ -1715,8 +1770,8 @@ function frame(now) {
     look.room.visible = look.skin.visible = gw > 0.01;
     look.dust.visible = gw > 0.01 && !RM; LG.uLive.value = drift; LG.uRip.value.w += dt;
     { const t = LG.uTouch.value, on = touchAt ? 1 : 0; if (on) { V3.set(t.x, t.y, t.z).lerp(touchAt, Math.min(1, dt * 14)).normalize(); t.set(V3.x, V3.y, V3.z, t.w); } t.w += (on - t.w) * Math.min(1, dt * 7); if (t.w < 0.002) t.w = 0; }
-    LG.uBack.value = 0.12 + 0.88 * sstep(1.3, 2.3, cam.dist / Math.max(cam.rad, 0.01)); if (SP.v > 0 && cam.rad < 0.01) LG.uBack.value = 1; look.back.visible = LG.uBack.value > 0.02;
-    LG.uSel.value += ((sel >= 0 && !morph && !journey ? 1 : 0) - LG.uSel.value) * Math.min(1, dt * 5); LG.uOn.value = sel >= 0 ? vb[sel] : faceB; }
+    LG.uBack.value = (0.44 + 0.56 * sstep(1.2, 2.2, cam.dist / Math.max(cam.rad, 0.01))) * (1 - 0.9 * LG.uIsle.value); if (SP.v > 0 && cam.rad < 0.01) LG.uBack.value = 1; look.back.visible = LG.uBack.value > 0.02;
+    LG.uSel.value += ((sel >= 0 && !morph && !journey ? 1 : 0) - LG.uSel.value) * Math.min(1, dt * 5); LG.uOn.value = sel >= 0 ? vb[sel] : layout === 'theme' ? -1 : faceB; }
   { faceFrame(); const on = away(); if (homeBtn.hidden === on) homeBtn.hidden = !on;
     VU.uFlat.value = Math.min(1, SP.v); }
   if (tween) {
@@ -1746,7 +1801,7 @@ function frame(now) {
   inMesh.visible = outMesh.visible = LINK.uOp.value > 0.01; hidMesh.visible = inMesh.visible && !flat;
   const mob = W <= 700, riding = mob && document.body.classList.contains('riding'), reading = document.body.classList.contains('reading') && !page.covers(), side = document.body.classList.contains('side') && !riding;
   const carded = cardAt >= 0 && !riding, tx = mob ? 0 : (reading ? ($('#reader').offsetWidth + 16) / 2 : carded ? (cardEl.offsetWidth + 16) / 2 : 0) - (side ? ($('#side').offsetWidth + 16) / 2 : 0);
-  const ty = mob ? ((reading ? $('#reader').offsetHeight : side ? $('#side').offsetHeight : carded ? cardEl.offsetHeight - 96 : 0) / 2 + (reading || side || carded ? 0 : 22)) : ($('#dock').offsetHeight + 16) * 0.32;
+  const ty = mob ? ((reading ? $('#reader').offsetHeight : side ? $('#side').offsetHeight : carded ? cardEl.offsetHeight - 96 : 0) / 2 + (reading || side || carded ? 0 : -2)) : ($('#dock').offsetHeight + 16) * 0.32;
   VO.x += (tx - VO.x) * Math.min(1, dt * 5); VO.y += (ty - VO.y) * Math.min(1, dt * 5);
   if (Math.abs(VO.x) > 0.5 || Math.abs(VO.y) > 0.5) camera.setViewOffset(W, H, VO.x, VO.y, W, H); else camera.clearViewOffset();
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -1760,7 +1815,7 @@ function frame(now) {
   threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && view.thread ? 0.55 : 0) - threadMat.opacity) * Math.min(1, dt * 3);
   thread.visible = threadMat.opacity > 0.01;
   atmo.material.uniforms.uK.value = flat ? 1 : 0.25 + 0.75 * sstep(1.12, 1.3, camera.position.length());
-  if (bloom) bloom.strength = flat ? 0.5 : 0.24 + 0.22 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
+  if (bloom) bloom.strength = flat ? 0.38 : 0.20 + 0.16 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
   if (!App.no3d && (!bodyCL.contains('covered') || ride)) { if (composer && view.bloom) composer.render(); else renderer.render(scene, camera); }
   if (hoverEvt && !drag && (frameN++ & 1) === 0) updateHover();
   updateLabels(now);
@@ -1772,6 +1827,7 @@ addEventListener('resize', () => { refit = true; wake(); });      // a new size 
 resize();
 requestAnimationFrame(frame);
 setTimeout(() => $('#loader').classList.add('done'), 60);
+setTimeout(introEnd, 9000);                                       // whatever happens to the picture, the menus come
 setTimeout(() => { if (sel < 0 && !journey && !capEl.classList.contains('on')) $('#hint').classList.add('on'); }, 1800);   // gone again before the verse of the day needs its place
 setTimeout(() => $('#hint').classList.remove('on'), 13000);
 if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'Drag to turn · Pinch to zoom · Tap any dot';
@@ -1792,13 +1848,23 @@ addEventListener('hashchange', () => {
   if (!location.hash.slice(1)) { if (sel >= 0) { stopJourney(); openReader(false); clearSel(); if (!flat) flyTo(cam.lon, HOME.lat, homeDist(), undefined, O3, 1); } return; }   // back to where you started
   if (sel < 0 || location.hash.slice(1) !== slug(sel)) { stopJourney(); fromHash(); }
 });
+// for the sound (sound.js): what is moving, and why
+App.motion = () => ({ aim: tween ? tween.t : null, drag: !!(drag && drag.moved > 4), pinch: ptrs.size === 2, ride, reveal: VU.uReveal.value, flat, home: homeDist() });
+App.hitGlobe = hitGlobe;
+// the opening once more: the verses wrap around the globe again
+App.replayOpening = RM || App.no3d ? null : () => {
+  if (morph) return; if (ride) ride.t0 = -1e9; stopJourney(); stopPath(); openReader(false); clearSel(); clearFocus(); trail.length = 0; showBack(); tween = null;
+  if (SP.v > 0 || SP.to > 0) { SP.v = SP.to = 0; placeBodies(0); settleSpread(); showSpread(); }
+  cam.vYaw = cam.vPitch = 0; cam.T.set(0, 0, 0); cam.rad = 1; qUpright(dirLL(HOME.lon, HOME.lat, new THREE.Vector3()), cam.q); cam.tDist = homeDist(); cam.dist = 7.5; revealStart = 0; VU.uReveal.value = 0; document.body.classList.add('intro'); wake();
+};
 App.ready = true;
 // Coming back or following a link? The app marks every address it writes itself (the mark stays with that page of the browser's
 // history, never in the link). So a marked address is a reload or a restored tab, and the site opens fresh with the box closed;
 // an unmarked one was followed, typed or pasted: the sphere comes first, turned to that verse with its small card at the side,
 // and Read opens the page. A site started from the Home Screen always opens fresh.
 if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
-try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, changed: () => { vGeo.attributes.aColor.needsUpdate = true; } } }); } catch (e) { console.error('themes failed', e); }
+try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, gap: GAP0, spread: () => SP.to > 0, still: RM, THREE, scene, look: LG,
+  changed: () => { vGeo.attributes.aColor.needsUpdate = true; if (!flat && !SP.moving) { GAP.set(GAP0); sendRoom(); } } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
 try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some parts couldn’t load. Check your connection, then reload the page.', 9000); }
 try { initBeside(App); } catch (e) { console.error('two screens failed', e); }

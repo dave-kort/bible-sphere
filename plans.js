@@ -741,7 +741,7 @@ export function initPlans(App, { S, PLANS, readSet, save, refresh, today, dayNum
   const find = (p, key) => { for (const d of work(p).days) for (const x of d.it) if (x.key === key) return x; return null; };
   function openReading(p, x, ci) {                              // ci: which of its chapters, the first one by itself
     const i = ci == null ? x.r[0] : Math.max(CH[ci].s, x.r[0]); from = null;
-    App.emit('userSelect'); App.select(i, { pick: false }); from = { id: p.id, x };
+    App.emit('userSelect'); if (!document.body.classList.contains('reading')) App.full(true); App.select(i, { pick: false }); from = { id: p.id, x };
     if (x.full.length < x.ch.length) App.setFocus({ key: 'plan', set: verses([x]), label: `<b>${esc(x.name)}</b>`, fly: false }); else App.clearFocus('plan');
     if (App.page.covers()) App.closeSide(); refresh(); foot();
   }
