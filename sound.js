@@ -70,7 +70,15 @@ export function initSound(App, pref) {
   App.on('opening', () => { joined = false; if (!out()) use().then(wake).then(join).catch(() => {}); });
 
   // ---------- a finger comes down, on the glass or on a button ----------
-  document.querySelector('#stage canvas')?.addEventListener('pointerdown', e => { if (e.isPrimary === false || App.motion().reveal < 1.2) return; const p = !App.motion().flat && App.hitGlobe(e.clientX, e.clientY); if (p) say('touch', { pos: seen(p.x, p.y, p.z) }); }, { capture: true });
+  const glass = document.querySelector('#stage canvas'); let down = null;      // down: where and when, while it may still be a tap
+  glass?.addEventListener('pointerdown', e => {
+    down = e.isPrimary === false ? null : { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (e.isPrimary === false || App.motion().reveal < 1.2) return; const p = !App.motion().flat && App.hitGlobe(e.clientX, e.clientY); if (p) say('touch', { pos: seen(p.x, p.y, p.z) }); }, { capture: true });
+  glass?.addEventListener('pointermove', e => { if (down && e.isPrimary !== false && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down = null; }, { capture: true, passive: true });
+  glass?.addEventListener('pointerup', e => {
+    const d = down; down = null; if (!d || performance.now() - d.t > 600 || App.motion().reveal < 1.2 || App.motion().flat) return;
+    const p = App.hitGlobe(e.clientX, e.clientY); if (p) say('lift', { pos: seen(p.x, p.y, p.z) });
+  }, { capture: true });
   addEventListener('pointerdown', e => { const b = e.isPrimary !== false && e.target.closest?.('button,[role=button]'); if (b && !b.disabled && !b.closest(LISTEN + ',.tones')) say('press', { x: r3(clamp((e.clientX / innerWidth - 0.5) * 1.4, -1, 1)) }); }, { capture: true });
 
   // ---------- a verse, the next one, and its links ----------
