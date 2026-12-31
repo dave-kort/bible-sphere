@@ -1,7 +1,0 @@
-<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>A recording as a picture</title><style>body{margin:0;background:#000;color:#888;font:12px monospace}canvas{display:block;image-rendering:pixelated}</style><canvas id="c" width="1000" height="640"></canvas><pre id="o">working</pre>
-<script>
-(async () => { const q = new URLSearchParams(location.search), at = +q.get('t') || 0, W = 500, H = 320, o = document.querySelector('#o');
-  try { const b = await (await fetch('/recordings/' + q.get('f'))).arrayBuffer(), a = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(b), x = a.getChannelData(0), g = document.querySelector('#c').getContext('2d'), s = Math.round(at * 22050);
-    for (let k = 0; k < W * H / 2; k++) { const v = Math.max(0, Math.min(65535, Math.round(((x[s + k] || 0) + 1) * 32767.5))); for (const [j, u] of [[0, v >> 8], [1, v & 255]]) { const n = k * 2 + j; g.fillStyle = `rgb(${u},${u},${u})`; g.fillRect(n % W * 2, (n / W | 0) * 2, 2, 2); } }
-    o.textContent = `done ${a.length} samples, from ${at}`; } catch (e) { o.textContent = String(e); } })();
-</script>
