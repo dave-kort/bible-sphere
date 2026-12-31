@@ -449,7 +449,8 @@ input[type=date].fin{-webkit-appearance:none;appearance:none;display:block;text-
 #caption .cbar i{display:block;height:100%;width:0;background:var(--gold)}
 #player{position:fixed;left:50%;top:calc(74px + var(--sat));transform:translate(-50%,-260%);z-index:9;display:flex;align-items:center;gap:6px;padding:6px 8px 6px 16px;border-radius:999px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #player.on{transform:translate(-50%,0)}
-#player .pr{font-size:14px;font-weight:600;min-width:96px;text-align:left;min-height:44px}
+#player .pr{flex:0 1 auto;font-size:14px;font-weight:600;min-width:min(96px,24vw);text-align:left;min-height:44px}
+#player .pr>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* the place is always on one line */
 @media (max-width:430px){#player #plRate{display:none}}
 #plPick{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 #plPick[hidden]{display:none}
@@ -529,6 +530,7 @@ button:active:not(:disabled){opacity:.6}
   #tip{display:none}
   #player{top:auto;bottom:calc(8px + var(--sab));transform:translate(-50%,160%);max-width:calc(100vw - 16px)}
   #player.on{transform:translate(-50%,0)}
+  #player{gap:2px}#player #plRate{appearance:none;-webkit-appearance:none;width:52px;padding:0;text-align:center;text-align-last:center;margin-right:2px}
   #plPick{top:auto;bottom:calc(100% + 8px)}
 }
 </style>
