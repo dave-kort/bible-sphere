@@ -6,6 +6,7 @@ import { initBackup } from './backup.js';
 import { initKeep } from './keep.js';
 import { initVoices } from './voices.js';
 import { initFeel, says } from './feel.js';
+import { initSound } from './sound.js';
 const $ = s => document.querySelector(s);
 
 export async function init(App) {
@@ -541,6 +542,7 @@ App.on('gesture', () => { if ((S.prefs.sound || S.prefs.chimes) && (!ac || ac.st
 function setPref(k, v) {
   S.prefs[k] = v; save(); applyPrefs();
   if (k === 'sound' || k === 'chimes') soundOn();
+  if (k === 'taps') { taps.set(); App.renderSide({ keepScroll: true }); tryTone(); }
   if (k === 'haptics' && v) feel.play('verse');               // turned on: feel what it's like
 }
 function applyPrefs() {
@@ -553,7 +555,20 @@ function applyPrefs() {
 App.setPref = setPref; applyPrefs();
 App.on('look', () => { const s = $('#sBody [data-pref=look]'); if (s) s.value = S.prefs.look || 'cream'; if ($('#sBody .map')) App.renderSide({ keepScroll: true }); });
 const feel = App.feel = initFeel(App, () => S.prefs.haptics !== false);
+const taps = App.sound = initSound(App, () => ({ on: S.prefs.taps !== false, id: S.prefs.tone, vol: S.prefs.tapvol >= 0 && S.prefs.tapvol <= 1 ? S.prefs.tapvol : 0.7 }));
 const sw = (k, on, label, sub) => `<div class="opt"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" data-pref="${k}" aria-label="${label}"></button></div>`;
+// ---------- the sounds of the sphere: ten to choose from, one step at a time or from the list ----------
+const toneAt = () => Math.max(0, taps.TONES.findIndex(t => t.id === S.prefs.tone));
+const HELD = 'Your device is holding the sound back. Ending a call, or closing another app that plays sound, usually frees it.';
+const tones = () => { if (!taps.can) return ''; const on = S.prefs.taps !== false, k = toneAt(), t = taps.TONES[k], n = taps.TONES.length;
+  return `${sw('taps', on, 'Sphere sounds', 'Soft presses as you tap and turn. Quiet while a reader is on')}${on ? `<div class="tones" role="group" aria-label="Choose the sound">
+      <button class="chip" data-tone="-1" aria-label="The sound before">‹</button><label><span><b>${k + 1}. ${t.name}</b><small>${k + 1} of ${n}${k ? '' : ', the one it starts with'}</small></span><select data-tones aria-label="Choose from all ${n} sounds">${taps.TONES.map((x, j) => `<option value="${j}"${j === k ? ' selected' : ''}>${j + 1}. ${x.name}</option>`).join('')}</select></label><button class="chip" data-tone="1" aria-label="The next sound">›</button></div>
+      <p class="tonesay" aria-live="polite">${t.line}</p>
+      <div class="opt"><span>How loud</span><input type="range" class="vol" data-tapvol min="0" max="1" step="0.05" value="${S.prefs.tapvol >= 0 && S.prefs.tapvol <= 1 ? S.prefs.tapvol : 0.7}" aria-label="How loud the sphere sounds are"></div>
+      <div class="plc"><button class="chip" data-tone="0">Hear it</button>${App.replayOpening ? '<button class="chip" data-act="opening">Play the opening</button>' : ''}</div>
+      <p class="credit">A browser lets a page make sound only after your first touch, so the opening may start in silence.${/iPhone|iPad/.test(navigator.userAgent) ? ' With the ringer off, your device keeps these sounds silent.' : ''}</p>` : ''}`; };
+async function tryTone() { const id = S.prefs.tone, ok = await taps.demo(), bad = ok ? await taps.held() : true, p = $('#sBody .tonesay'); if (bad && p && S.prefs.tone === id) p.textContent = ok ? HELD : 'This sound couldn’t load. Check your connection, then try again.'; }
+function setTone(k) { const n = taps.TONES.length; S.prefs.tone = taps.TONES[(k + n) % n].id; save(); const at = document.activeElement?.dataset?.tone; App.renderSide({ keepScroll: true }); if (at) $(`#sBody [data-tone="${at}"]`)?.focus({ preventScroll: true }); tryTone(); }
 // ---------- about: what this is, where everything in it comes from, and thanks ----------
 const CONTACT = '';                                           // an address people can write to. While it is empty, the page doesn't mention one
 let aboutOn = false;
@@ -564,6 +579,7 @@ const out = App.out, kinds = [
   ['Cross-references', () => `${App.credit.open}. Quotations of the Old Testament in the New were found by the wording they share.`],
   ['People, events and places', () => `${App.credit.theographic}, spellings changed to the BSB’s, with descriptions from Easton’s Bible Dictionary, 1897. Maps open in OpenStreetMap.`],
   ['Themes', () => 'The New Topical Text Book, 1897, under headings after William Evans, sorted by us.'],
+  ['The sounds', () => `Velvet key, Suede key, Soft key, Deep thock, Laptop keys and Phone keys were made for this site by calculation, with no recordings. Creamy keys and Heavy keys are cut from recordings of real keyboards in ${out('https://github.com/tplai/kbsim', 'kbsim')} by Thomas Lai, under the MIT license below. Simple piano and Felt taps come from a Steinway B and a marimba in ${out('https://github.com/sgossner/VCSL', 'VCSL')} by Versilian Studios, public domain (CC0). The wind is “wind_gust” by joseph.larralde, Freesound 352421, public domain (CC0).</dd><dd><details><summary>MIT license for the keyboard recordings</summary><p>Copyright (c) Thomas Lai</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></details>`],
   ['How it’s made', () => `The sphere is drawn with ${out('https://threejs.org', 'three.js')}, and reading plans in PDF files are opened with ${out('https://mozilla.github.io/pdf.js/', 'PDF.js')}.`]
 ];
 const about = () => ({ grp: 'Settings', title: 'About Bible Sphere', back: () => { App.renderSide(); const b = $('#sBody [data-act=about]'); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); }, html: `<div class="about">
@@ -586,7 +602,7 @@ App.SIDES.settings = {
 ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Vibration', says())}
       ${App.beside ? `<button class="li" data-act="beside" aria-pressed="${App.beside.open}"><span>${App.beside.open ? 'Close the sphere’s own window' : 'Sphere on a second screen'}<span class="sub">In its own window, turning to the verse you’re reading</span></span><small>${App.beside.open ? '✓' : '›'}</small></button>` : ''}
       <div class="sec"><span><b>Sound</b></span></div>
-      ${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
+      ${tones()}${sw('sound', !!p.sound, 'Ambient music', 'Chords shift with the part of the Bible you face')}${sw('chimes', !!p.chimes, 'Star chimes', 'A soft note as you pass over verses')}
       <div class="sec"><span><b>Listening</b></span></div>
       <button class="li" data-act="listen"><span>${V.READERS[V.reader()].n}<span class="sub">Choose a reader, or set a sleep timer</span></span><small>›</small></button>
       <div class="sec"><span><b>Reading</b></span></div>
@@ -600,6 +616,8 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
   click(e) {
     const s = e.target.closest('.sw'), f = e.target.closest('[data-fs]'), a = e.target.closest('[data-act=reset]');
     if (e.target.closest('[data-act=listen]')) App.openSide('listen');
+    const tn = e.target.closest('[data-tone]'); if (tn) { if (+tn.dataset.tone) setTone(toneAt() + +tn.dataset.tone); else tryTone(); }
+    if (e.target.closest('[data-act=opening]')) { App.closeSide(); App.replayOpening(); }
     if (s) { const k = s.dataset.pref, on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); setPref(k, on); }
     if (f) { setPref('fs', Math.max(0.85, Math.min(2, Math.round(((S.prefs.fs || 1) + f.dataset.fs * 0.1) * 100) / 100))); App.renderSide({ keepScroll: true }); }
     if (a) App.resetView();
@@ -608,7 +626,7 @@ ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright a
     if (e.target.closest('[data-act=about]')) { App.renderSide({ about: true }); $('#sTitle').focus({ preventScroll: true }); }
     if (e.target.closest('[data-act=beside]')) App.beside.start();
   },
-  change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); }
+  change(e) { const s = e.target.closest('select[data-pref]'); if (s) setPref(s.dataset.pref, s.value); if (e.target.matches('[data-tones]')) setTone(+e.target.value); if (e.target.matches('[data-tapvol]')) { S.prefs.tapvol = +e.target.value; save(); taps.set(); tryTone(); } }
 };
 const backup = App.backup = initBackup(App, { S, readSet, save, today, uid, plans, redo: () => { conView = null; conConfirm = false; plans.reset(); applyPrefs(); refreshRead(); App.page.redraw(); } });
 const kept = App.keep = initKeep(App, { S, save }); if (!App.solo) setTimeout(kept.start, 4000);
