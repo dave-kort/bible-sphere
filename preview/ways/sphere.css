@@ -60,6 +60,7 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
   #toRead #wRead{justify-content:flex-start;padding:0 13px 0 12px}
   #wRead i{display:block;font-size:11.5px;line-height:13px}#wRead b{display:block;font-size:15px;line-height:18px;overflow:hidden;text-overflow:ellipsis}
   body.card #bHome .slim{font-size:0}body.card #bHome .slim::after{content:"Sphere";font-size:14.5px}body.card #bHere{font-size:14.5px;gap:7px;padding:0 13px 0 11px}
+  @media (max-width:430px){body.card #wRead svg:not(.dn){display:none}}
   @media (max-width:389px){#bHome .slim{font-size:0}#bHome .slim::after{content:"Sphere";font-size:14.5px}}
   #facing{left:50%;transform:translateX(-50%);bottom:calc(164px + var(--sab));text-align:center;width:max-content;max-width:92vw}
   #facing b{font-size:36px}#facing span{font-size:13.5px;margin-top:5px}
