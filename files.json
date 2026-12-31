@@ -1,9 +1,9 @@
 {
-"v": "96bfadcce5caf922",
+"v": "d7fd36afd46a7fa6",
 "size": {
 "files": [
-14551494,
-6081008
+14551488,
+6081004
 ],
 "orig": [
 58410390,
@@ -26,7 +26,7 @@
 "beside.js": "48ea07e670b93f99d0c510f5e52ab7d0",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "f13562c8e2cd8551a1fa5ed374007c04",
-"colors.js": "12bf218a1e53467674d985bac4fa9beb",
+"colors.js": "19849f75009602efb70b70bb41effed9",
 "download.js": "0db0f666c9980e61fed8f3565d526b53",
 "events.json": "fd13397d490607e43707bac730fc104b",
 "extra.js": "ff248f3c1ca33dedf8f21311805a5869",

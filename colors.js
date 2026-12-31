@@ -5,7 +5,7 @@
 // a, b: the hues that bronze's reddest and yellowest become, in degrees (OKLCH); c: how strong the color is beside bronze; k: a shade lighter or darker
 export const SCHEMES = [
   { id: 'bronze', name: 'Bronze' },
-  { id: 'amber', name: 'Amber glow', a: 58, b: 92, c: 1.32, k: 1.02 },
+  { id: 'amber', name: 'Gold', a: 58, b: 92, c: 1.32, k: 1.02 },
   { id: 'ruby', name: 'Ruby', a: 23, b: 50, c: 1.18, k: 0.93 },
   { id: 'rose', name: 'Rose gold', a: 8, b: 48, c: 0.72, k: 1.02 },
   { id: 'forest', name: 'Forest', a: 158, b: 112, c: 0.95, k: 0.99 },
