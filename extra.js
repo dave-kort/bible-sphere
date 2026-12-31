@@ -216,16 +216,17 @@ function drawMap(cvs, hot, route) {
   const sx = r.width / (lo1 - lo0), sy = r.height / (la1 - la0), s = Math.min(sx, sy * 1.25);
   const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
   const X = lon => r.width / 2 + (lon - cx) * s, Y = lat => r.height / 2 - (lat - cy) * s / 1.25;
-  const light = App.lightLook(); x.fillStyle = light ? 'rgba(138,75,8,.3)' : 'rgba(247,193,134,.3)';
+  const light = App.lightLook(), own = /green|amber/.test(document.body.dataset.look) && getComputedStyle(document.body), tone = own && own.getPropertyValue('--ga'), dot = own && own.getPropertyValue('--gold').trim();
+  x.fillStyle = tone ? `rgba(${tone},.3)` : light ? 'rgba(138,75,8,.3)' : 'rgba(247,193,134,.3)';
   for (const p of PLACES) if (p.lat != null) { const px = X(p.lon), py = Y(p.lat); if (px > -2 && px < r.width + 2 && py > -2 && py < r.height + 2) x.fillRect(px - .7, py - .7, 1.4, 1.4); }
-  if (route && pts.length > 1) { x.strokeStyle = light ? 'rgba(138,75,8,.6)' : 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
+  if (route && pts.length > 1) { x.strokeStyle = tone ? `rgba(${tone},.55)` : light ? 'rgba(138,75,8,.6)' : 'rgba(245,158,38,.55)'; x.lineWidth = 1.2; x.setLineDash([3, 4]); x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(X(p.lon), Y(p.lat)) : x.moveTo(X(p.lon), Y(p.lat))); x.stroke(); x.setLineDash([]); }
   x.font = '500 12px Inter, system-ui, sans-serif'; const boxes = [];
   pts.forEach((p, n) => {
     const px = X(p.lon), py = Y(p.lat);
-    x.fillStyle = light ? '#a35a0c' : '#f59e26'; x.shadowColor = '#f59e26'; x.shadowBlur = light ? 0 : 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
+    x.fillStyle = dot || (light ? '#a35a0c' : '#f59e26'); x.shadowColor = dot || '#f59e26'; x.shadowBlur = light ? 0 : 10; x.beginPath(); x.arc(px, py, n === 0 && !route ? 4.5 : 3.2, 0, 7); x.fill(); x.shadowBlur = 0;
     const w = x.measureText(p.n).width, lx = px + 6 + w > r.width ? px - 6 - w : px + 6, ly = py + 4;
     if (boxes.some(b => lx < b[0] + b[2] && lx + w > b[0] && ly - 11 < b[1] + 13 && ly + 2 > b[1])) return;
-    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = light ? '#2c2117' : '#efe8d6'; x.fillText(p.n, lx, ly);
+    boxes.push([lx, ly - 11, w, 13]); x.fillStyle = own ? own.getPropertyValue('--ink').trim() : light ? '#2c2117' : '#efe8d6'; x.fillText(p.n, lx, ly);
   });
 }
 const sources = p => `<p class="credit">People, family links, events and places: ${App.credit.theographic}, spellings changed to the BSB’s.${p.d ? ' The description is from Easton’s Bible Dictionary (1897), an old book that quotes the King James Bible and spells names its way.' : ''}</p>`;
@@ -596,7 +597,7 @@ App.SIDES.settings = {
     if (aboutOn) return about();
     const p = S.prefs;
     return { grp: 'Settings', title: 'View & sound', html: `
-      <div class="opt"><span>Look<small>For every page, menu and panel</small></span><select data-pref="look" aria-label="Look">${[['cream', 'Cream'], ['white', 'White'], ['dark', 'Dark'], ['auto', 'Match my device']].map(([k, n]) => `<option value="${k}"${(p.look || 'cream') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="opt"><span>Look<small>For every page, menu and panel</small></span><select data-pref="look" aria-label="Look">${[['cream', 'Cream'], ['white', 'White'], ['dark', 'Dark'], ['green', 'Green on black'], ['amber', 'Amber on black'], ['auto', 'Match my device']].map(([k, n]) => `<option value="${k}"${(p.look || 'cream') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="sec"><span><b>The sphere</b></span></div>
       ${sw('arcs', p.arcs !== false, 'Lines to a verse’s cross-references')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}
 ${sw('heat', !!p.heat, 'Reading heat map', 'Chapters warm from ember to bright amber the more you read them')}${sw('votd', p.votd !== false, 'Verse of the day', 'Opens by flying you to a new verse each day')}${sw('haptics', p.haptics !== false, 'Vibration', says())}

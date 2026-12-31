@@ -1,4 +1,4 @@
-/* The reading page. Three looks (cream, white, dark) and two letterings (clear, classic), set on #reader. */
+/* The reading page. Five looks (cream, white, dark, green, amber) and two letterings (clear, classic), set on #reader. */
 :root{--ds:1;--pw:clamp(480px,40vw,660px);--stw:380px}
 #reader,#picker{--pg:#120d05;--tx:#eae2cb;--mu:#aea181;--ac:#f7a848;--ln:rgba(247,168,72,.2);--hl:rgba(245,158,38,.17);--sp:rgba(245,158,38,.26);--card:#1d1506;--press:rgba(247,168,72,.13);--on:#1a1000;--veil:rgba(0,0,0,.45);
   --rd:"Source Serif 4",Georgia,"Times New Roman",serif;--rs:19px;--lh:1.62;--em:calc(var(--rs)*var(--fs)*var(--ds))}
@@ -6,6 +6,10 @@
 #reader[data-look=cream],#picker[data-look=cream]{color-scheme:light;--pg:#f6eddb;--tx:#2c2117;--mu:#6d5943;--ac:#8a4b08;--ln:rgba(124,79,22,.22);--hl:rgba(230,144,5,.24);--sp:rgba(230,144,5,.36);--card:#fdf7ea;--press:rgba(136,84,8,.1);--on:#fff8ec;--veil:rgba(54,41,6,.28)}
 /* white: black type on white paper, with the one deep red that printed Bibles have long used for numbers and notes */
 #reader[data-look=white],#picker[data-look=white]{color-scheme:light;--pg:#fff;--tx:#111;--hd:#111;--mu:#655d56;--ac:#7a3d08;--ln:rgba(37,29,14,.17);--hl:rgba(212,147,70,.24);--sp:rgba(212,147,70,.36);--card:#fbfaf8;--press:rgba(98,59,2,.07);--on:#fff;--veil:rgba(29,25,15,.3)}
+/* green and amber: one color of light on a dark screen, bright for headings and numbers, softer for the words */
+#reader[data-look=green],#picker[data-look=green]{--pg:#070b05;--tx:#b0dfa0;--mu:#86ab7a;--ac:#8ceb6c;--ln:rgba(140,235,108,.2);--hl:rgba(140,235,108,.15);--sp:rgba(140,235,108,.25);--card:#0f180b;--press:rgba(140,235,108,.13);--on:#061003}
+#reader[data-look=amber],#picker[data-look=amber]{--pg:#0c0701;--tx:#f2b75f;--mu:#bd9050;--ac:#ffcb6b;--ln:rgba(255,190,92,.21);--hl:rgba(255,190,92,.16);--sp:rgba(255,190,92,.27);--card:#1a1104;--press:rgba(255,190,92,.13);--on:#1a1000}
+#reader:is([data-look=green],[data-look=amber]) .ct{text-shadow:0 0 24px color-mix(in srgb,var(--ac) 38%,transparent)}
 #reader[data-face=classic]{--rd:"EB Garamond",Garamond,Georgia,serif;--rs:21.5px;--lh:1.5}
 body.reading #reader{visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s}
 body.reading{--rw:var(--pw)}
@@ -145,6 +149,9 @@ body.picked #reader .bar2{display:none}
 #aa [data-set="look:dark"]{background:#120d05;color:#eae2cb!important}
 #aa [data-set="look:cream"]{background:#f6eddb;color:#2c2117!important}
 #aa [data-set="look:white"]{background:#fff;color:#111!important}
+#aa .ch3+.ch2{margin-top:8px}
+#aa [data-set="look:green"]{background:#070b05;color:#8ceb6c!important}
+#aa [data-set="look:amber"]{background:#0c0701;color:#ffc05c!important}
 #aa [data-set="look:auto"]{width:100%;min-height:44px;margin:8px 0 2px}
 #aa [data-set="face:clear"]{font:400 18px/1.2 "Source Serif 4",Georgia,serif}
 #aa [data-set="face:classic"]{font:400 20px/1.2 "EB Garamond",Georgia,serif}
@@ -167,7 +174,8 @@ body.picked #reader .bar2{display:none}
 #picker .bx{flex:1;display:grid;gap:5px;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(30px,1fr)) auto repeat(4,minmax(30px,1fr))}
 #picker .bx h3{grid-column:1/-1;margin:3px 2px 0;font:600 13px/17px var(--sans);color:var(--mu)}
 #picker .bx button{min-width:0;padding:0 1px;border-radius:9px;border:1px solid color-mix(in srgb,var(--c) 46%,var(--card));background:color-mix(in srgb,var(--c) 17%,var(--card));font-size:13.5px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden;-webkit-tap-highlight-color:transparent}
-#picker:not([data-look=dark]) .bx button{border-color:color-mix(in srgb,var(--c) 70%,#8a4b08);background:color-mix(in srgb,var(--c) 34%,var(--card))}
+#picker:is([data-look=cream],[data-look=white]) .bx button{border-color:color-mix(in srgb,var(--c) 70%,#8a4b08);background:color-mix(in srgb,var(--c) 34%,var(--card))}
+#picker[data-look=green] .bx button{border-color:color-mix(in srgb,var(--c) 24%,#3d6830);background:color-mix(in srgb,var(--c) 9%,#13220d)}
 #picker .bx :is(.m,.s){display:none}
 @media (max-width:900px){#picker .bx{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto repeat(7,minmax(30px,1fr)) auto repeat(5,minmax(30px,1fr))}#picker .bx .f{display:none}#picker .bx .m{display:inline}}
 @media (min-width:701px) and (max-height:600px){#picker.all .sc{padding-bottom:8px}#picker .bx{gap:4px;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:auto repeat(4,minmax(30px,1fr)) auto repeat(3,minmax(30px,1fr))}#picker .bx button{font-size:13px}#picker .bx :is(.f,.m){display:none}#picker .bx .s{display:inline}}
@@ -233,17 +241,17 @@ body.covered #rChap{padding-top:34px}
 body.covered.psearch #top{opacity:1;z-index:8;left:50%!important;right:auto!important;transform:translateX(-50%);top:calc(58px + var(--sat));width:min(560px,calc(100vw - 20px))}
 body.covered.psearch #top>:not(.sbox){display:none}
 body.covered.psearch #top>.sbox{pointer-events:auto;flex:1 0 100%}
-body.covered.psearch #q{background:#1d1506;height:52px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-body.covered.psearch #results{background:#1d1506}
+body.covered.psearch #q{background:var(--slip,#1d1506);height:52px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+body.covered.psearch #results{background:var(--slip,#1d1506)}
 /* on a light page the search is light too */
-body:not([data-look=dark]).covered.psearch #q{background:#fffdf9;color:#211a14;border-color:rgba(37,29,14,.25)}
-body:not([data-look=dark]).covered.psearch .sbox svg.ic,body:not([data-look=dark]).covered.psearch #sclear,body:not([data-look=dark]).covered.psearch #q::placeholder{color:#6b5f54}
-body:not([data-look=dark]).covered.psearch #results{background:#fffdf9;color:#211a14;border-color:rgba(37,29,14,.2)}
-body:not([data-look=dark]).covered.psearch #results :is(.ri,.rhead b,.ri.go){color:#211a14}
-body:not([data-look=dark]).covered.psearch #results :is(.rhead,.rmore,.ri.go span,.ri.path small){color:#6b5f54}
-body:not([data-look=dark]).covered.psearch #results :is(.rf,.ri.path){color:#7a4208!important}
-body:not([data-look=dark]).covered.psearch #results mark{color:#111;text-shadow:none;background:rgba(230,144,5,.28)}
-body:not([data-look=dark]).covered.psearch #results .ri.on{background:rgba(120,73,3,.09)}@media (hover:hover) and (pointer:fine){body:not([data-look=dark]).covered.psearch #results .ri:hover{background:rgba(120,73,3,.09)}}
+body:is([data-look=cream],[data-look=white]).covered.psearch #q{background:#fffdf9;color:#211a14;border-color:rgba(37,29,14,.25)}
+body:is([data-look=cream],[data-look=white]).covered.psearch .sbox svg.ic,body:is([data-look=cream],[data-look=white]).covered.psearch #sclear,body:is([data-look=cream],[data-look=white]).covered.psearch #q::placeholder{color:#6b5f54}
+body:is([data-look=cream],[data-look=white]).covered.psearch #results{background:#fffdf9;color:#211a14;border-color:rgba(37,29,14,.2)}
+body:is([data-look=cream],[data-look=white]).covered.psearch #results :is(.ri,.rhead b,.ri.go){color:#211a14}
+body:is([data-look=cream],[data-look=white]).covered.psearch #results :is(.rhead,.rmore,.ri.go span,.ri.path small){color:#6b5f54}
+body:is([data-look=cream],[data-look=white]).covered.psearch #results :is(.rf,.ri.path){color:#7a4208!important}
+body:is([data-look=cream],[data-look=white]).covered.psearch #results mark{color:#111;text-shadow:none;background:rgba(230,144,5,.28)}
+body:is([data-look=cream],[data-look=white]).covered.psearch #results .ri.on{background:rgba(120,73,3,.09)}@media (hover:hover) and (pointer:fine){body:is([data-look=cream],[data-look=white]).covered.psearch #results .ri:hover{background:rgba(120,73,3,.09)}}
 #rSearch{display:none!important}
 body.covered #rSearch{display:inline-flex!important}
 @media (max-width:1099px){#rFocus{display:none!important}.two{display:contents}}
@@ -412,6 +420,6 @@ body.worded #reader :is(.bar2,.vbar){display:none}
 @media (min-width:1100px) and (max-width:1760px){body.side.reading.study :is(#top,#dock){visibility:hidden}}
 @media (min-width:1100px) and (max-width:1700px){body.reading.study #dock .seg,body.reading.study #legend{display:none}}
 @media (prefers-reduced-motion:reduce){#reader,#study,#reader .bar1,#reader .bar2,#reader .vbar{transition:none!important}}
-@media print{body{overflow:visible}body>:not(#reader){display:none!important}#reader{position:static!important;transform:none!important;visibility:visible!important;opacity:1!important;background:#fff!important;--tx:#000;--mu:#444;--ac:#000}#reader .bar1,#reader .bar2,#reader .vbar,#study{display:none!important}#rBody{overflow:visible!important}}
+@media print{body{overflow:visible}body>:not(#reader){display:none!important}#reader{position:static!important;transform:none!important;visibility:visible!important;opacity:1!important;background:#fff!important;--tx:#000;--mu:#444;--ac:#000}#reader:is([data-look=green],[data-look=amber]){--tx:#000;--mu:#444;--ac:#000}#reader .ct{text-shadow:none!important}#reader .bar1,#reader .bar2,#reader .vbar,#study{display:none!important}#rBody{overflow:visible!important}}
 /* a finger needs a bigger button than a mouse does */
 @media (pointer:coarse){#stBody :is(.chip,.xmore),#stBody .wr .chip{min-height:44px}#stBody .tag{min-height:42px}#wUses .xmore{min-height:44px}}

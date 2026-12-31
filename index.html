@@ -43,7 +43,7 @@ button{cursor:pointer;background:none;border:0}
 <script>
 // the look the reader chose, on the page before anything is drawn (read.js keeps it from here on)
 (function () { var l; try { l = JSON.parse(localStorage.getItem('bsb-sphere-v2')).prefs.look; } catch (e) {}
-  if (l === 'auto') l = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream'; document.body.dataset.look = l === 'dark' || l === 'white' ? l : 'cream'; })();
+  if (l === 'auto') l = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream'; document.body.dataset.look = /^(white|dark|green|amber)$/.test(l) ? l : 'cream'; })();
 // the globe alone while the verses fly in; app.js brings the menus once they have settled. A link to a verse goes straight there
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && (!location.hash || history.state?.own || navigator.standalone)) document.body.classList.add('intro');
 </script>
@@ -330,7 +330,7 @@ div.card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;backgro
   <div id="aa" class="sheet" role="dialog" aria-label="Text size and look" hidden>
     <div class="row1"><button class="k sm" data-fs="-1" aria-label="Smaller text">A</button><input id="aaFs" type="range" min="85" max="200" step="5" value="100" aria-label="Text size"><button class="k lg1" data-fs="1" aria-label="Larger text">A</button><span id="aaPc">100%</span></div>
     <h3 id="aaL">Look</h3>
-    <div role="group" aria-labelledby="aaL"><div class="ch3"><button data-set="look:cream" aria-pressed="true">Cream</button><button data-set="look:white" aria-pressed="false">White</button><button data-set="look:dark" aria-pressed="false">Dark</button></div><button data-set="look:auto" aria-pressed="false">Match my device</button></div>
+    <div role="group" aria-labelledby="aaL"><div class="ch3"><button data-set="look:cream" aria-pressed="true">Cream</button><button data-set="look:white" aria-pressed="false">White</button><button data-set="look:dark" aria-pressed="false">Dark</button></div><div class="ch2"><button data-set="look:green" aria-pressed="false">Green</button><button data-set="look:amber" aria-pressed="false">Amber</button></div><button data-set="look:auto" aria-pressed="false">Match my device</button></div>
     <h3 id="aaP">Page</h3>
     <div class="ch2" role="group" aria-labelledby="aaP"><button data-view="read" aria-pressed="true">Reading</button><button data-view="pairs" aria-pressed="false">Side by side</button></div>
     <h3 id="aaF">Lettering</h3>

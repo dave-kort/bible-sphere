@@ -99,7 +99,7 @@ export function makePage(App, api) {
   }
   function setBar() {                                             // the phone's status bar takes the page's color
     let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
-    m.content = body.classList.contains('covered') ? { cream: '#f6eddb', white: '#ffffff', dark: '#120d05' }[rd.dataset.look] : '#0a0703';
+    m.content = body.classList.contains('covered') ? { cream: '#f6eddb', white: '#ffffff', dark: '#120d05', green: '#070b05', amber: '#0c0701' }[rd.dataset.look] : '#0a0703';
   }
   // turning the phone or opening Study beside the page keeps the line you were on
   let hold = null, holdT = 0;
@@ -273,7 +273,7 @@ export function makePage(App, api) {
   function apply(p) {
     Object.assign(pref, p);
     const look = pref.look === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream') : pref.look;
-    const was = rd.dataset.look; rd.dataset.look = body.dataset.look = pick.dataset.look = look === 'dark' || look === 'white' ? look : 'cream';      // cream until the reader chooses
+    const was = rd.dataset.look; rd.dataset.look = body.dataset.look = pick.dataset.look = /^(white|dark|green|amber)$/.test(look) ? look : 'cream';      // cream until the reader chooses
     if (was !== rd.dataset.look) App.emit('look', rd.dataset.look);
     rd.dataset.face = pref.face === 'classic' ? 'classic' : 'clear';
     document.documentElement.style.setProperty('--fs', clampFs(pref.fs || 1));

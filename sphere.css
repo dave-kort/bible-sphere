@@ -1,9 +1,9 @@
 /* The sphere's own parts: the way back, the book in front, and the card for a verse. */
 #ways{order:5;display:flex;gap:8px;max-width:100%}
-#bHome{flex:none;display:flex;align-items:center;gap:9px;height:44px;padding:0 18px 0 13px;border-radius:14px;font-size:15px;font-weight:600;color:#221600;background:linear-gradient(180deg,#fbdb82,#fba73d);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
+#bHome{flex:none;display:flex;align-items:center;gap:9px;height:44px;padding:0 18px 0 13px;border-radius:14px;font-size:15px;font-weight:600;color:var(--btt,#221600);background:var(--btn,linear-gradient(180deg,#fbdb82,#fba73d));box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
 #bHome[hidden],#bHome .slim{display:none}
 #bHome svg{width:20px;height:20px;flex:none}
-@media (hover:hover) and (pointer:fine){#bHome:hover{background:linear-gradient(180deg,#fee5a3,#fdb460)}}
+@media (hover:hover) and (pointer:fine){#bHome:hover{background:var(--bth,linear-gradient(180deg,#fee5a3,#fdb460))}}
 /* beside it, the button for reading: a slip of page, in the page's own look. It names your spot and opens all 66 books */
 #toRead{display:flex;min-width:0;height:44px;border-radius:14px;color:var(--ink);background:var(--slip,#261b0d);box-shadow:0 6px 22px rgba(0,0,0,.45),var(--rim,inset 0 0 0 1px rgba(247,168,72,.38))}
 #toRead button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;height:44px;font-size:15px;font-weight:600;white-space:nowrap}
@@ -19,9 +19,9 @@ body:is(.reading,.solo) #toRead{display:none}
 /* with a verse chosen, the way back shares its place: one half zooms out, the other drops into the reading right there */
 #bHere,#wRead .all{display:none}
 body.card #ways #bHome{border-radius:14px 0 0 14px;padding-right:14px}
-body.card #bHere{clip-path:inset(-40px -40px -40px 0);flex:none;display:flex;align-items:center;gap:8px;height:44px;margin-left:-7px;padding:0 18px 0 13px;border-radius:0 14px 14px 0;font-size:15px;font-weight:600;color:#221600;background:linear-gradient(180deg,#fbdb82,#fba73d);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
+body.card #bHere{clip-path:inset(-40px -40px -40px 0);flex:none;display:flex;align-items:center;gap:8px;height:44px;margin-left:-7px;padding:0 18px 0 13px;border-radius:0 14px 14px 0;font-size:15px;font-weight:600;color:var(--btt,#221600);background:var(--btn,linear-gradient(180deg,#fbdb82,#fba73d));box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap}
 #bHere svg{width:20px;height:20px;flex:none}
-@media (hover:hover) and (pointer:fine){body.card #bHere:hover{background:linear-gradient(180deg,#fee5a3,#fdb460)}}
+@media (hover:hover) and (pointer:fine){body.card #bHere:hover{background:var(--bth,linear-gradient(180deg,#fee5a3,#fdb460))}}
 body.card #bHome .wide,body.card #wRead .mine{display:none}body.card #bHome .slim,body.card #wRead .all{display:inline}
 /* beside an open card or panel they take short names, and never slip under the card */
 @media (min-width:701px){body.card #ways{max-width:calc(100vw - 396px - 60px)}body.side.card #ways{max-width:calc(100vw - 396px - var(--sw) - 76px)}}
@@ -80,7 +80,7 @@ body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
 body.arriving :is(#top>*,#dock,#hint,#facing,#labels){animation:menusin .9s ease-out}
 @keyframes menusin{from{opacity:0}}
 body.intro :is(#top>*,#dock,#hint,#facing,#labels){opacity:0!important;pointer-events:none!important}
-body[data-look=dark] #card .chip.gold{color:#221600;border-color:transparent;background:linear-gradient(180deg,#fbdb82,#fba73d)}
+body:is([data-look=dark],[data-look=green],[data-look=amber]) #card .chip.gold{color:var(--btt,#221600);border-color:transparent;background:var(--btn,linear-gradient(180deg,#fbdb82,#fba73d))}
 
 /* One look for everything. Cream, White or Dark is chosen in Settings or under Aa, and every bar, panel, menu, message and pop-up
    wears it. Dark is what the rules above say by themselves; the light looks give their colors here. */
@@ -89,10 +89,18 @@ body:is([data-look=cream],[data-look=white]){color-scheme:light;--ink:#2c2117;--
   --trk:linear-gradient(90deg,#c0761a,#8a4b08);--map:radial-gradient(ellipse at 50% 40%,#fffaf0,#f1e4c9);--open:radial-gradient(ellipse at 50% 45%,#fffaf0,#f3e7d0 70%)}
 body[data-look=white]{--ink:#1a1511;--mute:#655d56;--faint:#655d56;--gold:#7a3d08;--line:rgba(37,29,14,.19);--glass:#fff;--wa:98,59,2;--soft:#29221c;--on:#fff;--pop:#fff;--field:#fbfaf8;--slip:#fff;
   --map:radial-gradient(ellipse at 50% 40%,#fff,#f4f0ea);--open:radial-gradient(ellipse at 50% 45%,#fff,#f6f2ec 70%)}
+/* two more dark looks for whoever likes them, after the old screens: a soft green, and a warm amber */
+body[data-look=green]{--ink:#b9e5a9;--mute:#8bb07f;--faint:#7fa273;--gold:#8ceb6c;--line:rgba(140,235,108,.17);--glass:rgba(10,16,7,.86);--wa:160,230,130;--ga:140,235,108;--soft:#b3dfa4;--on:#061003;--pop:#0f190b;--field:rgba(3,6,2,.55);
+  --slip:#0f1a0b;--rim:inset 0 0 0 1px rgba(140,235,108,.4);--knob:#b9e5a9;--off:0 0 10px rgba(140,235,108,.55);--bad:#ff9c86;--trk:linear-gradient(90deg,#4f9f3a,#8ceb6c 60%,#d3f8c4);
+  --map:radial-gradient(ellipse at 50% 40%,#13220c,#070b05);--open:radial-gradient(ellipse at 50% 45%,#13220c,#070b05 70%);--btn:linear-gradient(180deg,#b7f39f,#7fdd5e);--bth:linear-gradient(180deg,#cbf8b8,#93e676);--btt:#061003}
+body[data-look=amber]{--ink:#f5c072;--mute:#c3965a;--faint:#b0874f;--gold:#ffcb6b;--line:rgba(255,190,92,.18);--glass:rgba(18,11,3,.86);--wa:255,196,110;--ga:255,190,92;--soft:#f2b963;--on:#1a1000;--pop:#1a1104;--field:rgba(8,4,0,.55);
+  --slip:#1c1204;--rim:inset 0 0 0 1px rgba(255,190,92,.42);--knob:#f5c072;--off:0 0 10px rgba(255,190,92,.55);--trk:linear-gradient(90deg,#b8741c,#ffbe5c 60%,#ffe6b8);
+  --map:radial-gradient(ellipse at 50% 40%,#2a1a03,#0c0701);--open:radial-gradient(ellipse at 50% 45%,#2a1a03,#0c0701 70%);--btn:linear-gradient(180deg,#ffdc93,#ffb84a);--btt:#1a1000}
+body:is([data-look=green],[data-look=amber]) #plNote .chip{background:var(--gold);border-color:var(--gold);color:var(--on)}
 /* what is drawn on the night sky itself keeps its own colors */
 body :is(#stage,#labels,#facing,#caption,.brand){color-scheme:dark;color:var(--ink);--ink:#efe8d6;--mute:#b6aa8d;--faint:#958a6d;--gold:#f59e26;--line:rgba(255,255,255,.09);--soft:initial;--on:initial}
 /* the colors of the books are made for the night: on a light panel their names take the ink of the page, and their marks grow deeper */
-body:is([data-look=cream],[data-look=white]) :is(.rf,#tip b,#peek b,.rh-to,#bBack span,#bBack svg,#ribtip){color:var(--gold)!important}
+body:not([data-look=dark]) :is(.rf,#tip b,#peek b,.rh-to,#bBack span,#bBack svg,#ribtip){color:var(--gold)!important}
 body:is([data-look=cream],[data-look=white]) :is(#ribbon,.lg i,.bg i,.grp i,.bar i[style*=background],.rh-bar i){filter:brightness(.78) saturate(1.25)}
 body:is([data-look=cream],[data-look=white]) :is(.bg i,.lg i,.grp i){box-shadow:none}
 body:is([data-look=cream],[data-look=white]) .chip.gold{color:var(--on);background:var(--gold);border-color:var(--gold)}
