@@ -196,19 +196,19 @@ export function makePage(App, api) {
   // ----- opening and closing
   function opened(on) {
     cover(); $('#bRead').classList.toggle('hot', on); $('#bRead').setAttribute('aria-pressed', on);
-    if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study) study(true); }
+    if (on) { if (!opener && document.activeElement !== body) opener = document.activeElement; if (wide() && pref.study && !body.classList.contains('focusread')) study(true); }      // the full page opens with nothing beside the words
     else { closeSheet(); $('#vs').hidden = true; unpick(); ways(); body.classList.remove('psearch'); if (opener?.isConnected && !opener.closest('#reader')) opener.focus({ preventScroll: true }); opener = null; }
   }
   // Read opens the verse on the small card or the one being read aloud, and otherwise the place you left
   const now = () => App.sel >= 0 && (body.classList.contains('card') || App.voices?.now?.ci === chOf[App.sel]) ? App.sel : -1;
-  App.readNow = () => { const i = now(); if (i >= 0) api.select(i, { pick: true, dist: 1.7 }); else api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+  App.readNow = () => { App.full(true); const i = now(); if (i >= 0) api.select(i, { pick: true, dist: 1.7 }); else api.select(last(), { dist: 1.7 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
   // Keep reading, above the books: always the page you left, at the line you left, whatever was tapped on the sphere
   // since. While something is being read aloud, it goes to what you are hearing.
   const heard = () => { const n = App.voices?.now; return !n ? -1 : App.sel >= 0 && chOf[App.sel] === n.ci ? App.sel : CH[n.ci].s; };
   const place = () => { const i = heard(); return i >= 0 ? i : left?.pick >= 0 && chOf[left.pick] === chOf[last()] ? left.pick : last(); };
   function ways() { const n = chName(chOf[place()]); $('#wReadT').textContent = n; $('#wRead').setAttribute('aria-label', 'Read ' + n + (heard() >= 0 ? ', being read aloud' : '') + '. All 66 books'); }
   App.resume = () => {
-    const i = place(), was = left, loud = heard() >= 0; App.stopJourney?.(); App.stopPath?.(); App.emit('userSelect');
+    const i = place(), was = left, loud = heard() >= 0; App.stopJourney?.(); App.stopPath?.(); App.emit('userSelect'); App.full(true);
     api.select(i, { pick: !loud && was?.pick === i, dist: 1.7 });
     const e = !loud && was && was.ci === shown && was.ci === chOf[i] && was.v >= 0 && verseEl(was.v);
     if (e) { still = performance.now() + 900; rBody.scrollTop += e.getBoundingClientRect().top - rBody.getBoundingClientRect().top - was.y; }
@@ -357,7 +357,7 @@ export function makePage(App, api) {
     if (s * s > 1) { const r = b.getBoundingClientRect(), far = x => { const q = x.getBoundingClientRect(); return Math.abs(q.top - r.top) * 3 + Math.abs(q.left - r.left); }; t = all.filter(x => (x.getBoundingClientRect().top - r.top) * s > 8).sort((x, y) => far(x) - far(y))[0]; }
     if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest' }); }
   });
-  function goTo(i, opt) { closeSheet(); App.stopJourney?.(); App.stopPath?.(); App.emit('userSelect'); api.select(i, opt); setTimeout(() => (opt?.pick && verseEl(i)?.querySelector('.n') || $('#rHead'))?.focus({ preventScroll: true }), 60); }
+  function goTo(i, opt) { closeSheet(); if (!body.classList.contains('reading')) App.full(true); App.stopJourney?.(); App.stopPath?.(); App.emit('userSelect'); api.select(i, opt); setTimeout(() => (opt?.pick && verseEl(i)?.querySelector('.n') || $('#rHead'))?.focus({ preventScroll: true }), 60); }
 
   // a footnote, or a passage it names
   const pop = $('#pop');

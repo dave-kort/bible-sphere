@@ -1,9 +1,9 @@
 {
-"v": "ea0759734ee5619c",
+"v": "d666400b4579c2a0",
 "size": {
 "files": [
-14533969,
-6074698
+14537080,
+6075419
 ],
 "orig": [
 58410390,
@@ -19,11 +19,11 @@
 ]
 },
 "files": {
-"./": "f23514c87a678e2f7351d9ce22cc1491",
+"./": "5dd97545abd51fadb6d6b77874a0ab74",
 "404.html": "9c14bd98893993e200892930a88ddb3e",
-"app.js": "d22e6b15df7ae08f36b4029fca883ed7",
+"app.js": "1152d8eb2f61dfcd266d2ba9cc1facd8",
 "backup.js": "9884cb756ba2477b90a43cf5eee0ce9d",
-"beside.js": "9f18fcc00d3f2ee0cdf5c1380ac9eb4c",
+"beside.js": "48ea07e670b93f99d0c510f5e52ab7d0",
 "bsb.json": "78bf658423dad11e9a3ea3a0287ed2cc",
 "chron.json": "f13562c8e2cd8551a1fa5ed374007c04",
 "download.js": "0db0f666c9980e61fed8f3565d526b53",
@@ -126,10 +126,10 @@
 "places.json": "fb9cf49bdd657692aeecab8090f0fd31",
 "planfile.js": "edf3feaf1ba49d8610907506f3e1a62c",
 "planlink.js": "c7afb3ebf1ecb07bb4d8db10f3c547c8",
-"plans.js": "a1c37ab7306cb43f59a92ccf37126e1e",
+"plans.js": "20b3e22eff283a69af82dd46b3229dc0",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
-"read.css": "ef07a06dc1ec2ee05474863b7bc9814b",
-"read.js": "234da22fa5990ad433c06879be0ff4d1",
+"read.css": "bf5c1e16a3e039ff680188192ab1d2fc",
+"read.js": "63320e1d1541cea02fb4afc481c9adb3",
 "readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "b89d52491284c7f3299bbc15bbe69746",
 "sound.js": "e7718a7d561dd7c000dd548f0a59a657",
@@ -145,7 +145,7 @@
 "sound/velvet.mp3": "daece702d851ff50146487245f98bdf9",
 "sound/wind.mp3": "5f560cf3f95c0924f446c44dbcf5dcd4",
 "source.json": "d87718ae5e8a876f20fc8da34077d393",
-"sphere.css": "a7aaeb1ecdbde06a73b61e39a75a2713",
+"sphere.css": "1b182c9a34e535a80838a17098ef56b1",
 "sphere.js": "08f686f4d48ea951aa5e4825e2716d6c",
 "taps.js": "ab493855bd787deb645ed1b2605b2c66",
 "themes.js": "1d090315eca0357c61edde2ef7e663eb",

@@ -779,7 +779,7 @@ function showCard(i, all) {
   $('#cGrp').innerHTML = `<i style="--c:${bColor(vb[i])}"></i>${esc(GROUPS[groupOf[vb[i]]].n)}`; $('#cRef').textContent = ref(i);
   const show = cAll ? rows : rows.slice(0, 8), had = cBody.contains(document.activeElement);
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
-    <div class="cacts"><button class="chip gold" data-do="read">Read ${esc(vb[i] === 18 ? 'Psalm ' + vc[i] : chRef(chOf[i]))}</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
+    <div class="cacts"><button class="chip gold" data-do="read" aria-label="Read the full page from ${esc(ref(i))}">Read here</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
     <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Around and through</button><button data-way="out">Around</button><button data-way="in">Through</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
@@ -794,7 +794,8 @@ cardEl.addEventListener('click', e => {
   else if (d === 'all') showCard(cardAt, true);
   else if (d === 'close') { clearSel(); App.emit('userSelect'); }
   else if (d === 'listen') App.extra?.startListen(cardAt);
-  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); if (d === 'study') App.page.study(true); else setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); }
+  else if (d === 'read') App.readHere(cardAt);
+  else if (d) { const i = cardAt; App.emit('userSelect'); select(i, { pick: true, dist: 1.75 }); App.page.study(true); }
   else if (r) { App.emit('tapVerse', { i: +r.dataset.i, link: true }); App.emit('userSelect'); rideTo(+r.dataset.i, { card: true }); }
 });
 Object.assign(App, { hideCard, showCard, links: { in: inMesh, out: outMesh }, verseOn, look: LG, posOf: i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], pointOf: i => { V3.fromArray(P, i * 3).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H]; } });
@@ -950,7 +951,12 @@ $('#reader').addEventListener('click', async e => {
   if (t.closest('#rChap')) select(+t.dataset.i, { pick: true, dist: Math.min(cam.dist, 1.75) }); else jump(+t.dataset.i, { pick: true });
 });
 $('#rClose').onclick = closeBox;
-$('#rFocus').onclick = () => { const on = document.body.classList.toggle('focusread'); $('#rFocus').setAttribute('aria-pressed', on); page.cover(); };
+// the reading as the whole page, or beside the sphere on a wide screen. A phone has only the whole page
+App.full = on => { if (document.body.classList.contains('focusread') === on) return; const go = () => { document.body.classList.toggle('focusread', on); page.cover(); }; document.body.classList.contains('reading') ? page.steady(go) : go(); };
+$('#rFocus').onclick = () => App.full(!document.body.classList.contains('focusread'));
+// a verse was chosen on the sphere: drop straight into the reading, on that verse
+App.readHere = i => { App.emit('userSelect'); App.full(true); select(i, { pick: true, dist: 1.75 }); setTimeout(() => $('#rHead')?.focus({ preventScroll: true }), 60); };
+$('#bHere').onclick = () => { if (sel >= 0) App.readHere(sel); };
 $('#rMenu').onclick = () => openSide('mine');
 let toastT;
 function toast(m, ms = 2200) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
@@ -1563,7 +1569,7 @@ function placeWords(now, near, free, proj, op, pc) {
 function updateLabels(now) {
   const boxes = [], cp = camera.position, cd = flat || SP.moving ? (cam.rad > 0.01 ? cam.dist / cam.rad : 99) : cam.dist;
   const bodyC = document.body.classList; LG.uNum.value = 0;
-  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, $('#toRead'), facing.classList.contains('on') ? facing : null]) {
+  for (const el of [$('#top .brand'), $('.sbox'), $('#cosmos'), $('#focus.on'), $('#dock'), bodyC.contains('reading') ? $('#reader') : null, bodyC.contains('side') ? $('#side') : null, results.classList.contains('on') ? results : null, capEl.classList.contains('on') ? capEl : null, $('#player.on'), cardAt >= 0 ? cardEl : null, homeBtn.hidden ? null : homeBtn, bodyC.contains('card') ? $('#bHere') : null, $('#toRead'), facing.classList.contains('on') ? facing : null]) {
     if (!el) continue; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]);
   }
   const free = (x, y, w, h) => { for (const b of boxes) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; boxes.push([x, y, w, h]); return true; };

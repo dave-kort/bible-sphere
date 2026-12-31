@@ -61,13 +61,12 @@ function pageSide({ App, ch, id, say, arrange, lay, going, later }) {
   App.on('layoutStart', () => { if (open) tell(); });
 
   // With the sphere on its own screen, the page takes the whole of this one, and gives it back afterwards.
-  const press = () => { $('#rFocus').setAttribute('aria-pressed', body.contains('focusread')); };
-  function fill() { if (!open || body.contains('focusread')) return; body.add('focusread'); filled = true; press(); }
+  function fill() { if (!open || body.contains('focusread')) return; body.add('focusread'); filled = true; }
   $('#rFocus').addEventListener('click', () => { filled = false; });
   function set(on) {
     if (on === open) return; open = on; btn.setAttribute('aria-pressed', on);
     if (on) { if (body.contains('reading')) { fill(); App.page.cover(); } }
-    else if (filled) { filled = false; body.remove('focusread'); press(); App.page.cover(); }
+    else if (filled) { filled = false; body.remove('focusread'); App.page.cover(); }
     if (App.sideName === 'settings') App.renderSide({ keepScroll: true });
   }
   // On a tall screen most of a chapter's end would never reach the usual reading line. So the line starts high on the

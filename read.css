@@ -246,10 +246,20 @@ body:not([data-look=dark]).covered.psearch #results mark{color:#111;text-shadow:
 body:not([data-look=dark]).covered.psearch #results .ri.on{background:rgba(120,73,3,.09)}@media (hover:hover) and (pointer:fine){body:not([data-look=dark]).covered.psearch #results .ri:hover{background:rgba(120,73,3,.09)}}
 #rSearch{display:none!important}
 body.covered #rSearch{display:inline-flex!important}
-@media (max-width:1099px){#rFocus{display:none!important}}
+@media (max-width:1099px){#rFocus{display:none!important}.two{display:contents}}
+/* on a wide screen the way back to the sphere and the full page are the two halves of one button */
+@media (min-width:1100px){
+  .two{display:flex;flex:none;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--ac);overflow:hidden}
+  #reader .two .k{border-radius:0;font-weight:600;padding:0 14px 0 11px}
+  #reader .two .k+.k{border-left:1.5px solid var(--ac)}
+  #reader .two .k:focus-visible{outline-offset:-4px;border-radius:12px}
+  body:not(.focusread) .two .sb,body.focusread .two .fp{display:none}
+  body:not(.focusread) #reader #rFocus{background:var(--ac);color:var(--on)}
+  body:not(.covered) #reader .two .k{flex-direction:column;gap:2px;padding:0 9px;font-size:11.5px;line-height:12px}
+}
 #rBeside{display:none!important}
 @media (min-width:1100px){body.canbeside #rBeside{display:inline-flex!important}}
-body.no3d #rFocus,body.no3d #rClose,body.no3d [data-act=lexall]{display:none!important}
+body.no3d .two,body.no3d [data-act=lexall]{display:none!important}
 #rMenu{display:none!important}
 body.no3d #rMenu{display:inline-flex!important}
 body.no3d #side{z-index:8}
