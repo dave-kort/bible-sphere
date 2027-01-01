@@ -1048,9 +1048,18 @@ function closeSide() {
   sideLit(); VU.uPrev.value = -1; App.emit('sideClosed');
 }
 let byFinger = false; for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { byFinger = e.pointerType === 'touch'; }, true);     // after a tap no ring is drawn around the button
+// Every panel but Books is filled by extra.js, which arrives after the sphere. Until then a panel says that it's coming, and if it
+// can't be had, or can't be drawn, it says so and offers to open the page again. No panel is ever left empty.
+const SIDE = { explore: 'Explore', mine: 'My path', settings: 'Settings', listen: 'Listening', backup: 'Backup', home: 'This device' };
+let part = 'coming', standIn = false;
+const waiting = () => ({ title: SIDE[sideName], html: `<p class="empty" role="status">${part === 'coming' ? 'This panel is still loading. It opens here when it’s in.' : part === 'slow' ? 'This panel is taking a while. It opens here when it’s in. If it doesn’t, try again.' : 'This panel couldn’t load. Check your connection, then try again.'}</p>${part === 'coming' ? '' : '<p class="empty">Trying again reloads the page. What you’ve saved stays.</p><button class="chip gold" data-act="again">Try again</button>'}`,
+  after: el => { const b = el.querySelector('[data-act=again]'); if (b) b.onclick = () => location.reload(); } });
+const partIs = k => { part = k; if (sideName && standIn) renderSide(); };
 function renderSide(opts) {
-  const S = SIDES[sideName]; if (!S) return;
-  const r = S.render(opts || {}, sideTab[sideName]), a = document.activeElement, was = a !== sideEl && sideEl.contains(a) && sameAs(a);
+  if (!sideName) return; const S = SIDES[sideName]; let r = null;
+  if (S) try { r = S.render(opts || {}, sideTab[sideName]); } catch (e) { console.error('panel failed: ' + sideName, e); if (part !== 'coming') part = 'lost'; }
+  standIn = !r; r ||= waiting();
+  const a = document.activeElement, was = a !== sideEl && sideEl.contains(a) && sameAs(a);
   $('#sGrp').innerHTML = r.grp || ''; $('#sTitle').textContent = r.title || '';
   $('#sBack').style.display = r.back ? '' : 'none'; $('#sBack').onclick = r.back || null;
   sTabs.innerHTML = (r.tabs || []).map(([k, l]) => `<button role="tab" data-tab="${k}" aria-controls="sBody" aria-selected="${k === (sideTab[sideName] || r.tabs[0][0])}">${esc(l)}</button>`).join('');
@@ -1863,10 +1872,13 @@ App.ready = true;
 // an unmarked one was followed, typed or pasted: the sphere comes first, turned to that verse with its small card at the side,
 // and Read opens the page. A site started from the Home Screen always opens fresh.
 if (location.hash && (history.state?.own || navigator.standalone || matchMedia('(display-mode: standalone)').matches)) cleanAddress();
+const slow = setTimeout(() => partIs('slow'), 10000);            // the panels still wait for their part: now they offer to try again
 try { TH = (await import('./themes.js')).init(App, { load: loadThemes, labels: { col: COL, gap: GAP0, spread: () => SP.to > 0, still: RM, THREE, scene, look: LG,
   changed: () => { vGeo.attributes.aColor.needsUpdate = true; if (!flat && !SP.moving) { GAP.set(GAP0); sendRoom(); } } } }); } catch (e) { console.error('themes failed', e); }
 // features: listening, sound, people and places, plans and constellations, settings
-try { const X = await import('./extra.js'); await X.init(App); TH?.wrap(); } catch (e) { console.error('extras failed', e); toast('Some parts couldn’t load. Check your connection, then reload the page.', 9000); }
+// A file lost on the way is asked for again before giving up, under a new name, since a browser may remember that the old one failed
+const extras = async () => { for (let k = 1; ; k++) try { return await import('./extra.js' + (k > 1 ? '?again=' + k : '')); } catch (e) { if (k > 2) throw e; await new Promise(r => setTimeout(r, 1000 * k)); } };
+try { const X = await extras(); await X.init(App); TH?.wrap(); clearTimeout(slow); partIs('here'); } catch (e) { clearTimeout(slow); partIs('lost'); console.error('extras failed', e); toast('Some parts couldn’t load. Check your connection, then reload the page.', 9000); }
 try { initBeside(App); } catch (e) { console.error('two screens failed', e); }
 if (location.hash) fromHash();   // a shared link opens its verse at once
 if (App.no3d && sel < 0 && !SOLO) App.readNow();
