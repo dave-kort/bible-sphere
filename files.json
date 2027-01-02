@@ -1,9 +1,9 @@
 {
-"v": "8662c195619fe323",
+"v": "4511263a8db771b8",
 "size": {
 "files": [
-14474788,
-5986006
+14474930,
+5986063
 ],
 "orig": [
 58410390,
@@ -19,7 +19,7 @@
 ]
 },
 "files": {
-"./": "f76536a221af084b2b247f20543b8efc",
+"./": "2fb475f852575d01b348970591497a84",
 "app.js": "12d5f591f7774f59552444ad2917f6eb",
 "backup.js": "9884cb756ba2477b90a43cf5eee0ce9d",
 "beside.js": "48ea07e670b93f99d0c510f5e52ab7d0",
@@ -28,7 +28,7 @@
 "colors.js": "19849f75009602efb70b70bb41effed9",
 "download.js": "0db0f666c9980e61fed8f3565d526b53",
 "events.json": "fd13397d490607e43707bac730fc104b",
-"extra.js": "a0288e644f0ccfbec6a6429b98c7bf54",
+"extra.js": "1afc6f8ad8d00341db9dae06a7ae2c7a",
 "feel.js": "2cada056090af50c9e7de9cd8d03c983",
 "fonts/cormorant-500-italic.woff2": "4fb55a7a6d564d428061fe12c82c8962",
 "fonts/cormorant-500.woff2": "8197bf53615ddc8c423f444c7f0eec63",
@@ -129,7 +129,7 @@
 "plans.js": "20b3e22eff283a69af82dd46b3229dc0",
 "quotes.json": "3c6d3f85e3fc620ed1c8084658459a01",
 "read.css": "8ffa73134de469e2677f89d85d0ee817",
-"read.js": "79997e2fbc6b9b7f2b7add74490a6c05",
+"read.js": "96dce8ba890c830e51b8ac95a80321a7",
 "readyplans.js": "60fabc19fc6bbcdb8fd1ec9b6482047b",
 "refs.js": "b89d52491284c7f3299bbc15bbe69746",
 "sound.js": "eaf331bea55593c65a17d99168070d0d",

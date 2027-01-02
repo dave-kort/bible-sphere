@@ -28,7 +28,7 @@ body[data-look=amber]{background:#0c0701;color:#f2b75f}body[data-look=amber] p{c
 <body>
 <script>
 (function () { var l; try { l = JSON.parse(localStorage.getItem('bsb-sphere-v2')).prefs.look; } catch (e) {}
-  if (l === 'auto') l = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream'; document.body.dataset.look = /^(white|dark|green|amber)$/.test(l) ? l : 'cream'; })();
+  if (l === 'auto') l = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream'; document.body.dataset.look = /^(cream|white|green|amber)$/.test(l) ? l : 'dark'; })();
 </script>
 <main>
 <img src="/icons/icon-192.png" alt="">

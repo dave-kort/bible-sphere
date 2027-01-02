@@ -568,7 +568,8 @@ function applyPrefs() {
 }
 const pickHue = id => { setPref('hue', id); App.renderSide({ keepScroll: true }); $('#sBody [data-hue][aria-pressed=true]')?.focus({ preventScroll: true }); };
 App.setPref = setPref; applyPrefs();
-App.on('look', () => { const s = $('#sBody [data-pref=look]'); if (s) s.value = S.prefs.look || 'cream'; if ($('#sBody .map')) App.renderSide({ keepScroll: true }); });
+const lookNow = () => S.prefs.look === 'auto' ? 'auto' : document.body.dataset.look || 'dark';      // dark until someone chooses
+App.on('look', () => { const s = $('#sBody [data-pref=look]'); if (s) s.value = lookNow(); if ($('#sBody .map')) App.renderSide({ keepScroll: true }); });
 const feel = App.feel = initFeel(App, () => S.prefs.haptics !== false);
 const taps = App.sound = initSound(App, () => ({ on: S.prefs.taps !== false, id: S.prefs.tone, vol: S.prefs.tapvol >= 0 && S.prefs.tapvol <= 1 ? S.prefs.tapvol : 0.7 }));
 const sw = (k, on, label, sub) => `<div class="opt"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" data-pref="${k}" aria-label="${label}"></button></div>`;
@@ -611,7 +612,7 @@ App.SIDES.settings = {
     if (aboutOn) return about();
     const p = S.prefs;
     return { grp: 'Settings', title: 'View & sound', html: `
-      <div class="opt"><span>Look<small>For every page, menu and panel</small></span><select data-pref="look" aria-label="Look">${[['cream', 'Cream'], ['white', 'White'], ['dark', 'Dark'], ['green', 'Green on black'], ['amber', 'Amber on black'], ['auto', 'Match my device']].map(([k, n]) => `<option value="${k}"${(p.look || 'cream') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="opt"><span>Look<small>For every page, menu and panel</small></span><select data-pref="look" aria-label="Look">${[['cream', 'Cream'], ['white', 'White'], ['dark', 'Dark'], ['green', 'Green on black'], ['amber', 'Amber on black'], ['auto', 'Match my device']].map(([k, n]) => `<option value="${k}"${lookNow() === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="sec"><span><b>The sphere</b></span></div>
       ${choices(schemeOf(p.hue))}
       ${sw('arcs', p.arcs !== false, 'Lines to a verse’s cross-references')}${sw('fly', p.fly !== false, 'Glide to cross-references', 'Off jumps straight to the verse')}${sw('thread', !!p.thread, 'Reading thread', 'The spiral that joins every verse in order')}${sw('labels', p.labels !== false, 'Labels', 'Books, eras, themes, chapters and verses')}${sw('light', !!p.light, 'Light up what I’ve read', 'Everything else dims')}

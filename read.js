@@ -273,11 +273,11 @@ export function makePage(App, api) {
   function apply(p) {
     Object.assign(pref, p);
     const look = pref.look === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream') : pref.look;
-    const was = rd.dataset.look; rd.dataset.look = body.dataset.look = pick.dataset.look = /^(white|dark|green|amber)$/.test(look) ? look : 'cream';      // cream until the reader chooses
+    const was = rd.dataset.look; rd.dataset.look = body.dataset.look = pick.dataset.look = /^(cream|white|green|amber)$/.test(look) ? look : 'dark';      // dark until the reader chooses
     if (was !== rd.dataset.look) App.emit('look', rd.dataset.look);
     rd.dataset.face = pref.face === 'classic' ? 'classic' : 'clear';
     document.documentElement.style.setProperty('--fs', clampFs(pref.fs || 1));
-    aa.querySelectorAll('[data-set]').forEach(b => { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', (pref[k] || { look: 'cream', face: 'clear' }[k]) === v); });
+    aa.querySelectorAll('[data-set]').forEach(b => { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', (k === 'look' ? (pref.look === 'auto' ? 'auto' : rd.dataset.look) : pref[k] || 'clear') === v); });
     const s = $('#aaFs'); s.value = Math.round(clampFs(pref.fs || 1) * 100); s.setAttribute('aria-valuetext', s.value + ' percent'); $('#aaPc').textContent = s.value + '%';
     setBar();
   }
