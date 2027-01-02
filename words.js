@@ -10,8 +10,8 @@ const PART = 30;
 export function makeWords(App, { setFocus, openReader, page }) {
   const $ = s => document.querySelector(s), { T, vb, chOf, BOOKS, bookFirst, bookN, ref, esc, titleOf } = App;
   const books = new Map(), shards = new Map(), plain = new Map();
-  let lex = null, i = -1, W = null, at = -1, list = null, follow = 0, own = false, lost = false, want = null;
-  try { own = localStorage.getItem('bsb-orig') === '1'; } catch (e) {}
+  let lex = null, i = -1, W = null, at = -1, list = null, follow = 0, own = true, lost = false, want = null;
+  try { own = localStorage.getItem('bsb-own') !== 'shut'; } catch (e) {}          // the row of words is open until someone closes it, and then stays closed
   const get = (map, k, url) => { if (!map.has(k)) map.set(k, App.load(url).catch(e => { map.delete(k); throw e; })); return map.get(k); };
   const two = n => String(n).padStart(2, '0');
   const bookWords = b => get(books, b, `orig/words/b${two(b)}.json`);
@@ -55,12 +55,14 @@ export function makeWords(App, { setFocus, openReader, page }) {
   const verse = v => `${T[v] && titleOf(chOf[v]) && v === App.CH[chOf[v]].s ? `<p class="wt">${esc(titleOf(chOf[v]))}</p>` : ''}<q>${T[v] ? esc(T[v]) : '<span class="omit">This verse is not part of the BSB text; it is absent from the earliest manuscripts.</span>'}</q>`;
   const name = () => W?.g.startsWith('~') ? 'Aramaic' : vb[i] < 39 ? 'Hebrew' : 'Greek';
   const without = globalThis.BS_FILE?.words === false;             // a copy for a computer, made without the Hebrew and Greek
-  const section = () => !T[App.sel] ? '' : without ? `<p class="wh" id="wHint"></p>` : `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div>${App.pairs?.door() || ''}<div class="sec"><span><b id="wLang">${vb[App.sel] < 39 ? 'Hebrew' : 'Greek'}</b> · every word in its own order</span><button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button></div><div id="wOwn"></div>`;
+  const section = () => !T[App.sel] ? '' : without ? `<p class="wh" id="wHint"></p>` : `<p class="wh" id="wHint"></p><div id="wCard" aria-live="polite"></div><div class="sec"><span><b id="wLang">${tongue0(App.sel)}</b> · every word in its own order</span>${knob()}</div><div id="wOwn">${own ? waiting(App.sel) : ''}</div>${App.pairs?.door() || ''}`;
+  const tongue0 = v => vb[v] < 39 ? 'Hebrew' : 'Greek', knob = () => `<button class="xmore" data-w="own" aria-expanded="${own}">${own ? 'Hide' : 'Show'}</button>`, waiting = v => `<div class="empty">Bringing the ${tongue0(v)}…</div>`;
   const needs = () => globalThis.BS_FILE ? 'This copy was made without the Hebrew and Greek.' : `The Hebrew and Greek need a signal, unless you keep them on this device: Settings, then ${App.keep?.name}.`;
   async function fill(v) {
     if (want && want[0] !== v) want = null;
     i = v; at = -1; W = null; lost = false; if (!T[v]) return;
     const hint = $('#wHint'); if (!hint) return;
+    if (own && !without) literal(vb[v]).catch(() => {});                         // both files are asked for at once
     try {
       const B = await bookWords(vb[v]); if (App.sel !== v || !$('#wHint')) return;
       const ws = B.v[v - bookFirst[vb[v]]]; W = { ws, p: B.p, g: B.p[ws[0]?.[3]] || '' };
@@ -70,19 +72,44 @@ export function makeWords(App, { setFocus, openReader, page }) {
       if (follow) { const k = ws.findIndex(w => w[2] === follow); if (k >= 0) open(k); }
       if (want?.[0] === v && ws[want[1]]) { at = -1; open(want[1]); }
       if (own) drawOwn();
-    } catch (e) { if (App.sel === v && $('#wHint')) { $('#wHint').textContent = needs(); lost = true; if (own) drawOwn(); } }
+    } catch (e) { if (App.sel === v && $('#wHint')) { lost = true; $('#wHint').textContent = own && !without ? '' : needs(); if (own) drawOwn(); } }
   }
 
   // ----- every word of the verse in the order it was written
   async function drawOwn() {
-    const box = $('#wOwn'), v = i; if (!box) return; if (!own || !W) { box.innerHTML = own && lost ? `<div class="empty">${needs()}</div>` : ''; return; }
+    const box = $('#wOwn'), v = i; if (!box) return; if (!own || !W) { box.innerHTML = !own ? '' : lost ? `<div class="empty">${needs()}</div>` : waiting(v); return; }
     if (!W.ws.length) { box.innerHTML = '<div class="empty">Nothing to show for this verse.</div>'; return; }
-    box.innerHTML = '<div class="empty">Loading…</div>'; let st = []; try { st = (await literal(vb[v]))[v - bookFirst[vb[v]]] || []; } catch (e) {}
-    if (App.sel !== v || !$('#wOwn') || !own) return;
-    const ws = W.ws.map((w, k) => [w, k]).sort((a, b) => a[0][6] - b[0][6]);
-    $('#wOwn').innerHTML = `<div class="orig${vb[v] < 39 ? ' rtl' : ''}">${ws.map(([w, k]) => `<button class="ow" data-k="${k}"><span class="s" lang="${lang(v)}">${esc(w[0])}</span><span class="x">${say(w[1])}</span><span class="g">${w[8] >= 0 && st[w[8]] ? esc(st[w[8]][2]) : '<i>not matched</i>'}</span></button>`).join('')}</div><p class="wn">${vb[v] < 39 ? 'Read from right to left. ' : ''}Under each word: how it sounds, then a word for word sense from ${App.credit.step}.</p>`;
+    box.innerHTML = waiting(v); const st = await senses(v);
+    if (App.sel !== v || !$('#wOwn') || !own || !W) return;
+    $('#wOwn').innerHTML = `${tiles(v, W.ws, st)}<p class="wn">${vb[v] < 39 ? 'Read from right to left. ' : ''}Under each word: how it sounds${st ? `, then a word for word sense from ${App.credit.step}` : ''}.</p>`;
     mark();
   }
+  const senses = v => literal(vb[v]).then(b => b[v - bookFirst[vb[v]]] || [], () => null);      // null: STEPBible's line could not be had, which says nothing about a match
+  const tiles = (v, ws, st) => `<div class="orig${vb[v] < 39 ? ' rtl' : ''}">${ws.map((w, k) => [w, k]).sort((a, b) => a[0][6] - b[0][6]).map(([w, k]) => `<button class="ow" data-k="${k}"><span class="s" lang="${lang(v)}">${esc(w[0])}</span><span class="x">${say(w[1])}</span>${st ? `<span class="g">${w[8] >= 0 && st[w[8]] ? esc(st[w[8]][2]) : '<i>not matched</i>'}</span>` : ''}</button>`).join('')}</div>`;
+
+  // ----- the same row on the small card of the sphere. A word there opens Study at that word
+  const small = v => without || !T[v] ? '' : `<div class="sec cwh"><span><b>${tongue0(v)}</b><span class="cwn"></span></span>${knob()}</div><div class="cw" data-v="${v}">${own ? waiting(v) : ''}</div>`;
+  const ready = new Set(); let soon = 0;
+  async function onCard() {
+    clearTimeout(soon); const box = $('#card .cw'); if (!box) return; const v = +box.dataset.v, b = vb[v], sub = $('#card .cwn'); sub.textContent = '';
+    if (!own) { box.innerHTML = ''; return; } if (!box.querySelector('.empty')) box.innerHTML = waiting(v);
+    if (!ready.has(b)) await new Promise(r => { soon = setTimeout(r, 450); });                 // someone hopping from verse to verse brings no book for nothing
+    const still = () => box.isConnected && own; if (!still()) return;
+    try {
+      const [B, st] = await Promise.all([bookWords(b), senses(v)]); ready.add(b); if (!still()) return;
+      const ws = B.v[v - bookFirst[b]]; if (B.p[ws[0]?.[3]]?.startsWith('~')) $('#card .cwh b').textContent = 'Aramaic';
+      box.innerHTML = ws.length ? tiles(v, ws, st) : `<div class="empty">Berean’s tables have no ${tongue0(v)} for this verse.</div>`; if (ws.length && st) sub.innerHTML = ` · sense from ${App.credit.step}`;
+    } catch (e) { if (still()) box.innerHTML = `<div class="empty">${needs()}</div>`; }
+  }
+  function setOwn(on) {
+    own = on; try { localStorage.setItem('bsb-own', on ? 'open' : 'shut'); } catch (e) {}
+    document.querySelectorAll('[data-w=own]').forEach(b => { b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-expanded', on); });
+    if (lost && $('#wHint')) $('#wHint').textContent = on ? '' : needs(); drawOwn(); onCard();
+  }
+  $('#card').addEventListener('click', e => {
+    const k = e.target.closest('.ow'); if (e.target.closest('[data-w=own]')) { setOwn(!own); return; } if (!k) return;
+    const v = +$('#card .cw').dataset.v; want = [v, +k.dataset.k]; App.emit('userSelect'); App.select(v, { pick: true, dist: 1.75 }); page.study(true);
+  });
   function mark() { App.emit('word', { v: i, k: at }); document.querySelectorAll('#rTop .w,#wOwn .ow').forEach(b => { const on = +b.dataset.k === at; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 
   function hereOf(v, [, , , , a, n]) { return n ? `Here the BSB has “${esc(english(v, a, n))}”.` : a === 0 ? 'The BSB leaves this word without an English word of its own here.' : a === 3 ? 'Its English could not be matched with certainty here.' : a === 4 ? 'The BSB has no English word of its own for it here. The translators supplied the wording at this place.' : 'Here the BSB puts this word and the one beside it into English together.'; }
@@ -167,9 +194,9 @@ export function makeWords(App, { setFocus, openReader, page }) {
   const study = $('#stBody');
   study.addEventListener('click', e => {
     const b = e.target.closest('[data-w]'), k = e.target.closest('.w,.ow');
-    if (k && k.dataset.k) { e.stopPropagation(); want = null; open(+k.dataset.k); return; }
+    if (k && k.dataset.k) { e.stopPropagation(); want = null; const up = () => { const c = $('#wCard')?.firstChild, d = c ? c.getBoundingClientRect().top - study.getBoundingClientRect().top - 10 : 0; if (d < 0) study.scrollTop += d; }; const o = open(+k.dataset.k); if (k.matches('.ow')) { up(); o.then(up); } return; }       // the meaning opens over the row, so it is brought into view
     if (!b || b.tagName === 'SELECT') return; e.stopPropagation(); const w = b.dataset.w, again = f => { f(); list.shown = PART; const y = study.scrollTop; drawList(); study.scrollTop = y; };
-    if (w === 'own') { own = !own; try { localStorage.setItem('bsb-orig', own ? '1' : '0'); } catch (err) {} b.textContent = own ? 'Hide' : 'Show'; b.setAttribute('aria-expanded', own); drawOwn(); }
+    if (w === 'own') setOwn(!own);
     else if (w === 'dict') fullEntry(); else if (w === 'uses') openList(b.dataset.r); else if (w === 'close') closeList();
     else if (w === 'light') { const us = under(W.d, W.h); light(us, labelOf(W.e, L(i), W.ws[at][2], us)); }
     else if (w === 'lightlist') light(list.us, labelOf(list.e, list.l, list.num, list.us));
@@ -185,6 +212,6 @@ export function makeWords(App, { setFocus, openReader, page }) {
     const all = [...study.querySelectorAll('#rTop .w')], n = all[all.indexOf(w) + d]; if (n) { w.tabIndex = -1; n.tabIndex = 0; n.focus(); }
   });
   $('#stX').addEventListener('click', () => closeList(true), true);
-  return { verse, section, fill, open, brief, needs, book: bookWords, line: literal, want(v, k) { closeList(true); want = [v, k]; }, show() { if (App.sel >= 0) fill(App.sel); $('#stBody').scrollTop = 0; }, get at() { return at; }, get list() { return list; },
+  return { verse, section, small, onCard, fill, open, brief, needs, book: bookWords, line: literal, want(v, k) { closeList(true); want = [v, k]; }, show() { if (App.sel >= 0) fill(App.sel); $('#stBody').scrollTop = 0; }, get at() { return at; }, get list() { return list; },
     moved() { if (list && $('#wUses')) { document.querySelectorAll('#wUses .xr').forEach(x => x.classList.toggle('cur', +x.dataset.i === App.sel)); $('#wUses [data-w=close]').textContent = `‹ Back to ${ref(App.sel)}`; } } };
 }

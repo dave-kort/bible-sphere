@@ -806,11 +806,12 @@ function showCard(i, all) {
   const show = cAll ? rows : rows.slice(0, 8), had = cBody.contains(document.activeElement);
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
     <div class="cacts"><button class="chip gold" data-do="read" aria-label="Read the full page from ${esc(ref(i))}">Read here</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
+    ${words.small(i)}
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
     <div class="seg way" role="group" aria-label="Show the links"><button data-way="out">Around</button><button data-way="in">Through</button><button data-way="both">Around and through</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
   if (had) $('#cRef').focus({ preventScroll: true });
-  wayLit(); if (!all) cBody.scrollTop = 0; cardEl.classList.add('on'); cardEl.inert = false; document.body.classList.add('card');
+  words.onCard(); wayLit(); if (!all) cBody.scrollTop = 0; cardEl.classList.add('on'); cardEl.inert = false; document.body.classList.add('card');
 }
 function hideCard() { if (cardAt < 0) return; cardAt = -1; cardEl.classList.remove('on'); cardEl.inert = true; document.body.classList.remove('card'); }
 const wayLit = () => { const w = cardEl.querySelector('.way'); if (w) w.hidden = flat; cardEl.querySelectorAll('[data-way]').forEach(b => b.setAttribute('aria-pressed', b.dataset.way === view.way)); };

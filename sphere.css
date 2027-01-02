@@ -49,6 +49,9 @@ body.card #bHome .wide,body.card #wRead .mine{display:none}body.card #bHome .sli
 .way{margin:6px 0 10px}
 .way button{flex:1 1 auto;height:auto;min-height:38px;line-height:1.2}   /* each as wide as its words need; with very large text they take a second line and grow */
 #card .xmore{min-height:44px;font-size:14.5px}
+/* the verse's Hebrew or Greek: on a touch screen one line that slides sideways, so it takes the same little room for any verse */
+#card .cwh{margin:2px 0 0;align-items:center}#card .cwh a{color:inherit}#card .cw .orig{margin:0 -7px}#card .cw .ow{min-height:44px}#card .cw .ow .g i{color:var(--mute)}
+@media (pointer:coarse){#card .cw{min-height:78px}#card .cw .orig{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;margin:0 -18px;padding:0 11px;scrollbar-width:none}#card .cw .orig::-webkit-scrollbar{display:none}#card .cw .ow{flex:none}#card .cw:not(:has(.orig)){display:flex;align-items:center}#card .cw:empty{display:none}}
 body:is(.card,.side,.reading) #hint{display:none}
 body.riding #card,body.riding #facing{opacity:0;pointer-events:none}
 @media (min-width:701px) and (max-height:700px){#card{bottom:calc(16px + var(--sab))}body.card #dock{right:calc(396px + 32px + var(--sar))}}
