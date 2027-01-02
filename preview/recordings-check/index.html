@@ -3,7 +3,7 @@
 <style>body{font:15px/1.45 sans-serif;background:#faf3e3;color:#3a2a14;margin:20px}button{font:inherit;padding:8px 14px;margin:0 8px 12px 0}li.bad{color:#a00;font-weight:bold}</style></head><body>
 <h1>Recordings check</h1><button id="door">Door</button><button id="save">Save and take off</button><button id="cut">Signal cut</button><button id="copy">The whole copy</button><button id="note">Show the note</button><p id="now" role="status">Ready</p><ol id="out"></ol>
 <script type="module">
-const $ = s => document.querySelector(s), out = $('#out'), now = s => { $('#now').textContent = s; }, wait = ms => new Promise(r => setTimeout(r, ms));
+const $ = s => document.querySelector(s), out = $('#out'), now = s => { $('#now').textContent = s; }, clock = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'])), due = new Map(), wait = ms => new Promise(r => { const k = Math.random(); due.set(k, r); clock.postMessage([k, ms]); }); clock.onmessage = e => { due.get(e.data)?.(); due.delete(e.data); };
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; const li = document.createElement('li'); li.className = c ? '' : 'bad'; li.textContent = (c ? 'ok: ' : 'BAD: ') + n + (x === '' ? '' : ' (' + String(x).slice(0, 300) + ')'); out.append(li); };
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), sha = async b => hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32), same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const x = await f(); if (x) return x; await wait(250); } return null; };
