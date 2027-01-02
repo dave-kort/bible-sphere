@@ -26,6 +26,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   let P = null, tries = 0, sleep = null, told = false, want = false, held = 0, retry = 0, quiet = 0, look = 0, open = false; const times = new Map();
   let cur = aud, nxt = make(), next = '', nextBad = 0; const hum = make();
   const file = (ci, k) => { const n = `BSB_${String(CH[ci].b + 1).padStart(2, '0')}_${AB[CH[ci].b]}_${String(CH[ci].c).padStart(3, '0')}${READERS[k].end}.mp3`; return (globalThis.BS_FILE || globalThis.BS_KEPT)?.sound(k, n) || `${AT}${k}/${n}`; };      // a recording kept on this device, or beside the copy for a computer, comes first
+  const away = (ci, k) => globalThis.navigator?.onLine === false && /^https?:/.test(file(ci, k));      // no signal, and this chapter isn't kept here: it can’t be heard now
   const reader = () => READERS[S.prefs.reader] ? S.prefs.reader : 'souer';       // anyone who had the device's voice hears Bob Souer
   // after the last chapter comes the first one again
   const following = ci => { let n = App.nextCh(ci, 1); if (n >= 0) return n; for (n = ci; App.nextCh(n, -1) >= 0;) n = App.nextCh(n, -1); return n; };
@@ -122,7 +123,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   }
   function opened(was) {
     const mine = P; on.chapter(P.ci, was); card(); keep(true, P.t);
-    startsOf(P.ci, P.k).then(st => { if (P !== mine) return; P.st = st; if (st && P.t && !P.verse) P.skew = lead(P.t); if (st && P.verse) go(P.verse); else if (P.verse) { hush1(false); toast(`The verse places couldn’t be fetched, so ${chRef(P.ci)} plays from its start.`, 5000); P.verse = 0; } });
+    startsOf(P.ci, P.k).then(st => { if (P !== mine) return; P.st = st; if (st && P.t && !P.verse) P.skew = lead(P.t); if (st && P.verse) go(P.verse); else if (P.verse) { hush1(false); if (!away(P.ci, P.k)) toast(`The verse places couldn’t be fetched, so ${chRef(P.ci)} plays from its start.`, 5000); P.verse = 0; } });
   }
   // the next chapter is fetched while this one plays: once this one is all here, or a while in
   function prepare() {
@@ -224,7 +225,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   document.addEventListener('visibilitychange', () => { if (document.hidden) keep(true); else if (P && want && P.going && (cur.paused || retry)) { calm(); reload(); } });
 
   return {
-    READERS, SLEEP, reader, place, step, seek, pause, resume, afresh, close, file, startsOf,
+    READERS, SLEEP, reader, place, step, seek, pause, resume, afresh, close, file, away, startsOf,
     get on() { return !!P; }, get now() { return P; }, get el() { return cur; }, get sleep() { return sleep?.at || ''; }, timed: k => timed.includes(k),
     start(i, { rate = 1, t = 0, k = reader() } = {}) {
       const ci = chOf[i], v = i - CH[ci].s + 1; P = { k, rate }; tries = 0; claim('playback'); take(); if (sleep?.until) sleep.until = Date.now() + sleep.at * 60000; try { cur.volume = 1; } catch (e) {}

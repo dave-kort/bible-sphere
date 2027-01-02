@@ -401,6 +401,15 @@ function startListen(from, opt = {}) {
   player.classList.add('on'); $('#bListen').classList.add('hot'); $('#rListen').classList.add('hot'); shown();
   V.start(from, { rate: +$('#plRate').value, t: opt.t, k: opt.k || V.reader() });
 }
+// no signal, and nothing is heard: what is kept on this device, and where to keep more
+function unsaved(ci, k) {
+  if (window.BS_FILE) return 'Listening needs the internet, or the recordings beside this copy. See Settings.';
+  const who = V.READERS[k].n, what = chRef(ci), h = kept.has(k), here = x => !V.away(ci, x), o = Object.keys(V.READERS).find(here);
+  if (here(k)) return `${what} is saved on this device, but it hasn’t opened. Try again, or close the site and open it once more.`;
+  if (o) return `${who}’s ${what} isn’t saved on this device, but ${V.READERS[o].n}’s is. Tap the reader’s name here to change who reads.`;
+  return (h.w === 'nt' && h.whole ? `Only ${who}’s New Testament is saved on this device, so ${what} needs a signal.` : h.w ? `${who} is only partly saved on this device, and ${what} isn’t here yet. It needs a signal.`
+    : `${what} isn’t saved on this device, so it needs a signal.`) + ' When you have one, tap the reader’s name here, then Save recordings.';
+}
 // the human readers
 const V = App.voices = initVoices(App, { S, aud, line: 'BroadcastChannel' in window ? new BroadcastChannel('bible-sphere-voice') : null, on: {
   play: () => goOn(),
@@ -412,7 +421,7 @@ const V = App.voices = initVoices(App, { S, aud, line: 'BroadcastChannel' in win
   pause(p) { if (L) { L.paused = p; if (!p) L.fresh = false; shown(); } },
   // nothing has been heard: it says why, as far as that can be known, with one tap to try again
   quiet(w) {
-    const n = $('#plNote'); n.hidden = !w; if (!w || !V.now) return; const who = V.READERS[V.now.k].n, m = navigator.onLine === false && w !== 'taken' ? (window.BS_FILE ? 'Listening needs the internet, or the recordings beside this copy. See Settings.' : 'Listening needs a signal. The page still reads without one.')
+    const n = $('#plNote'); n.hidden = !w; if (!w || !V.now) return; const who = V.READERS[V.now.k].n, m = navigator.onLine === false && w !== 'taken' ? unsaved(V.now.ci, V.now.k)
       : { taken: 'No sound yet. Something else on this device may be holding it, like a call. End that first, then try again.', still: `No sound yet. ${who}’s recording opened, but hasn’t started.`, shut: `No sound yet. ${who}’s recording hasn’t opened.`, none: `${who}’s recording can’t be reached right now.` }[w];
     if ($('#plSay').textContent !== m) $('#plSay').textContent = m;
   },
@@ -479,6 +488,7 @@ App.SIDES.listen = {
       ${!L && App.sel >= 0 ? `<button class="chip gold" data-v="here" style="margin:8px 6px 4px 0">Start at ${esc(ref(facing()))}</button>` : ''}${p && !L ? `<button class="chip${App.sel >= 0 ? '' : ' gold'}" data-v="carry" style="margin:8px 0 4px">Carry on: ${esc(chRef(p.ci))}, ${min}</button>` : ''}
       <div class="sec"><span><b>Who reads</b></span></div>
       ${Object.entries(V.READERS).map(([k, x]) => `<button class="li${r === k ? ' on' : ''}" data-v="who" data-k="${k}" aria-pressed="${r === k}"><span>${x.n}<span class="sub">${V.timed(k) ? 'Starts on the verse you choose' : 'Starts from verse 1 for now'}</span></span><small>${r === k ? '✓' : ''}</small></button>`).join('')}
+      ${(t => t && `<div class="sec"><span><b>With no signal</b></span></div><p class="credit" style="margin:2px 0 10px">${t}</p><button class="chip" data-v="save">Save recordings on this device</button>`)(kept.sayAll())}
       <div class="sec"><span><b>Sleep timer</b></span></div><div class="opt"><span>Stop reading<small>Your place is saved when it stops</small></span><select id="vNap" aria-label="Sleep timer">${V.SLEEP.map(([k, n]) => `<option value="${k}"${V.sleep === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="opt"><span>Speed</span><select id="vRate" aria-label="Speed">${[...$('#plRate').options].map(o => `<option value="${o.value}"${o.value === $('#plRate').value ? ' selected' : ''}>${o.textContent}</option>`).join('')}</select></div>
       ${sw('cont', S.prefs.cont !== false, 'Keep going', 'On through every chapter until you stop it, all night if you like')}
@@ -492,6 +502,7 @@ App.SIDES.listen = {
   click(e) {
     const b = e.target.closest('[data-v]'), s = e.target.closest('.sw');
     if (b?.dataset.v === 'feed') { const a = feedAt(V.reader()); navigator.clipboard?.writeText ? navigator.clipboard.writeText(a).then(() => toast('Copied. Paste it in your podcast app'), () => prompt('Copy this address', a)) : prompt('Copy this address', a); }
+    if (b?.dataset.v === 'save') kept.openSound();
     if (b?.dataset.v === 'here') { startListen(facing()); App.closeSide(); }
     if (b?.dataset.v === 'carry') { carryOn(); App.closeSide(); }
     if (b?.dataset.v === 'who') { const pick = L ? L.pick : -1, was = L && { i: L.paused && pick >= 0 ? pick : early() ? CH[V.now.ci].s + V.now.asked - 1 : L.i }; setPref('reader', b.dataset.k); if (was) { startListen(was.i); if (pick !== was.i) { L.pick = pick; shown(); } } App.renderSide({ keepScroll: true }); }

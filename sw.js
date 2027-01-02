@@ -6,8 +6,8 @@
 // away, this removes itself, but only when the site says so on two different days. One odd answer, like the sign-in page of a
 // public Wi-Fi, never costs anyone their copy.
 // The Hebrew and Greek are kept only for those who ask. keep.js saves those files, each under its fingerprint; here a page is
-// handed one only when the list of its own version names that very fingerprint. Recordings are kept the same way, and a player
-// that asks for part of one gets just that part.
+// handed one only when the list of its own version names that very fingerprint. Recordings are kept the same way, with
+// the times of their verses, and a player that asks for part of one gets just that part.
 
 const SET = 'bs-set-', MORE = 'bs-more-', SOUND = 'bs-sound-', PAGES = 'bs-pages', WAIT = 3500, LIST = 'files.json', DAY = 20 * 3600e3;
 const base = new URL('./', self.location).href, at = f => new URL(f, base).href;
@@ -91,11 +91,12 @@ async function file(e, f) {
 const named = new Map();
 async function extra(name, f) {
   if (!named.has(name)) { const d = await (await caches.open(name)).match(at('_whole')); named.set(name, Object.assign({}, ...Object.values((await d?.json())?.more || {}))); }
-  const sum = named.get(name)[f]; return sum && await caches.has(MORE + base) ? (await caches.open(MORE + base)).match(at('_sum/' + sum)) : null;
+  const sum = named.get(name)[f]; if (sum) for (const n of [MORE + base, SOUND + base]) { const hit = await caches.has(n) && await (await caches.open(n)).match(at('_sum/' + sum)); if (hit) return hit; }
+  return null;
 }
 
 async function sound(r) {
-  const hit = await caches.has(SOUND + base) && await (await caches.open(SOUND + base)).match(r.url); if (!hit) return fetch(r);
+  const hit = await caches.has(SOUND + base) && await (await caches.open(SOUND + base)).match(r.url.split('#')[0]); if (!hit) return fetch(r);
   const b = await hit.blob(), n = b.size, h = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes' }, m = /^bytes=(\d*)-(\d*)$/.exec(r.headers.get('range') || '');
   if (!m || (!m[1] && !m[2])) return new Response(b, { headers: { ...h, 'content-length': String(n) } });
   const from = m[1] ? +m[1] : Math.max(0, n - +m[2]), to = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;

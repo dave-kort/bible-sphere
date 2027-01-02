@@ -11,11 +11,9 @@ export function initKeep(App, { S, save }) {
   // the version this page came with, asked for as it opens
   const list = can && !App.solo ? fetch('files.json', { cache: 'no-cache' }).then(r => r.json()).then(j => j?.v ? j : null).catch(saved) : Promise.resolve(null);
 
-  // with no signal, the list that was saved with the newest copy
-  async function saved() {
-    let best = null; try { for (const n of await caches.keys()) if (n.startsWith('bs-set-' + new URL('./', location.href).href)) { const w = await (await caches.open(n)).match(new URL('_whole', location.href).href), j = await w?.json(); if (j && (!best || j.t > best.t)) best = j; } } catch (e) {}
-    return best;
-  }
+  // the lists of the copies kept here. With no signal, the newest one's is used
+  async function copies() { const at = new URL('./', location.href).href, all = []; for (const n of await caches.keys()) if (n.startsWith('bs-set-' + at)) { const j = await (await (await caches.open(n)).match(at + '_whole'))?.json(); if (j) all.push(j); } return all; }
+  async function saved() { try { return (await copies()).sort((a, b) => b.t - a.t)[0] || null; } catch (e) { return null; } }
 
   // ---------- the Hebrew and Greek, only for those who ask ----------
   // Each file is saved under its fingerprint, and only once it matches it. sw.js hands them out.
@@ -47,7 +45,7 @@ export function initKeep(App, { S, save }) {
   // files of an older version go, unless a copy that may still be open names them
   async function tidy(c, all) {
     const used = new Set(all.map(([, sum]) => slot(sum)));
-    for (const n of await caches.keys()) if (n.startsWith('bs-set-' + here)) { const w = await (await caches.open(n)).match(here + '_whole'); for (const sum of Object.values((await w?.json())?.more?.orig || {})) used.add(slot(sum)); }
+    for (const w of await copies()) for (const sum of Object.values(w.more?.orig || {})) used.add(slot(sum));
     for (const k of await c.keys()) if (!used.has(k.url)) await c.delete(k);
   }
   async function keepMore() { if (going) await going; try { localStorage.setItem(WANT, '1'); } catch (e) {} navigator.storage?.persist?.().catch(() => {}); more.st = 'busy'; again(); await bring(); }
@@ -63,11 +61,15 @@ export function initKeep(App, { S, save }) {
         <div class="plc">${more.st === 'none' ? '<button class="chip gold" data-h="more">Keep it on this device</button>' : more.st === 'ok' ? '<button class="chip" data-h="less">Take it off</button>' : more.st === 'busy' ? '<button class="chip" data-h="less">Stop</button>' : '<button class="chip gold" data-h="more">Try again</button><button class="chip" data-h="less">Take it off</button>'}</div>`;
   // ---------- recordings, a reader at a time ----------
   // recordings/list.json names every chapter with its fingerprint. With no list there is no storage behind the site, and nothing of this shows.
-  const SND = 'bs-sound-' + here, PICK = 'bsb-sound', kept = new Map(), snd = { list: undefined, st: '', k: '' };
+  // A reader's verse times (voices/<reader>) are saved along, under their fingerprints, and sw.js hands them out. Without them a saved
+  // chapter could only play from its top.
+  const SND = 'bs-sound-' + here, PICK = 'bsb-sound', snd = { list: undefined, st: '', times: [] }; let kept = new Map();
   const picks = () => { try { return JSON.parse(localStorage.getItem(PICK)) || {}; } catch (e) { return {}; } }, setPick = (k, w) => { const p = picks(); if (w) p[k] = w; else delete p[k]; try { localStorage.setItem(PICK, JSON.stringify(p)); } catch (e) {} };
   const NT = n => +n.slice(4, 6) > 39, wanted = k => Object.entries(snd.list?.readers[k]?.files || {}).filter(([n]) => picks()[k] === 'all' || (picks()[k] === 'nt' && NT(n))), url = (k, n, sum) => `recordings/${k}/${n}?s=${sum}`;
   if (can) globalThis.BS_KEPT = { sound: (k, n) => kept.get(k + '/' + n) || null };
-  async function seen() { kept.clear(); if (!await caches.has(SND)) return; for (const r of await (await caches.open(SND)).keys()) { const u = r.url.slice(here.length); if (u !== '_list') kept.set(u.slice(11).split('?')[0], u); } }
+  // what is here, by name. It is read as the site opens, so that a saved chapter plays from the very first tap, and it is swapped in whole.
+  async function seen() { const m = new Map(); if (await caches.has(SND)) for (const r of await (await caches.open(SND)).keys()) { const u = r.url.slice(here.length); m.set(u.startsWith('recordings/') ? u.slice(11).split('?')[0] : u, u); } kept = m; }
+  if (can) seen().catch(() => {});
   const soundList = () => snd.asked ||= fetch('recordings/list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(async j => {
     const was = await caches.has(SND) && await (await (await caches.open(SND)).match(here + '_list'))?.json(); if (!j?.readers) j = was;
     for (const x of Object.keys(picks())) if (j && !j.readers[x] && was?.readers?.[x]) j.readers[x] = was.readers[x];          // a reader who drops out of the list is never taken off a device by it
@@ -75,27 +77,34 @@ export function initKeep(App, { S, save }) {
   let run = null, turn = 0; const sounds = () => { turn++; return run ||= (async () => { let t; do { t = turn; await soundFill().catch(() => { snd.st = 'off'; }); } while (t !== turn); run = null; again(); })(); };
   async function soundFill() {
     await soundList(); if (!snd.list) { snd.st = Object.keys(picks()).length ? 'off' : ''; return; }
-    const c = await caches.open(SND), t = turn, all = Object.keys(picks()).flatMap(k => wanted(k).map(([n, [sum, size]]) => ({ k, n, sum, size, u: url(k, n, sum) }))), use = new Set([here + '_list', ...all.map(x => here + x.u)]);
-    for (const r of await c.keys()) if (!use.has(r.url)) await c.delete(r); await seen(); if (!all.length) { await caches.delete(SND); snd.st = ''; return; }
+    const c = await caches.open(SND), t = turn, j = await list, mine = m => Object.entries(m?.more?.times || {}).filter(([f]) => picks()[f.split('/')[1]]); snd.times = mine(j);
+    const all = Object.keys(picks()).flatMap(k => wanted(k).map(([n, [sum, size]]) => ({ k, n, sum, size, u: url(k, n, sum) }))), use = new Set([here + '_list', ...all.map(x => here + x.u), ...[j, ...await copies()].flatMap(mine).map(([, sum]) => slot(sum))]);
+    for (const r of await c.keys()) if (!use.has(r.url) && (j || !r.url.startsWith(slot('')))) await c.delete(r); await seen(); if (!all.length) { await caches.delete(SND); snd.st = ''; return; }
     await c.put(here + '_list', new Response(JSON.stringify(snd.list)));
-    const todo = all.filter(x => kept.get(x.k + '/' + x.n) !== x.u); if (!todo.length) { snd.st = ''; return; }
+    const todo = [...new Map(snd.times.map(([f, sum]) => ['_sum/' + sum, { n: '_sum/' + sum, sum, size: 0, u: '_sum/' + sum, from: `${f}?new=${sum}`, type: 'application/json' }])).values(), ...all.map(x => ({ ...x, n: x.k + '/' + x.n, from: x.u + '&new=1', type: 'audio/mpeg' }))].filter(x => kept.get(x.n) !== x.u); if (!todo.length) { snd.st = ''; return; }
     snd.st = 'busy'; again(); navigator.storage?.persist?.().catch(() => {}); const lock = await navigator.wakeLock?.request('screen').catch(() => null);
     const room = await navigator.storage?.estimate?.().catch(() => null); let stop = room?.quota && room.quota - room.usage < todo.reduce((a, x) => a + x.size, 0) * 1.05 ? 'full' : null;
     await Promise.all(Array.from({ length: 3 }, async () => {
       while (todo.length && !stop && t === turn) {
         const x = todo.shift(); try {
-          const r = await fetch(x.u + '&new=1'); if (!r.ok) throw new Error(x.n); const b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32) !== x.sum) throw new Error('Not the same: ' + x.n);
-          await c.put(here + x.u, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })); kept.set(x.k + '/' + x.n, x.u); const e = document.querySelector(`[data-snd="${x.k}"]`); if (e) e.textContent = soundWords(x.k);
+          const r = await fetch(x.from); if (!r.ok) throw new Error(x.n); const b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32) !== x.sum) throw new Error('Not the same: ' + x.n);
+          await c.put(here + x.u, new Response(b, { headers: { 'content-type': x.type } })); kept.set(x.n, x.u); const e = x.k && document.querySelector(`[data-snd="${x.k}"]`); if (e) e.textContent = soundWords(x.k);
         } catch (e) { stop = noRoom(e) ? 'full' : 'off'; }
       }
     })); lock?.release?.().catch(() => {}); snd.st = stop || '';
   }
   const soundWords = k => {
     const w = picks()[k], what = w === 'all' ? 'The whole Bible' : 'The New Testament', all = wanted(k), n = all.filter(([x, [sum]]) => kept.get(k + '/' + x) === url(k, x, sum)).length, size = mb(all.reduce((a, [, x]) => a + x[1], 0));
-    if (!w) return 'Not on this device'; if (n === all.length) return `${what} is on this device, ${size}`; const p = `${Math.floor(n / all.length * 100)}% of ${size}`;
+    if (!w) return 'Not on this device'; if (all.length && n === all.length) return `${what} is on this device, ${size}${snd.times.some(([f, sum]) => f.startsWith(`voices/${k}/`) && !kept.has('_sum/' + sum)) ? '. Where each verse starts comes the next time you open the site with a signal' : ''}`; if (!all.length) return `${what}, picked to be saved`; const p = `${Math.floor(n / all.length * 100)}% of ${size}`;
     return { busy: `Saving: ${p}`, full: `Stopped at ${p}. This device has no more room`, off: `Stopped at ${p}. The rest comes the next time you open the site with a signal` }[snd.st] || `${p} is on this device`;
   };
-  const soundBox = () => { if (!can) return ''; if (snd.list === undefined) soundList().then(() => { if (snd.list) again(); }); return !snd.list ? '' : `<div class="sec"><span><b>Listening with no signal</b></span></div>
+  const noSig = () => navigator.onLine === false, ask4 = () => { if (can && snd.list === undefined) soundList().then(() => { if (!snd.list) return; again(); if (App.sideName === 'listen') App.renderSide({ keepScroll: true }); }); };
+  if (can) addEventListener('online', () => { if (!snd.list) { snd.list = undefined; again(); } if (snd.st === 'off') sounds(); });      // the signal is back: what couldn't be asked or brought before
+  // for the player's note and the Listening panel: how much of a reader is here, and the same in words, reader by reader
+  const has = k => { const w = picks()[k] || '', of = wanted(k).length || (w === 'all' ? 1189 : 260); return { w, whole: !!w && [...kept.keys()].filter(n => n.startsWith(k + '/')).length >= of }; };
+  const sayAll = () => { ask4(); if (!can || (!snd.list && !noSig())) return ''; const a = Object.keys(picks()).filter(k => App.voices.READERS[k]);
+    return a.length ? a.map(k => `${App.voices.READERS[k].n}: ${snd.list ? soundWords(k) : 'picked to be saved'}.`).join('<br>') : 'No recordings are saved on this device yet, so listening needs a signal. Save a reader here once, and it plays in airplane mode too.'; };
+  const soundBox = () => { if (!can) return ''; ask4(); return !snd.list ? (noSig() ? '<div class="sec" data-at="sound"><span><b>Listening with no signal</b></span></div><p class="px">Saving a reader’s recordings takes a signal. Open this again when you have one.</p>' : '') : `<div class="sec" data-at="sound"><span><b>Listening with no signal</b></span></div>
         <p class="px">Pick a reader. While it’s saving, leave the site open${computer ? '' : ', with the phone on its charger and on Wi-Fi'}.</p>${apple && !onHome() ? '<p class="px">Put Bible Sphere on your Home Screen first, and save the recordings from there. An iPhone may clear what a website has saved when you haven’t opened it for a week.</p>' : ''}
         ${Object.entries(snd.list.readers).map(([k, r]) => { const w = picks()[k]; return `<div class="opt"><span>${esc(r.n)}<small data-snd="${k}" role="status">${soundWords(k)}</small></span></div><div class="plc">${w ? '' : `<button class="chip gold" data-h="snd" data-k="${k}" data-w="nt">New Testament, ${mb(r.nt)}</button>`}${w === 'all' ? '' : `<button class="chip" data-h="snd" data-k="${k}" data-w="all">Whole Bible, ${mb(r.all)}</button>`}${w ? `${/off|full/.test(snd.st) ? `<button class="chip gold" data-h="snd" data-k="${k}" data-w="${w}">Try again</button>` : ''}<button class="chip" data-h="snd" data-k="${k}" data-w="">Take it off</button>` : ''}</div>`; }).join('')}`; };
   async function start() {
@@ -170,5 +179,6 @@ export function initKeep(App, { S, save }) {
       if (h === 'add' && ask) { ask.prompt(); ask.userChoice.finally(() => { ask = null; again(); }); }
     }
   };
-  return { start, name, offer: apple && !onHome(), open: () => App.openSide('home') };
+  const openSound = () => { App.openSide('home'); let n = 0; const go = () => { const e = document.querySelector('[data-at=sound]'); if (e) e.scrollIntoView({ block: 'start' }); else if (n++ < 20) setTimeout(go, 150); }; go(); };      // the choices may still be on their way
+  return { start, name, offer: apple && !onHome(), open: () => App.openSide('home'), openSound, has, sayAll };
 }
