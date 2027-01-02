@@ -115,7 +115,7 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   if (line) line.onmessage = ({ data: d }) => { if (!P || !want || !d?.since || d.me === me) return; if (d.since > since || (d.since === since && d.me > me)) { pause(); on.other?.(); } else tell(); };
   // the file is set and started at once, inside the tap or as the last chapter ends; everything else can wait
   function begin(ci, t, verse) {
-    const was = P?.ci; P = { ...P, ci, t: t || 0, verse: verse || 0, st: null, last: -1, prev: 0, own: false, going: was != null, asked: 0, near: 0, from: 0, floor: 0, skew: 0, aim: null, ...ear(true) }; want = true; calm(); if (was != null) fill(true);
+    const was = P?.ci; P = { ...P, ci, t: t || 0, verse: verse || 0, st: null, last: -1, prev: 0, own: false, going: was != null, asked: 0, near: 0, from: 0, floor: 0, end: 0, skew: 0, aim: null, ...ear(true) }; want = true; calm(); if (was != null) fill(true);
     if (P.verse) { const st = timed.includes(P.k) && fits(here.get(P.k + CH[ci].b), ci); if (st) { const k = sure(st, P.verse); P.t = P.from = k > 1 ? st[k] : 0; P.st = st; P.asked = P.verse; P.verse = 0; note(k); } }
     hush1(!!(P.verse || P.t) && timed.includes(P.k)); run(cur, src()); const mine = P;
     const p = cur.play(); if (p) p.catch(e => { if (P === mine && e?.name === 'NotAllowedError') { if (P.going) again(); else on.fail('tap'); } });
@@ -135,10 +135,10 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   // this chapter is over, and the next one takes over
   function turn(unheard) {
     const was = P.ci, n = following(was);
-    if (next === P.k + n && nxt.readyState >= 1) {
+    if (next === P.k + n && !nxt.error) {      // still on its way is good enough: what has come of it is kept
       if (nxt.readyState < 3) fill(true);
       const old = cur; cur = nxt; nxt = old; next = ''; calm(); try { cur.volume = 1; } catch (e) {} cur.playbackRate = P.rate; cur.loop = true; old.muted = true; if (cur.currentTime) try { cur.currentTime = 0; } catch (e) {}
-      P = { ...P, ci: n, t: 0, verse: 0, st: null, last: -1, prev: 0, own: false, going: true, asked: 0, near: 0, from: 0, floor: 0, skew: 0, aim: null, ...ear(false) }; const mine = P, off = () => { if (leave?.off === off) leave = null; if (cur !== old) { old.pause(); old.loop = false; } old.muted = false; }; leave = { el: old, off };
+      P = { ...P, ci: n, t: 0, verse: 0, st: null, last: -1, prev: 0, own: false, going: true, asked: 0, near: 0, from: 0, floor: 0, end: 0, skew: 0, aim: null, ...ear(false) }; const mine = P, off = () => { if (leave?.off === off) leave = null; if (cur !== old) { old.pause(); old.loop = false; } old.muted = false; }; leave = { el: old, off };
       const p = cur.play(); if (p?.then) p.then(off, () => { off(); if (P === mine && want) again(); }); else off(); setTimeout(off, 1500); opened(was);
     } else { begin(n); Object.assign(P, ear(false)); }
     if (unheard !== true) on.done(was);
@@ -192,8 +192,17 @@ export function initVoices(App, { S, aud, on, load = App.load, timed = TIMED, ma
   }
   // nothing has moved for a while, though it should be playing
   setInterval(() => { if (P && want && !retry && P.going && Date.now() - held > 12000 + Math.min(tries, 8) * 6000) { held = Date.now(); again(true); } }, 4000);
-  // a chapter that repeats has jumped back to its start by itself: that is its end
-  const over = () => P && want && P.going && cur.loop && P.prev > 3 && !P.own && (cur.currentTime < 1.5 || (P.prev > cur.duration - 2 && clk() < P.prev - 3));
+  // A phone can take a file for longer than it is, and then stands still where the sound is over. So when the last seconds are here
+  // and nothing moves, they are opened again once, to lose no word, and if it stands still at the same spot, the chapter is over.
+  let spot = -1, stood = 0;
+  setInterval(() => {
+    if (P && !cur.paused && cur.readyState > 2 && over()) { turn(); return; }          // looked at here too, for when the phone is slow to tell
+    const c = cur.currentTime; if (!P || !want || retry || !P.going || P.aim || halts() || cur.paused || cur.readyState < 3 || c < 3 || !(cur.duration - c < 8)) { spot = -1; return; }
+    if (Math.abs(c - spot) > 0.05) { spot = c; stood = Date.now(); return; } if (Date.now() - stood < 4000) return;
+    spot = -1; if (P.end && Math.abs(P.end - c) < 1.5) turn(); else { P.end = c; again(true); }
+  }, 1000);
+  // A chapter that repeats has jumped back by itself: that is its end, however late a phone with its screen off tells of it.
+  const over = () => P && want && P.going && cur.loop && P.prev > 3 && !P.own && (cur.currentTime < 1.5 || clk() < P.prev - 3);
 
   function wire(el) {
     for (const n of ['play', 'playing']) el.addEventListener(n, () => stray(el));
