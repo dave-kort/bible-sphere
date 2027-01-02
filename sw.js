@@ -115,7 +115,7 @@ async function make() {
     let r = await c.match(at(f)), b;
     if (!r && old && had.files[f] === sum && (r = await old.match(at(f)))) await c.put(at(f), r.clone());
     if (r) { bytes += (await r.arrayBuffer()).byteLength; return; }
-    r = await fetch(at(f), { cache: 'no-cache' }); if (!r.ok || r.redirected) throw new Error(f); b = await r.arrayBuffer();
+    r = await fetch(at(f), { cache: 'no-cache' }); if (!r.ok) throw new Error(f); b = await r.arrayBuffer();
     if (hex(await crypto.subtle.digest('SHA-256', b)).slice(0, 32) !== sum) throw new Error('Not the same: ' + f);
     await c.put(at(f), new Response(b, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream' } })); bytes += b.byteLength;
   };
