@@ -481,7 +481,7 @@ function rideTo(to, opt = {}) {
   end.pos = end.T.clone().addScaledVector(end.dir, end.dist);
   end.q = qToward(end.dir, new THREE.Quaternion()); end.up = new THREE.Vector3(0, 1, 0).applyQuaternion(end.q);
   const hs = flat ? Math.max(1, Math.min(6, span * 0.7)) : 1;
-  const dur = flat ? 1700 + 900 * Math.min(1, span / 8) : 1500 + 900 * Math.min(1, span / 2.2);
+  const dur = flat ? 2150 + 950 * Math.min(1, span / 8) : 1950 + 950 * Math.min(1, span / 2.2);   // milliseconds: a short hop, and what the longest way across adds
   ride = { from: sel, to, t0: performance.now(), dur, p0: camera.position.clone(), up0: new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), look0: cam.T.clone(), end, hs, span, landed: false, opt };
   if (!opt.back) { trail.push(sel); if (trail.length > 40) trail.shift(); }
   buildRide(sel, to);
@@ -496,10 +496,11 @@ function rideTo(to, opt = {}) {
   App.emit('ride', { from: sel, to });
 }
 function endRideUI() { hud.classList.remove('on'); document.body.classList.remove('riding'); }
+const glide = x => x * x * x * (x * (6 * x - 15) + 10);       // sets off softly, never rushes the middle, and comes to rest softly
 function rideFrame(now) {
   const r = ride, u = Math.min(1, (now - r.t0) / r.dur);
   const wIn = sstep(0, 0.3, u), wOut = sstep(0.7, 1, u);
-  const t = ease(Math.max(0, Math.min(1, (u - 0.05) / 0.85)));
+  const t = glide(Math.max(0, Math.min(1, (u - 0.05) / 0.85)));
   arcPt(r.from, r.to, t, RP); arcPt(r.from, r.to, Math.min(1, t + 0.12), RL);
   if (flat) RN.copy(YB); else RN.copy(RP).normalize();
   // the camera rides high over the point of light, higher for longer journeys, looking a little ahead
