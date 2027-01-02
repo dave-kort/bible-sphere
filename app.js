@@ -696,7 +696,7 @@ function resize() {
 
 // ---------- state: selection, focus, read ----------
 let sel = -1, focus = null, journey = null;
-const view = App.view = { arcs: true, thread: false, labels: true, bloom: true, fly: true, way: 'both' };   // way: links through the globe ('in'), around it ('out'), or both
+const view = App.view = { arcs: true, thread: false, labels: true, bloom: true, fly: true, way: 'out' };   // way: links around the globe ('out'), through it ('in'), or 'both'
 const mask = new Array(10).fill(1);
 let readAt = -1;
 function applyHi() {
@@ -723,11 +723,11 @@ function buildSel() {
   const seen = new Set(), pts = []; list.sort((a, b) => b[2] - a[2]);
   for (const [, b] of list) { if (seen.has(b) || seen.size >= 24) continue; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3); if (A3.distanceToSquared(B3) < 1e-4) continue; seen.add(b); }
   const inn = [], out = []; let k = 0;
-  for (const b of seen) {
-    const ph = (k++ * 0.137) % 1, m = flat ? 40 : 64; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3);
+  for (const b of flat ? [] : seen) {                        // among the planets no lines are drawn: from planet to planet they could cross into the shape of a star
+    const ph = (k++ * 0.137) % 1, m = 64; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3);
     // neighbours on the surface need no way through: there is nothing between them
-    if (!flat && view.way !== 'out' && (view.way === 'in' || A3.dot(B3) < 0.955)) { const u = A3.clone(), v = B3.clone(); inn.push({ pts: Array.from({ length: m + 1 }, (_, q) => through(u, v, q / m, new THREE.Vector3())), col: AMBER, ph }); }
-    if (flat || view.way !== 'in') out.push({ pts: beamPts(sel, b, m), col: PALE, ph });
+    if (view.way !== 'out' && (view.way === 'in' || A3.dot(B3) < 0.955)) { const u = A3.clone(), v = B3.clone(); inn.push({ pts: Array.from({ length: m + 1 }, (_, q) => through(u, v, q / m, new THREE.Vector3())), col: AMBER, ph }); }
+    if (view.way !== 'in') out.push({ pts: beamPts(sel, b, m), col: PALE, ph });
   }
   for (const x of new Set([inMesh.geometry, outMesh.geometry])) if (x !== NOGEO) x.dispose();
   inMesh.geometry = inn.length ? ribbons(inn) : NOGEO; outMesh.geometry = hidMesh.geometry = out.length ? ribbons(out) : NOGEO;
@@ -735,7 +735,7 @@ function buildSel() {
 }
 function buildLens() {
   lensMesh.geometry.dispose();
-  if (!focus || (!focus.path && !focus.arcs)) { lensMesh.geometry = new THREE.BufferGeometry(); return; }
+  if (flat || !focus || (!focus.path && !focus.arcs)) { lensMesh.geometry = new THREE.BufferGeometry(); return; }
   const list = focus.arcs ? focus.arcs : focus.path.slice(0, 600).map((v, k, a) => k ? [a[k - 1], v] : null).filter(Boolean);
   lensMesh.geometry = arcGeo(list, focus.arcs ? 28 : 24, GOLD);
   lensMat.uniforms.uBase.value = focus.arcs ? 0.16 : 0.45; lensMat.uniforms.uPulse.value = focus.arcs ? 0.8 : 1.3;
@@ -806,13 +806,13 @@ function showCard(i, all) {
   cBody.innerHTML = `<p class="cv">${T[i] ? esc(T[i]) : 'Verse omitted in the BSB.'}</p>
     <div class="cacts"><button class="chip gold" data-do="read" aria-label="Read the full page from ${esc(ref(i))}">Read here</button><button class="chip" data-do="listen">Listen</button><button class="chip" data-do="study">Study</button></div>
     ${rows.length ? `<div class="sec"><span><b>It leads to</b> · ${rows.length}</span><span>tap one to go there</span></div>
-    <div class="seg way" role="group" aria-label="Show the links"><button data-way="both">Around and through</button><button data-way="out">Around</button><button data-way="in">Through</button></div>
+    <div class="seg way" role="group" aria-label="Show the links"><button data-way="out">Around</button><button data-way="in">Through</button><button data-way="both">Around and through</button></div>
     ${show.join('')}${rows.length > show.length ? `<button class="xmore" data-do="all">Show all ${rows.length}</button>` : ''}` : '<div class="sec"><span>No cross-references recorded for this verse</span></div>'}`;
   if (had) $('#cRef').focus({ preventScroll: true });
   wayLit(); if (!all) cBody.scrollTop = 0; cardEl.classList.add('on'); cardEl.inert = false; document.body.classList.add('card');
 }
 function hideCard() { if (cardAt < 0) return; cardAt = -1; cardEl.classList.remove('on'); cardEl.inert = true; document.body.classList.remove('card'); }
-const wayLit = () => cardEl.querySelectorAll('[data-way]').forEach(b => b.setAttribute('aria-pressed', b.dataset.way === view.way));
+const wayLit = () => { const w = cardEl.querySelector('.way'); if (w) w.hidden = flat; cardEl.querySelectorAll('[data-way]').forEach(b => b.setAttribute('aria-pressed', b.dataset.way === view.way)); };
 cardEl.addEventListener('click', e => {
   const w = e.target.closest('[data-way]'), d = e.target.closest('[data-do]')?.dataset.do, r = e.target.closest('[data-i]');
   if (w) { view.way = w.dataset.way; wayLit(); buildSel(); growAt = performance.now(); LINK.uGrow.value = 0; wake(); }
@@ -876,7 +876,7 @@ function setSpread(to, fromSlider) {
 function settleSpread() {
   SP.moving = false; flat = SP.v > 0.001;
   if (!flat) { P.set(LAY[layout]); CEN.fill(0); RAD.fill(1); GAP.set(GAP0); posAttr.needsUpdate = cenAttr.needsUpdate = true; sendRoom(); calcLL(); }
-  buildThread(); buildSel(); buildLens(); bandCache = null;
+  buildThread(); buildSel(); buildLens(); wayLit(); bandCache = null;
   if (SP.pending) { const n = SP.pending; SP.pending = null; setLayout(n); }
   App.emit('spread', SP.v);
 }
@@ -1821,7 +1821,7 @@ function frame(now) {
   lensMat.uniforms.uOp.value += ((focus && (focus.path || focus.arcs) && !morph && !SP.moving ? 1 : 0) - lensMat.uniforms.uOp.value) * Math.min(1, dt * 3);
   lensMesh.visible = lensMat.uniforms.uOp.value > 0.01;
   chLine.visible = sel >= 0 && layout !== 'theme' && !morph && !SP.moving;
-  threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && view.thread ? 0.55 : 0) - threadMat.opacity) * Math.min(1, dt * 3);
+  threadMat.opacity += ((SEQ[layout] && !morph && !SP.moving && !flat && view.thread ? 0.55 : 0) - threadMat.opacity) * Math.min(1, dt * 3);
   thread.visible = threadMat.opacity > 0.01;
   atmo.material.uniforms.uK.value = flat ? 1 : 0.25 + 0.75 * sstep(1.12, 1.3, camera.position.length());
   if (bloom) bloom.strength = flat ? 0.38 : 0.20 + 0.16 * Math.min(1, Math.max(0, (cam.dist - 1.3) / 2));
