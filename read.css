@@ -111,8 +111,8 @@ body.picked #reader .bar2{display:none}
 @media (hover:hover) and (pointer:fine){#reader .pr:hover{color:var(--ac);text-decoration-color:currentColor}}
 #rChap .fns{margin:2.6em 0 0;padding-top:.6em;border-top:1px solid var(--ln);font:400 max(14px,.8em)/1.55 var(--sans);color:var(--mu)}
 #rChap .fns summary{min-height:44px;display:flex;align-items:center;gap:.5em;cursor:pointer;font-weight:600;color:var(--tx)}
-#rChap .fns summary::after{content:"+";margin-left:auto;font-weight:400;font-size:1.3em;color:var(--ac)}
-#rChap .fns[open] summary::after{content:"–"}
+#rChap .fns summary::after{content:"Show";margin-left:auto;font-weight:400;color:var(--ac)}
+#rChap .fns[open] summary::after{content:"Hide"}
 #rChap .fns summary span{font-weight:400;color:var(--mu)}
 #rChap .fns ol{list-style:none;margin:0;padding:0}
 #rChap .fns li{display:flex;gap:.7em;padding:.4em 0}

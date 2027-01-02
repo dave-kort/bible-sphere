@@ -37,7 +37,7 @@ export function labelHtml(notes) {
 }
 
 // One chapter as HTML. C: { s: first verse's index, n: verses, c: chapter }, L: its layout or null, T: every verse
-export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => false }) {
+export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => false, notes = true }) {
   const head = `<h1 class="ct" id="rHead" tabindex="-1"><span class="nm">${esc(book)}</span> <span class="num">${C.c}</span></h1>`;
   const num = v => `<button class="n" data-n="${C.s + v - 1}" aria-label="Verse ${v}">${v}</button>`;
   const mine = v => hasNote(C.s + v - 1) ? `<button class="mn" data-mn="${C.s + v - 1}" aria-label="Your note on verse ${v}">✎</button>` : '';
@@ -72,7 +72,7 @@ export function chapterHtml({ C, L, T, book, books, title, esc, hasNote = () => 
     }
     h += `<p class="${kind}${gap ? ' gap' : ''}${after === 'head' ? ' first' : ''}">${line}</p>`; after = 'text'; gap = false;
   }
-  if (L.f.length) h += `<details class="fns"><summary>Footnotes <span>${L.f.length}</span></summary><ol>${L.f.map(([v, , parts], k) => `<li><b>${letter(k)}</b><span>${v ? `<button class="go" data-i="${C.s + v - 1}">${C.c}:${v}</button> ` : ''}${noteHtml(parts, esc, books)}</span></li>`).join('')}</ol>${labelHtml(L.f.map(f => f[2]))}</details>`;
+  if (L.f.length) h += `<details class="fns"${notes ? ' open' : ''}><summary>Footnotes <span>${L.f.length}</span></summary><ol>${L.f.map(([v, , parts], k) => `<li><b>${letter(k)}</b><span>${v ? `<button class="go" data-i="${C.s + v - 1}">${C.c}:${v}</button> ` : ''}${noteHtml(parts, esc, books)}</span></li>`).join('')}</ol>${labelHtml(L.f.map(f => f[2]))}</details>`;
   return h;
 }
 
@@ -114,9 +114,12 @@ export function makePage(App, api) {
     if (!layouts.has(b)) layouts.set(b, App.load(`layout/b${String(b).padStart(2, '0')}.json`).then(j => { layouts.set(b, j); return j; }, e => { layouts.delete(b); console.warn('layout', b, e); return null; }));
     return layouts.get(b);
   };
+  // the footnotes at the end are open until someone closes them, and then they stay closed in every chapter
+  let notes = true; try { notes = localStorage.getItem('bsb-notes') !== 'shut'; } catch (e) {}
+  chap.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('.fns') || !d.isConnected || d.open === notes) return; notes = d.open; try { localStorage.setItem('bsb-notes', notes ? 'open' : 'shut'); } catch (err) {} }, true);
   function draw(ci, lay) {
     const C = CH[ci]; L = lay ? lay.chapters[C.c - 1] : null;
-    chap.innerHTML = App.pairs?.on ? App.pairs.html(ci, L) : chapterHtml({ C, L, T, book: C.b === 18 ? 'Psalm' : BOOKS[C.b], books: BOOKS, title: titleOf(ci), esc, hasNote: App.hasNote });
+    chap.innerHTML = App.pairs?.on ? App.pairs.html(ci, L) : chapterHtml({ C, L, T, book: C.b === 18 ? 'Psalm' : BOOKS[C.b], books: BOOKS, title: titleOf(ci), esc, hasNote: App.hasNote, notes });
     chap.lang = 'en'; whenLine(); marks(); if (App.pairs?.on) App.pairs.drawn(ci);
   }
   // with Time on, the page says so: the chapter's most likely date over its name, and the arrows follow Time order
