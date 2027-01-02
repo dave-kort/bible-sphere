@@ -1,9 +1,0 @@
-<!doctype html><meta name="robots" content="noindex"><title>Phone sizes</title><style>body{margin:0;background:#555;display:flex;gap:12px;padding:6px}iframe{border:0;height:844px;background:#000}</style><body><script>
-const q=new URLSearchParams(location.search),wait=ms=>new Promise(r=>setTimeout(r,ms)),ms=(q.get('m')||'card,study,notes').split(','),W0=q.get('w')||'390',done=[];
-for(const m of ms){const f=document.createElement('iframe');f.style.width=W0+'px';f.src='./?f='+m+location.hash;document.body.append(f);
-f.onload=async()=>{const W=f.contentWindow,D=f.contentDocument,$=s=>D.querySelector(s);while(!W.App?.ready||!W.App.pairs||W.App.sel<0)await wait(200);await wait(1800);if(q.get('look'))$('[data-set="look:'+q.get('look')+'"]').click();
-if(m==='study'){W.App.page.study(true);await wait(2500);if(q.get('tap')){D.querySelectorAll('#wOwn .ow')[+q.get('tap')]?.click()}}
-if(m==='card'){D.body.classList.remove('reading','study');const s=D.createElement('style');s.textContent='#reader{display:none!important}#card .ow{scroll-snap-align:none}'+(q.get('touch')?'#card .cw{min-height:78px}#card .cw .orig{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 11px;scrollbar-width:none}#card .cw .ow{flex:none}':'');D.head.append(s);W.App.showCard(W.App.sel);}
-if(m==='notes'){await wait(600);const d=$('#rChap .fns');if(d){const b=$('#rBody');b.scrollTop+=d.getBoundingClientRect().top-b.getBoundingClientRect().top-160}}
-await wait(1800);done.push(m);if(done.length===ms.length)document.title='ready'}}
-</script>
