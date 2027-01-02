@@ -97,8 +97,8 @@ export function makeTaps(ctx, out, t, buf, air, { rand = Math.random } = {}) {
       if (notes) { walk = e.bookChange ? 0 : (walk + e.dir + 8) % 8; note('next', walk, { ...p, g: q }); return; }
       if (e.bookChange && f) hit('enter', { ...p, g: q - 3 }); else hit(k[f ? 1 : 0], { ...p, g: q }); if (runs < 1.5) wave(e.pos, -4 + wear(0));
     },
-    // the lines that land on their verses: the nearest few, each a very light key
-    links(e) { if (notes) return; const n = Math.min(calm ? 3 : 5, e.to.length), by = [...e.to].sort((a, b) => a.far - b.far), g0 = (calm ? -9 : -7) + wear(1); for (let k = 0; k < n; k++) { const l = by[Math.floor(k * by.length / n)]; hit('tick', { at: 0.12 + e.grow * (0.25 + 0.75 * (k + r(0, 0.7)) / n), g: g0 - k, ...w(l.pos), dull: 0.15 }); } },
+    // the lines that land on their verses: strongest first and firmest, then some others down the list, each a very light key as that line arrives
+    links(e) { if (notes) return; const n = Math.min(calm ? 3 : 5, e.to.length), g0 = (calm ? -9 : -7) + wear(1); for (let k = 0; k < n; k++) { const l = e.to[n > 1 ? Math.round(k * (e.to.length - 1) / (n - 1)) : 0]; hit('tick', { at: l.at, g: g0 - k, ...w(l.pos), dull: 0.15 }); } },
     ride(e) { later(); if (!(plain ? heard() : fresh()) && !notes) hit('press', { ...w(e.from), g: -4 }); if (!notes) swish({ dur: e.dur, peak: 0.6, level: -11.5, from: 500, to: 2800, x0: (e.from?.x || 0) * 0.6, x1: (e.to?.x || 0) * 0.6 }); },
     // the sphere opens into planets, or gathers again
     split(e) {

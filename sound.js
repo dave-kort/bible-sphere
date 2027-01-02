@@ -4,7 +4,7 @@
 import { TONES } from './tones.js';
 import { makeTaps } from './taps.js';
 
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, r3 = x => Math.round(x * 1000) / 1000, OPENING = 5.4, LINES = 350;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, r3 = x => Math.round(x * 1000) / 1000, OPENING = 5.4;
 export { TONES };
 // pref(): { on, id, vol }, read afresh each time
 export function initSound(App, pref) {
@@ -82,20 +82,21 @@ export function initSound(App, pref) {
   addEventListener('pointerdown', e => { const b = e.isPrimary !== false && e.target.closest?.('button,[role=button]'); if (b && !b.disabled && !b.closest(LISTEN + ',.tones')) say('press', { x: r3(clamp((e.clientX / innerWidth - 0.5) * 1.4, -1, 1)) }); }, { capture: true });
 
   // ---------- a verse, the next one, and its links ----------
-  let lines = 0, done = { i: -1, t: 0 }, trip = false;
+  let lines = -1, done = { i: -1, t: 0 }, trip = false;
   const byHand = () => !tour && performance.now() - acted < 900;
   App.on('journey', v => { tour = v; });
   App.on('picked', ({ i, prev, opt }) => {
-    clearTimeout(lines); if (opt.quiet || i === prev || !byHand()) return; const now = performance.now(); if (done.i === i && now - done.t < 1500) return;      // a ride has already landed here
+    lines = -1; if (opt.quiet || i === prev || !byHand()) return; const now = performance.now(); if (done.i === i && now - done.t < 1500) return;      // a ride has already landed here
     done = { i, t: now }; const page = document.body.classList.contains('reading'), ch = App.chOf, d = opt.step || (page && prev >= 0 && Math.abs(ch[i] - ch[prev]) === 1 && App.CH[ch[i]].s === i ? Math.sign(i - prev) : 0);
     if (d) say('step', { ...facts(i), dir: d, bookChange: prev < 0 || App.vb[i] !== App.vb[prev] }); else say('verse', facts(i));
-    if (!page && App.view.arcs) lines = setTimeout(() => grow(i), LINES);
+    if (!page && App.view.arcs) lines = i;             // heard as they shoot out
   });
+  App.on('linksOut', i => { if (i === lines) grow(i); lines = -1; });
   function grow(i) {
-    const to = App.beamTargets || []; if (App.sel !== i || !to.length || App.layout === 'theme' || document.body.classList.contains('reading')) return; const A = App.posOf(i);
-    say('links', { grow: 0.75, to: to.slice(0, 24).map(j => { const B = App.posOf(j); return { pos: seen(...B, true), far: -(A[0] * B[0] + A[1] * B[1] + A[2] * B[2]) }; }) });
+    const to = App.beamTargets || []; if (App.sel !== i || !to.length || App.layout === 'theme' || document.body.classList.contains('reading') || App.motion().flat) return;
+    const at = App.beamLands(); say('links', { to: to.slice(0, 24).map((j, k) => ({ pos: seen(...App.posOf(j), true), at: at[k] })) });
   }
-  App.on('ride', ({ from, to }) => { clearTimeout(lines); trip = byHand(); if (trip) say('ride', { dur: (App.motion().ride?.dur || 2000) / 1000, from: seen(...App.posOf(from)), to: seen(...App.posOf(to)) }); });
+  App.on('ride', ({ from, to }) => { lines = -1; trip = byHand(); if (trip) say('ride', { dur: (App.motion().ride?.dur || 2000) / 1000, from: seen(...App.posOf(from)), to: seen(...App.posOf(to)) }); });
   App.on('land', i => { const mine = trip; trip = false; const now = performance.now(); if (!mine || tour || done.i === i && now - done.t < 1500) return; done = { i, t: now }; say('verse', facts(i)); });
   App.on('spreadStop', to => { if (byHand()) say('split', { to, dur: to ? 2 : 2.2 }); });
   let page = false; new MutationObserver(() => { const r = document.body.classList.contains('reading'); if (r !== page) { page = r; if (byHand()) say('panel', { open: r }); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });

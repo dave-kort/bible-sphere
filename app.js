@@ -328,8 +328,8 @@ const arcPt = (a, b, t, out) => curve(a, b, t, out, false);
 // It stays crisp whether it runs across the far side of the sphere or right under the camera.
 const RIB = { uBall: BALL, uRes: { value: new THREE.Vector2(1, 1) }, uDPR: { value: 1 } };
 const RIB_VS = `uniform vec2 uRes;uniform float uDPR,uW;
-  attribute vec3 aPrev,aNext,aC;attribute float aSide,aT,aPh;
-  varying vec3 vC;varying float vT,vPh,vX,vOk,vHid,vDeep;${HID}uniform float uBall;
+  attribute vec3 aPrev,aNext,aC,aRank;attribute float aSide,aT,aPh;
+  varying vec3 vC,vRank;varying float vT,vPh,vX,vOk,vHid,vDeep;${HID}uniform float uBall;
   void main(){
     vHid=hidden(position,cameraPosition)*uBall;vDeep=dot(position,normalize(cameraPosition));
     mat4 m=projectionMatrix*modelViewMatrix;
@@ -339,8 +339,8 @@ const RIB_VS = `uniform vec2 uRes;uniform float uDPR,uW;
     vec2 d1=(cs-ps)*uRes,d2=(ns-cs)*uRes;
     vec2 d=p.w>0.004&&n.w>0.004?normalize(d1+1e-5)+normalize(d2+1e-5):(n.w>0.004?d2:d1);
     d=normalize(d+1e-5);
-    c.xy+=vec2(-d.y,d.x)*aSide*uW*uDPR/uRes*2.0*c.w;
-    vC=aC;vT=aT;vPh=aPh;vX=aSide;
+    c.xy+=vec2(-d.y,d.x)*aSide*uW*max(aRank.z,0.8)*uDPR/uRes*2.0*c.w;
+    vC=aC;vRank=aRank;vT=aT;vPh=aPh;vX=aSide;
     gl_Position=c;
   }`;
 // the cross-section: a sharp core and a halo that falls away fast
@@ -351,17 +351,17 @@ const ribMat = (w, core, frag, extra = {}) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: RIB_VS,
   fragmentShader: `uniform float uTime,uOp,uCore;${Object.keys(extra).map(k => `uniform float ${k};`).join('')}
-    varying vec3 vC;varying float vT,vPh,vX,vOk,vHid,vDeep;${RIB_PROF}
+    varying vec3 vC,vRank;varying float vT,vPh,vX,vOk,vHid,vDeep;${RIB_PROF}
     void main(){if(vOk<0.5)discard;float c=coreOf(vX,uCore),g=haloOf(vX);${frag}
       #include <colorspace_fragment>
     }`
 });
 function ribbonGeo(pts, col, ph) { return ribbons([{ pts, col, ph }]); }
-// many ribbons in one drawing: [{ pts, col, ph }]
+// many ribbons in one drawing: [{ pts, col, ph, rank }]; rank is where in the sequence a ribbon starts, how much of it it takes, and how bold it is
 function ribbons(list) {
   let nv = 0; for (const r of list) nv += r.pts.length * 2;
-  const pos = new Float32Array(nv * 3), pv = new Float32Array(nv * 3), nx = new Float32Array(nv * 3), cc = new Float32Array(nv * 3), sd = new Float32Array(nv), tt = new Float32Array(nv), pp = new Float32Array(nv), idx = []; let v = 0;
-  for (const { pts, col, ph } of list) {
+  const pos = new Float32Array(nv * 3), pv = new Float32Array(nv * 3), nx = new Float32Array(nv * 3), cc = new Float32Array(nv * 3), rk = new Float32Array(nv * 3), sd = new Float32Array(nv), tt = new Float32Array(nv), pp = new Float32Array(nv), idx = []; let v = 0;
+  for (const { pts, col, ph, rank = [0, 1, 1] } of list) {
     const n = pts.length;
     for (let i = 0; i < n; i++) {
       const p = pts[i], a = pts[i - 1], b = pts[i + 1];
@@ -369,23 +369,36 @@ function ribbons(list) {
         const o = v * 3; pos[o] = p.x; pos[o + 1] = p.y; pos[o + 2] = p.z;
         pv[o] = a ? a.x : 2 * p.x - b.x; pv[o + 1] = a ? a.y : 2 * p.y - b.y; pv[o + 2] = a ? a.z : 2 * p.z - b.z;
         nx[o] = b ? b.x : 2 * p.x - a.x; nx[o + 1] = b ? b.y : 2 * p.y - a.y; nx[o + 2] = b ? b.z : 2 * p.z - a.z;
-        sd[v] = s ? 1 : -1; tt[v] = i / (n - 1); pp[v] = ph; cc[o] = col.r; cc[o + 1] = col.g; cc[o + 2] = col.b;
+        sd[v] = s ? 1 : -1; tt[v] = i / (n - 1); pp[v] = ph; rk.set(rank, o); cc[o] = col.r; cc[o + 1] = col.g; cc[o + 2] = col.b;
       }
       if (i < n - 1) { const k = v - 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     }
   }
   const g = new THREE.BufferGeometry(), at = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(a, k));
-  at('position', pos, 3); at('aPrev', pv, 3); at('aNext', nx, 3); at('aSide', sd, 1); at('aT', tt, 1); at('aC', cc, 3); at('aPh', pp, 1); g.setIndex(idx);
+  at('position', pos, 3); at('aPrev', pv, 3); at('aNext', nx, 3); at('aSide', sd, 1); at('aT', tt, 1); at('aC', cc, 3); at('aRank', rk, 3); at('aPh', pp, 1); g.setIndex(idx);
   return g;
 }
 const ribMesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o; };
 // The links of the chosen verse, each drawn twice: an amber line through the globe, and a pale gold line around it.
-// They shoot out from the verse, then a small spark travels along each. What runs behind the globe is drawn first and dimly.
-const LINK = { uGrow: { value: 1 }, uOp: { value: 0 } };
+// They shoot out from the verse one after another, the strongest first and boldest, then a small spark travels along each. What runs behind the globe is drawn first and dimly.
+const LINK = { uGrow: { value: 1 }, uOp: { value: 0 }, secs: 0.75, at: new Map() };   // uGrow: how far the sequence has come, 0 to 1; secs: how long all of it takes; at: when each linked verse is reached
+const ONE = 0.75, LEAD = 0.3, NEXT = 0.19;                     // seconds: one line's own flight, the head start of the strongest, and what each further line adds
+// The order and the boldness come from the list itself, strongest first; lines of equal strength are equally bold.
+// view.linkSecs is the longest the whole sequence may take, 2 unless someone sets it: with less time all of it runs that much faster.
+function linkOrder(v) {                                        // v: the strength of each line, in order
+  const n = v.length, full = n < 2 ? ONE : ONE + Math.min(2 - ONE, LEAD + NEXT * (n - 2)), one = ONE / full; LINK.secs = Math.max(0.05, Math.min(full, view.linkSecs));
+  return v.map((x, k) => {
+    if (!k) return [0, one, n < 2 ? 1 : 1.5];
+    const a = v.indexOf(x), q = 1 - ((a + v.lastIndexOf(x)) / 2 - 1) / Math.max(1, n - 2);
+    return [n < 3 ? LEAD / full : LEAD / full + (1 - one - LEAD / full) * (k - 1) / (n - 2), one, 0.62 + 0.5 * Math.max(0, Math.min(1, q))];
+  });
+}
+// how much of a line is there by now, 0 to 1
+const linkGrown = i => { const r = LINK.at.get(i); return r ? Math.max(0, Math.min(1, (LINK.uGrow.value - r[0]) / r[1])) : 1; };
 const linkMat = (w, frag, more = {}) => { const m = ribMat(w, 0.34, `
   float hd=fract(uTime*0.16+vPh)*1.35-0.15,d=vT-hd,sp=exp(-d*d*1400.0)*step(d,0.01);
-  float grown=1.0-smoothstep(uGrow-0.03,uGrow+0.005,vT),tip=exp(-676.0*(vT-uGrow)*(vT-uGrow))*step(uGrow,0.995);
-  float k=grown*smoothstep(0.0,0.05,vT)*uOp;vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow, ...more }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
+  float gr=(uGrow-vRank.x)/vRank.y*1.04,grown=1.0-smoothstep(gr-0.03,gr+0.005,vT),tip=exp(-676.0*(vT-gr)*(vT-gr))*step(gr,0.995);
+  float k=grown*smoothstep(0.0,0.05,vT)*uOp*min(vRank.z,1.25);vec3 col=vC;float a;${frag}`, { uGrow: LINK.uGrow, ...more }); m.uniforms.uOp = LINK.uOp; m.uniforms.uGrow = LINK.uGrow; return m; };
 const inMat = linkMat(3.6, `float near=smoothstep(-0.9,0.7,vDeep);a=(c*(0.42+1.3*sp+tip)+g*(0.13+0.4*sp+0.4*tip))*mix(0.5,1.0,near)*k;gl_FragColor=vec4(mix(col*mix(0.75,1.1,near),vec3(1.000,0.941,0.792),c*0.7*max(sp,tip)),a);`);
 const outMat = linkMat(3.0, `a=(c*(0.5+1.2*sp+tip)+g*(0.08+0.35*sp+0.35*tip))*(1.0-vHid)*k;if(a<0.002)discard;gl_FragColor=vec4(mix(col,vec3(1.000,0.971,0.893),c*0.7*max(sp,tip)),a);`);
 const hidMat = linkMat(2.4, `a=c*0.32*vHid*k;if(a<0.002)discard;gl_FragColor=vec4(uRed,uGreen,uBlue,a);`, { uRed: { value: 0.550 }, uGreen: { value: 0.261 }, uBlue: { value: 0.072 } });
@@ -697,7 +710,7 @@ function resize() {
 
 // ---------- state: selection, focus, read ----------
 let sel = -1, focus = null, journey = null;
-const view = App.view = { arcs: true, thread: false, labels: true, bloom: true, fly: true, way: 'out' };   // way: links around the globe ('out'), through it ('in'), or 'both'
+const view = App.view = { arcs: true, thread: false, labels: true, bloom: true, fly: true, way: 'out', linkSecs: 2 };   // way: links around the globe ('out'), through it ('in'), or 'both'
 const mask = new Array(10).fill(1);
 let readAt = -1;
 function applyHi() {
@@ -721,18 +734,18 @@ function buildSel() {
   const list = []; for (let o = off[sel]; o < off[sel + 1]; o++) list.push([sel, xt[o], xv[o]]);
   for (const [ot] of quoteOf.get(sel) || []) list.push([sel, ot, 1e6]);
   // the strongest links get lines; the card lists each link, lines or not
-  const seen = new Set(), pts = []; list.sort((a, b) => b[2] - a[2]);
-  for (const [, b] of list) { if (seen.has(b) || seen.size >= 24) continue; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3); if (A3.distanceToSquared(B3) < 1e-4) continue; seen.add(b); }
-  const inn = [], out = []; let k = 0;
+  const seen = new Set(), str = []; list.sort((a, b) => b[2] - a[2]);
+  for (const [, b, w] of list) { if (seen.has(b) || seen.size >= 24) continue; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3); if (A3.distanceToSquared(B3) < 1e-4) continue; seen.add(b); str.push(w); }
+  const inn = [], out = [], rank = linkOrder(str); let k = 0; LINK.at = new Map([...seen].map((b, j) => [b, rank[j]]));
   for (const b of flat ? [] : seen) {                        // among the planets no lines are drawn: from planet to planet they could cross into the shape of a star
-    const ph = (k++ * 0.137) % 1, m = 64; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3);
+    const ph = (k * 0.137) % 1, m = 64, rk = rank[k++]; A3.fromArray(P, sel * 3); B3.fromArray(P, b * 3);
     // neighbours on the surface need no way through: there is nothing between them
-    if (view.way !== 'out' && (view.way === 'in' || A3.dot(B3) < 0.955)) { const u = A3.clone(), v = B3.clone(); inn.push({ pts: Array.from({ length: m + 1 }, (_, q) => through(u, v, q / m, new THREE.Vector3())), col: AMBER, ph }); }
-    if (view.way !== 'in') out.push({ pts: beamPts(sel, b, m), col: PALE, ph });
+    if (view.way !== 'out' && (view.way === 'in' || A3.dot(B3) < 0.955)) { const u = A3.clone(), v = B3.clone(); inn.push({ pts: Array.from({ length: m + 1 }, (_, q) => through(u, v, q / m, new THREE.Vector3())), col: AMBER, ph, rank: rk }); }
+    if (view.way !== 'in') out.push({ pts: beamPts(sel, b, m), col: PALE, ph, rank: rk });
   }
   for (const x of new Set([inMesh.geometry, outMesh.geometry])) if (x !== NOGEO) x.dispose();
   inMesh.geometry = inn.length ? ribbons(inn) : NOGEO; outMesh.geometry = hidMesh.geometry = out.length ? ribbons(out) : NOGEO;
-  App.beamTargets = [...seen];
+  App.beamTargets = [...seen]; App.beamLands = () => App.beamTargets.map(b => { const r = LINK.at.get(b); return (r[0] + r[1]) * LINK.secs; });   // seconds from the start until each is reached
 }
 function buildLens() {
   lensMesh.geometry.dispose();
@@ -748,10 +761,11 @@ function select(i, opt = {}) {
   App.emit('picked', { i, prev, opt });                       // for the sound: before the work of drawing, so that it answers at once
   sel = i; App.sel = i; readAt = -1; if (opt.fly !== false) ripple(V3.fromArray(P, i * 3));
   applyHi(); buildSel(); chLine.visible = layout !== 'theme';
-  growAt = performance.now() + (opt.fly === false ? 0 : 350); LINK.uGrow.value = 0;   // its links shoot out as the globe turns to it
+  LINK.uGrow.value = 0; growAt = Infinity;
   // on the sphere a verse opens in a small card beside the globe, so its links stay in sight; Read opens the page
   const card = !!opt.card && !SOLO && !App.no3d && !document.body.classList.contains('reading');
   if (opt.fly !== false) { if ((card || opt.links) && !opt.near) flyLinks(i, opt.dur); else flyVerse(i, opt.dist, opt.dur); }
+  growAt = performance.now() + (opt.fly === false || !tween ? 0 : Math.max(350, tween.dur * 0.55));   // its links shoot out once the globe has nearly turned to it, so the strongest is seen to land
   if (card) showCard(i); else { hideCard(); if (opt.open !== false) openReader(true); }
   renderReader(chChanged, opt);
   // a verse someone opens gets its own step for the Back button; tours, listening and quick steps share one
@@ -1620,9 +1634,9 @@ function updateLabels(now) {
   } else reticle.style.opacity = 0;
   // landing points: where each beam from the selected verse comes down, ready to ride
   let nx = 0, nf = 0;
-  if (sel >= 0 && !morph && !ride && !(tween && sel >= 0 && LINK.uGrow.value < 0.3) && view.arcs && App.beamTargets) {
+  if (sel >= 0 && !morph && !ride && view.arcs && App.beamTargets) {
     for (const i of App.beamTargets) {
-      if (nx >= xPool.length) break;
+      if (nx >= xPool.length) break; if (!flat && linkGrown(i) < 0.94) continue;            // a name comes up as its own line arrives
       const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
       const far = !faces(i, 0.03); if (chOf[i] === chOf[sel] || (far && (flat || layout === 'theme' || nf >= 6))) continue;
       const [x, y] = proj(px, py, pz), t = ref(i), w = t.length * 7.3 + 34;
@@ -1808,7 +1822,8 @@ function frame(now) {
   if (!ride) rideMat.uniforms.uOp.value *= Math.max(0, 1 - dt * 1.6);
   rideGroup.visible = rideMat.uniforms.uOp.value > 0.01;
   LINK.uOp.value += ((sel >= 0 && view.arcs && !morph && !SP.moving ? (ride ? 0.12 : 1) : 0) - LINK.uOp.value) * Math.min(1, dt * 6);
-  if (now > growAt && LINK.uGrow.value < 1.04) LINK.uGrow.value = RM ? 1.04 : Math.min(1.04, LINK.uGrow.value + dt / 0.75);
+  if (now > growAt) { growAt = Infinity; LINK.uGrow.value = 1e-6; App.emit('linksOut', sel); }
+  if (LINK.uGrow.value > 0 && LINK.uGrow.value < 1) LINK.uGrow.value = RM ? 1 : Math.min(1, LINK.uGrow.value + dt / LINK.secs);
   inMesh.visible = outMesh.visible = LINK.uOp.value > 0.01; hidMesh.visible = inMesh.visible && !flat;
   const mob = W <= 700, riding = mob && document.body.classList.contains('riding'), reading = document.body.classList.contains('reading') && !page.covers(), side = document.body.classList.contains('side') && !riding;
   const carded = cardAt >= 0 && !riding, tx = mob ? 0 : (reading ? ($('#reader').offsetWidth + 16) / 2 : carded ? (cardEl.offsetWidth + 16) / 2 : 0) - (side ? ($('#side').offsetWidth + 16) / 2 : 0);
